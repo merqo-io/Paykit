@@ -7,10 +7,10 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { claimTransaction } from "@/lib/claim";
 import {
   hostedPayAllowed,
-  isHostedExpired,
   isWellFormedHostedRef,
   loadHostedPayment,
 } from "@/lib/hosted-pay";
+import { isHostedExpired } from "@/lib/hosted-expiry";
 import { readProofFile } from "@/lib/proof-file";
 import { clientIp } from "@/lib/rate-limit";
 import { hostedPayRefSchema } from "@/lib/schemas";

@@ -5,10 +5,10 @@ import { notFound, redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   hostedPayAllowed,
-  isHostedExpired,
   isWellFormedHostedRef,
   loadHostedPayment,
 } from "@/lib/hosted-pay";
+import { isHostedExpired } from "@/lib/hosted-expiry";
 import { clientIp } from "@/lib/rate-limit";
 import { EXPIRED_NOTICE, Notice } from "./notice";
 import { PayPanel } from "./pay-panel";

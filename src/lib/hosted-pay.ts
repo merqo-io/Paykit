@@ -35,21 +35,6 @@ export type HostedPaymentRead =
 
 const NOT_FOUND: HostedPaymentRead = { ok: false, reason: "not_found" };
 
-/**
- * Whether the calling kit has given up on an unclaimed order. Only a pending
- * payment can expire: once claimed or confirmed the customer may already have
- * paid, so the vendor decides. No expiry means no limit.
- */
-export function isHostedExpired(
-  status: TxStatus,
-  expiresAt: string | null | undefined,
-  now: number = Date.now(),
-): boolean {
-  if (status !== "pending" || !expiresAt) return false;
-  const at = Date.parse(expiresAt);
-  return Number.isFinite(at) && at <= now;
-}
-
 // Compared against when a transaction has no token, so a miss costs the same
 // hashing work as a wrong token for a transaction that has one.
 const NO_TOKEN_HASH = "0".repeat(64);

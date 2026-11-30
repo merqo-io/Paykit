@@ -6,9 +6,9 @@ export const EXPIRED_NOTICE = {
 
 /**
  * The one full-width message the pay page shows when there is no payment to
- * act on (recorded, expired, too many tries, could not load, link not valid). `next` is the
- * buyer's next step when the detail alone doesn't give one. The caller supplies the
- * surrounding `main`.
+ * act on (recorded, expired, too many tries, could not load, link not valid).
+ * `next` is the buyer's next step when the detail alone doesn't give one. The
+ * caller supplies the surrounding `main`.
  */
 export function Notice({
   title,

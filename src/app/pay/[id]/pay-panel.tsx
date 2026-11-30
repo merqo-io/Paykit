@@ -13,7 +13,8 @@ import {
 import { Button, buttonVariants, cn } from "@merqo/ui/primitives";
 
 import { callHandler } from "@/lib/utils";
-import { isHostedExpired, type HostedPayment } from "@/lib/hosted-pay";
+import { isHostedExpired } from "@/lib/hosted-expiry";
+import type { HostedPayment } from "@/lib/hosted-pay";
 import { claimHostedPayment, getHostedPaymentStatus } from "./actions";
 import { leaveTo } from "./leave";
 import { EXPIRED_NOTICE, Notice } from "./notice";
@@ -197,7 +198,8 @@ function EndNotice({
 
 // The payment can be confirmed from somewhere else while this page is
 // open (the seller's own screen). When that happens the customer is done
-// here, so the page moves them on without waiting for a tap.
+// here, so the page moves them on without waiting for a tap. Returns whether
+// the order is still open.
 function useConfirmedElsewhere(
   id: string,
   token: string,
@@ -205,6 +207,7 @@ function useConfirmedElsewhere(
   onRecorded: () => void,
 ) {
   const [settled, setSettled] = useState(false);
+  const live = enabled && !settled;
   usePolling(
     async () => {
       const current = await getHostedPaymentStatus(id, token).catch(() => null);
@@ -213,8 +216,9 @@ function useConfirmedElsewhere(
       if (current.returnUrl) leaveTo(current.returnUrl);
       else onRecorded();
     },
-    { intervalMs: POLL_MS, enabled: enabled && !settled },
+    { intervalMs: POLL_MS, enabled: live },
   );
+  return live;
 }
 
 // The clock starts after mount, so server and first client render match.
@@ -223,9 +227,18 @@ function useExpiry(expiresAt: string | null, active: boolean) {
   useEffect(() => {
     if (!expiresAt || !active) return;
     const first = setTimeout(() => setNow(Date.now()), 0);
+    // Timers cap at 2^31 ms; the 30 s tick covers anything further out.
+    const due = setTimeout(
+      () => setNow(Date.now()),
+      Math.min(
+        Math.max(Date.parse(expiresAt) - Date.now(), 0) + 1,
+        2 ** 31 - 1,
+      ),
+    );
     const timer = setInterval(() => setNow(Date.now()), TICK_MS);
     return () => {
       clearTimeout(first);
+      clearTimeout(due);
       clearInterval(timer);
     };
   }, [expiresAt, active]);
@@ -319,7 +332,6 @@ export function PayPanel({
   const [claimError, setClaimError] = useState<string | null>(null);
   const [recorded, setRecorded] = useState(false);
   const [refused, setRefused] = useState(false);
-  const { now, lapsed } = useExpiry(expiresAt, !recorded);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
   const proofRef = useRef<Proof | null>(null);
 
@@ -331,7 +343,10 @@ export function PayPanel({
 
   useEffect(() => () => releasePreview(proofRef.current), []);
 
-  useConfirmedElsewhere(id, token, !recorded, () => setRecorded(true));
+  const live = useConfirmedElsewhere(id, token, !recorded, () =>
+    setRecorded(true),
+  );
+  const { now, lapsed } = useExpiry(expiresAt, live);
 
   async function saveQrImage() {
     const svg = qrWrapperRef.current?.querySelector("svg");
