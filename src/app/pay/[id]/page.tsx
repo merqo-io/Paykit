@@ -5,11 +5,12 @@ import { notFound, redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   hostedPayAllowed,
+  isHostedExpired,
   isWellFormedHostedRef,
   loadHostedPayment,
 } from "@/lib/hosted-pay";
 import { clientIp } from "@/lib/rate-limit";
-import { Notice } from "./notice";
+import { EXPIRED_NOTICE, Notice } from "./notice";
 import { PayPanel } from "./pay-panel";
 
 interface Props {
@@ -87,6 +88,9 @@ export default async function PayPage({ params, searchParams }: Props) {
     );
   }
 
+  if (isHostedExpired(payment.status, payment.expiresAt))
+    return <PageNotice {...EXPIRED_NOTICE} />;
+
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col px-5 py-10">
       <PayPanel
@@ -95,6 +99,7 @@ export default async function PayPage({ params, searchParams }: Props) {
         title={payment.title}
         sellerName={payment.sellerName}
         amountCents={payment.amountCents}
+        expiresAt={payment.expiresAt}
         view={payment.view}
       />
     </main>

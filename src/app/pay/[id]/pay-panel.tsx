@@ -13,13 +13,14 @@ import {
 import { Button, buttonVariants, cn } from "@merqo/ui/primitives";
 
 import { callHandler } from "@/lib/utils";
-import type { HostedPayment } from "@/lib/hosted-pay";
+import { isHostedExpired, type HostedPayment } from "@/lib/hosted-pay";
 import { claimHostedPayment, getHostedPaymentStatus } from "./actions";
 import { leaveTo } from "./leave";
-import { Notice } from "./notice";
+import { EXPIRED_NOTICE, Notice } from "./notice";
 import { renderSvgToPngBlob } from "./qr-image";
 
 const POLL_MS = 5000;
+const TICK_MS = 30_000;
 const PROOF_ERROR_ID = "payment-proof-error";
 const PROOF_MAX_BYTES = 1024 * 1024;
 const PROOF_TYPES = ["image/webp", "image/jpeg", "image/png"];
@@ -216,12 +217,90 @@ function useConfirmedElsewhere(
   );
 }
 
+// The clock starts after mount, so server and first client render match.
+function useExpiry(expiresAt: string | null, active: boolean) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (!expiresAt || !active) return;
+    const first = setTimeout(() => setNow(Date.now()), 0);
+    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [expiresAt, active]);
+  const lapsed =
+    active && now !== null && isHostedExpired("pending", expiresAt, now);
+  return { now, lapsed };
+}
+
+function PayWithin({
+  expiresAt,
+  now,
+}: {
+  expiresAt: string | null;
+  now: number | null;
+}) {
+  if (!expiresAt || now === null) return null;
+  const minutes = Math.max(
+    1,
+    Math.ceil((Date.parse(expiresAt) - now) / 60_000),
+  );
+  return (
+    <p className="text-sm text-muted-foreground">
+      Pay within {minutes} {minutes === 1 ? "min" : "mins"}
+    </p>
+  );
+}
+
+function AmountBlock({
+  heading,
+  title,
+  sellerName,
+  amountCents,
+  expiresAt,
+  now,
+}: {
+  heading: string;
+  title: string | null;
+  sellerName: string | null;
+  amountCents: number;
+  expiresAt: string | null;
+  now: number | null;
+}) {
+  return (
+    <>
+      <header className="space-y-1 text-center">
+        <h1 className="font-display text-xl font-semibold text-balance">
+          {heading}
+        </h1>
+        {title && (
+          <p className="break-words text-sm text-muted-foreground">{title}</p>
+        )}
+      </header>
+
+      <div className="space-y-1 text-center">
+        {sellerName && (
+          <p className="break-words text-lg font-semibold">
+            Paying {sellerName}
+          </p>
+        )}
+        <p className="font-mono text-3xl font-bold">
+          <Money cents={amountCents} />
+        </p>
+        <PayWithin expiresAt={expiresAt} now={now} />
+      </div>
+    </>
+  );
+}
+
 export function PayPanel({
   id,
   token,
   title,
   sellerName,
   amountCents,
+  expiresAt,
   view,
 }: {
   id: string;
@@ -229,6 +308,7 @@ export function PayPanel({
   title: string | null;
   sellerName: string | null;
   amountCents: number;
+  expiresAt: string | null;
   view: HostedPayment["view"];
 }) {
   const { pending: busy, run } = useAsyncAction(callHandler);
@@ -238,6 +318,8 @@ export function PayPanel({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [recorded, setRecorded] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const { now, lapsed } = useExpiry(expiresAt, !recorded);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
   const proofRef = useRef<Proof | null>(null);
 
@@ -311,7 +393,8 @@ export function PayPanel({
         body.append("proof", proof.file, "proof");
         const res = await claimHostedPayment(id, token, body);
         if (!res.success) {
-          setClaimError(res.error);
+          if ("expired" in res) setRefused(true);
+          else setClaimError(res.error);
           return;
         }
         if (res.returnUrl) leaveTo(res.returnUrl);
@@ -321,6 +404,8 @@ export function PayPanel({
       }
     });
   }
+
+  if (refused || lapsed) return <Notice {...EXPIRED_NOTICE} />;
 
   if (recorded || !view) {
     return <EndNotice recorded={recorded} sellerName={sellerName} />;
@@ -333,25 +418,14 @@ export function PayPanel({
 
   return (
     <section className="space-y-5 px-6 py-5">
-      <header className="space-y-1 text-center">
-        <h1 className="font-display text-xl font-semibold text-balance">
-          {headingFor(view)}
-        </h1>
-        {title && (
-          <p className="break-words text-sm text-muted-foreground">{title}</p>
-        )}
-      </header>
-
-      <div className="space-y-1 text-center">
-        {sellerName && (
-          <p className="break-words text-lg font-semibold">
-            Paying {sellerName}
-          </p>
-        )}
-        <p className="font-mono text-3xl font-bold">
-          <Money cents={amountCents} />
-        </p>
-      </div>
+      <AmountBlock
+        heading={headingFor(view)}
+        title={title}
+        sellerName={sellerName}
+        amountCents={amountCents}
+        expiresAt={expiresAt}
+        now={now}
+      />
 
       {view.type === "qr" && (
         <>

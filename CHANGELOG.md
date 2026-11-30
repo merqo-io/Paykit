@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The hosted pay page honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR, the customer's "I've paid" is refused server side after the deadline, and an open page shows "Pay within N mins". Claimed and confirmed payments, and orders with no expiry, are unaffected; the v1 API is unchanged.
 - Home overview: a "Confirmed today" card (Singapore day) and a "Recent payments" list of the five newest payments, each opening the ledger (filtered to its reference on paid plans), with a "View all payments" link and a quiet empty line.
 - Phone list rows for Payments, Bookings and Inquiries below 640px: amount or name with status, then kit or date, and a tap to reveal the reference and the row's action (Refund, View booking, View inquiry). The tables are unchanged from 640px up.
 - Mobile-first dashboard shell: a bottom tab bar below 1024px (Home, Payments with a badge for payments waiting to confirm, Bookings, Reports, More), a left rail from 1024px (the top bar keeps only the account menu), and a More sheet holding Payment setup, Profile, Plan, a Setup guide row that reopens the Home checklist, and the legal links. "Overview" is now "Home". One nav config (`src/lib/nav.ts`) drives all three. A `PageShell` component gives pages one title/description/action frame and the shared widths, and the loading skeleton now matches a list page (title, two stat cards, five rows).

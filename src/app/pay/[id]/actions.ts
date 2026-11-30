@@ -7,6 +7,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { claimTransaction } from "@/lib/claim";
 import {
   hostedPayAllowed,
+  isHostedExpired,
   isWellFormedHostedRef,
   loadHostedPayment,
 } from "@/lib/hosted-pay";
@@ -26,7 +27,12 @@ const TRY_AGAIN = "Could not record payment. Try again.";
 const TOO_MANY =
   "Could not record payment. Too many attempts, wait a minute and try again.";
 
-export type HostedClaimResult = ActionResult<{ returnUrl: string | null }>;
+const EXPIRED =
+  "This order has expired. Do not pay for it. Ask the stall to place it again.";
+
+export type HostedClaimResult =
+  | ActionResult<{ returnUrl: string | null }>
+  | { success: false; error: string; expired: true };
 
 export type HostedPaymentStatus = {
   status: TxStatus;
@@ -44,6 +50,9 @@ function proofError(status: 400 | 413): string {
  * transaction and marks it claimed. A claim is the customer's word and the
  * screenshot is something for the vendor to look at; neither says money
  * arrived.
+ *
+ * A pending order past its expiry is refused; a claimed or confirmed one is
+ * not, because the customer may already have paid.
  *
  * A wrong token and an unknown id get the same answer. Anything that fails
  * before the claim commits leaves the transaction pending, so the customer
@@ -72,6 +81,10 @@ export async function claimHostedPayment(
       success: false,
       error: read.reason === "not_found" ? INVALID_LINK : TRY_AGAIN,
     };
+
+  // Re-checked here because the page may have rendered before the deadline.
+  if (isHostedExpired(read.row.status, read.row.expires_at))
+    return { success: false, error: EXPIRED, expired: true };
 
   const files = formData.getAll("proof");
   if (files.length !== 1 || typeof files[0] === "string")

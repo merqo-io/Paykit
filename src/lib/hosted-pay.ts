@@ -21,6 +21,7 @@ export type HostedPayment = {
   title: string | null;
   sellerName: string | null;
   returnUrl: string | null;
+  expiresAt: string | null;
   view:
     | { type: "qr"; payload: string }
     | { type: "link"; url: string; label: string }
@@ -33,6 +34,21 @@ export type HostedPaymentRead =
   | { ok: false; reason: "not_found" | "unavailable" };
 
 const NOT_FOUND: HostedPaymentRead = { ok: false, reason: "not_found" };
+
+/**
+ * Whether the calling kit has given up on an unclaimed order. Only a pending
+ * payment can expire: once claimed or confirmed the customer may already have
+ * paid, so the vendor decides. No expiry means no limit.
+ */
+export function isHostedExpired(
+  status: TxStatus,
+  expiresAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (status !== "pending" || !expiresAt) return false;
+  const at = Date.parse(expiresAt);
+  return Number.isFinite(at) && at <= now;
+}
 
 // Compared against when a transaction has no token, so a miss costs the same
 // hashing work as a wrong token for a transaction that has one.
@@ -125,6 +141,7 @@ export async function loadHostedPayment(
       title: row.pay_title ?? null,
       sellerName,
       returnUrl: webAddress(row.return_url),
+      expiresAt: row.expires_at ?? null,
       view: toLookupResponse(row).view,
     },
   };
