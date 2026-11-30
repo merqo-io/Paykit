@@ -167,8 +167,9 @@ schema.org JSON-LD, linked from the landing `Nav`. The copy says paykit is in
 build and names no plans or prices.
 
 The page chrome matches the other merqo kits. `src/components/site-footer.tsx`
-wraps `@merqo/ui`'s `Footer` (with a `Vendor sign in →` link on the landing
-page and `/about`, without it in the dashboard), and the dashboard shell keeps
+wraps `@merqo/ui`'s `Footer` with `layout="compact"` (one row on desktop, the
+"a Merqo kit" tagline, "© 2026 Merqo", and a `/faq` link, plus a `Vendor sign in →`
+link on the landing page and `/about`, without it in the dashboard), and the dashboard shell keeps
 that footer at the bottom of a short page. Every page sets its own tab title
 through the root layout's `%s | Paykit` template, and an unknown route gets a
 branded `not-found.tsx` beside the existing error boundary. The plan page
@@ -196,8 +197,8 @@ per-vendor `/admin/vendors/[email]` detail card) resolves one vendor's
 plan, triage status (reusing `src/lib/vendor-health.ts`'s existing
 `attention`/`stuck`/`quiet`/`new`/`healthy` vocabulary), and trailing-30d
 transaction/volume/refund-rate metrics by email — same bearer secret and
-email-lookup convention as `vendor-status`. The landing footer matches qkit's exactly (single-row
-wordmark/tagline/copyright/sign-in link, no CTA band above it), and the
+email-lookup convention as `vendor-status`. The landing footer matches qkit's exactly (compact single-row
+wordmark/tagline/copyright/FAQ/sign-in link, no CTA band above it), and the
 landing page's `BackToTop` button matches the cross-kit landing-page
 parity pass.
 

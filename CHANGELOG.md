@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
 ### Added
 
 - Home overview: a "Confirmed today" card (Singapore day) and a "Recent payments" list of the five newest payments, each opening the ledger (filtered to its reference on paid plans), with a "View all payments" link and a quiet empty line.
