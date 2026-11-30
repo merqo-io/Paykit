@@ -25,3 +25,4 @@ for the one MVP build; this is the standing backlog going forward).
 
 - `2026-10-10-component-reuse-spec.md`: local/shared component consolidation and verification boundaries.
 - `2026-10-24-fresh-eyes-sweep.md`: knip, loading states, duplicates, coverage and the deferred list from the close-out sweep.
+- `2026-11-30-competitor-gaps.md`: paykit share of the competitor gap analysis, plus the check that no bank-notification reconciliation is shipped.
