@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
+### Added
+
+- A "Text size" row in the dashboard account menu (A-, percent reset, A+) that scales dashboard text and is remembered per browser.
+
+### Changed
+
+- `@merqo/ui` re-pinned to v0.67.0.
+
 ## [0.7.0] - 2026-12-01
 
 ### Added

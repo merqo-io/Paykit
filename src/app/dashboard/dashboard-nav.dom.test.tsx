@@ -59,7 +59,14 @@ describe("DashboardNav", () => {
     ).toHaveAttribute("href", "/dashboard");
   });
 
-  it("account menu holds Payment setup, Profile, Plan, help and feedback, theme, then Sign out", async () => {
+  it("shows the Text size row when the account menu opens", async () => {
+    const user = userEvent.setup();
+    render(<DashboardNav {...baseProps} />);
+    await user.click(screen.getByRole("button", { name: /account menu/i }));
+    expect(screen.getByText("Text size")).toBeInTheDocument();
+  });
+
+  it("account menu holds Payment setup, Profile, Plan, help and feedback, theme, text size, then Sign out", async () => {
     const user = userEvent.setup();
     render(<DashboardNav {...baseProps} />);
     await user.click(screen.getByRole("button", { name: /account menu/i }));
@@ -72,6 +79,9 @@ describe("DashboardNav", () => {
       "Feedback",
       "Payment setup",
       "Theme · System",
+      "A-",
+      "100%",
+      "A+",
       "Sign out",
     ]);
     expect(screen.getByRole("menuitem", { name: /^Plan/ })).toHaveAttribute(
