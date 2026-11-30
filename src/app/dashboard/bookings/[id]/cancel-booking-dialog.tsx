@@ -144,7 +144,7 @@ export function CancelBookingDialog({
               id="cancel_refund_hint"
               className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground"
             >
-              Refund tracking comes with Starter or Pro.{" "}
+              Refund tracking comes with Pro.{" "}
               <Link
                 href="/dashboard/plan"
                 className="underline underline-offset-4"

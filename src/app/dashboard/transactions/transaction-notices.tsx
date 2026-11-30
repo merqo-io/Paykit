@@ -7,7 +7,7 @@ export function HiddenNote({ count }: { count: number }) {
   return (
     <p className="mt-4 text-sm text-muted-foreground">
       {count} older payment{count === 1 ? "" : "s"} hidden on Free. They are
-      kept; Starter and Pro show your full history.{" "}
+      kept; Pro shows your full history.{" "}
       <Link href="/dashboard/plan" className="underline">
         See plans
       </Link>

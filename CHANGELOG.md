@@ -17,6 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Repinned `@merqo/ui` to v0.64.1 (855c2fd). Auth error messages for rate limits and network failures now match on word boundaries; no exports changed.
+- Repinned `@merqo/ui` to v0.64.0 (1de01b1). Pro is the only paid plan in the copy: the Starter mentions are gone, and the plan ladder takes the new catalog shape.
 - Search boxes on Bookings, Payments and the admin vendor list use the shared `SearchField`: a 44px touch height, a clear button and Escape to clear.
 - Sign-in, sign-up and password-reset errors use the shared `authErrorMessage`; the local copy of the auth error and weak-password mapping is gone. The wrong-password line now reads "Email or password is wrong. Try again or reset your password.", and a network failure now shows "Check your connection and try again."
 - The hosted payment page polls through the shared `usePolling`: it checks once on open, then every 5 seconds, and pauses while the tab is hidden.
