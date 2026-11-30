@@ -163,9 +163,7 @@ describe("TransactionsPage", () => {
     queryTransactionsMock.mockResolvedValue(ok([TX]));
     await renderPage();
     expect(screen.getByLabelText("Search")).toBeDisabled();
-    expect(
-      screen.getByText(/search comes with starter or pro/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/search comes with pro/i)).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: "See plans" })[0],
     ).toHaveAttribute("href", "/dashboard/plan");

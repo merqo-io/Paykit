@@ -41,7 +41,7 @@ const catalog = {
       kits: ["qkit", "paykit"],
     },
   ],
-  event_pass: { per_cup_cents: 50, min_cents: 1000, cap_cents: 5000, days: 3 },
+  event_pass: { price_cents: 1400, days: 3 },
 };
 
 const proCatalog = {
@@ -103,9 +103,7 @@ describe("PlanPage", () => {
     );
     expect(screen.getByText(/43\.21/)).toBeInTheDocument();
     expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/Merqo is free during the pilot\./),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/pilot/i)).not.toBeInTheDocument();
   });
 
   it("sends the kit bearer credential to the catalog when it is configured", async () => {
@@ -296,14 +294,14 @@ describe("PlanPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("falls back to the literal Starter and Pro line when the catalog is unavailable", async () => {
+  it("falls back to the literal Pro line when the catalog is unavailable", async () => {
     readVendorPlanMock.mockResolvedValue("free");
     txCountThisMonthMock.mockResolvedValue(0);
 
     render(await PlanPage());
 
     expect(
-      screen.getByText("Starter and Pro both include everything in paykit."),
+      screen.getByText("Pro includes everything in paykit."),
     ).toBeInTheDocument();
   });
 });
