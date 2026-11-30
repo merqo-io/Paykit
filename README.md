@@ -369,7 +369,7 @@ Every foreign key column is indexed (migration `0027`, applied by hand), which t
 
 ## UI primitives
 
-Badge, button, checkbox, dialog, input, label, textarea, tooltip and `cn` come from `@merqo/ui/primitives`. `Skeleton` also comes from `@merqo/ui/primitives`. Only `radio-group` lives in `src/components/ui/`, because the shared package has no equivalent.
+Every UI primitive, including `RadioGroup`, comes from `@merqo/ui/primitives`; there is no local `src/components/ui/`.
 
 The loading skeletons `StatTileSkeleton` and `ListSkeleton`, and the dollar-to-cents parser that `src/lib/money.ts` wraps, also come from `@merqo/ui`, so the kits share one copy of each.
 

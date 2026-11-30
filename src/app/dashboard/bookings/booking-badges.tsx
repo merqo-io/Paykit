@@ -52,7 +52,7 @@ export function BalanceDueIndicator({
       className={cn(
         badge.urgency === "overdue"
           ? "border-destructive/40 text-destructive"
-          : "border-amber-500/40 text-amber-600 dark:text-amber-500",
+          : "border-warning/40 text-warning",
       )}
     >
       {badge.label}

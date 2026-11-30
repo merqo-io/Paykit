@@ -6,9 +6,14 @@ import { RadioOptionCard } from "./radio-option-card";
 import Image from "next/image";
 import QRCode from "react-qr-code";
 import { CheckCircle2, ExternalLink } from "lucide-react";
-import { Button, Input, Label } from "@merqo/ui/primitives";
+import {
+  Button,
+  Input,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
+} from "@merqo/ui/primitives";
 
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   commitPendingImages,
   ImageUploader,
@@ -217,7 +222,7 @@ function LinkFields({
       {POINTER_PRESETS[preset].urlPattern &&
         url &&
         !POINTER_PRESETS[preset].urlPattern!.test(url) && (
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-500">
+          <p className="text-xs font-medium text-warning">
             {POINTER_PRESETS[preset].urlWarning}
           </p>
         )}
