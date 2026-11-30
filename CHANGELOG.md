@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Repinned `@merqo/ui` to v0.64.1 (855c2fd). Auth error messages for rate limits and network failures now match on word boundaries; no exports changed.
 - Repinned `@merqo/ui` to v0.64.0 (1de01b1). Pro is the only paid plan in the copy: the Starter mentions are gone, and the plan ladder takes the new catalog shape.
 - Repinned `@merqo/ui` to v0.62.1 (About page kit status copy, footer and nav tap targets of at least 44px).
 - Reverted #274: the landing hero is the switchable Waiting/Paid/Confirmed pay-card object again and the three-step payment journey is restored; the qkit order phone is removed. The hero and `/faq` now carry an "In build" badge ("Built, not yet tried with vendors.") instead of "In pilot with Merqo stalls", since paykit is not live with vendors.
