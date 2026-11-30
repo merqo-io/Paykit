@@ -50,6 +50,31 @@ Result:
 - The likely sources of that wording are the P6 bank auto-detect spec (planned, mostly unbuilt, and centred on a HitPay webhook, with a forwarded bank email alert only as a considered option) and the shipped P3 screenshot amount hint. Neither is bank-notification reconciliation.
 - The "unresolved" note in the parent handoff is therefore resolved: no bank-notification or OCR reconciliation of that kind is shipped. What is shipped is a screenshot amount hint, which the "What paykit ships today" list above now includes.
 
+## Addition 2026-12-01: Hawker POS, Rewardly, EPOS
+
+Three more rivals were added to the parent analysis on 2026-12-01. Facts below are from the parent doc (rivals' own sites, 2026-12-01). No independent reviews were found for any of them, and no UEN is stated on any of their sites. This section records gaps only and schedules nothing: the kit freeze and "sell before build" still apply.
+
+- Hawker POS (direct for hawkers): sells the HOPPY PayNow Soundbox, a SIM-connected voice alert for confirmed PayNow payments. Software (POS, customer display, self-ordering) is S$0 with no subscription. Soundbox, payment processing and payouts have their own terms and fees, amounts not published.
+- Rewardly (direct for hawkers): payments are cash, PayNow, card and Tap to Pay. Automatic PayNow confirmation is not stated. Pricing is by quotation via a contact form, with a banner "Apply 1.8% MDR"; subscription prices are not published.
+- EPOS (adjacent, SME retail and F&B): lists a Soundbox among its products. Fees are not published. Hawkers and carts are not specifically targeted.
+
+### Gaps
+
+- Automatic PayNow confirmation for hawkers: Hawker POS announces confirmed PayNow payments on its soundbox, while paykit relies on the customer tapping "I've paid" and the vendor confirming. This is the same gap as "Automatic PayNow confirmation" above, now with a rival that pairs it with free software. EPOS also lists a Soundbox.
+- Rewardly lists PayNow, but whether it confirms PayNow payments automatically is not stated. That is unverified, so Rewardly is not counted as a rival with automatic confirmation.
+- Cards: Rewardly lists card and Tap to Pay payments, which extends the "Cards and GrabPay" gap above.
+
+### Where paykit still leads
+
+No transaction fee and no funds held. Hawker POS's software is free, but its soundbox and payment fees are unpublished, and Rewardly is priced by quotation. Merqo's differentiators against both are published prices, a start with no sales call and no hardware (parent doc, section 6, point 7).
+
+### Not verified
+
+- Whether Rewardly confirms PayNow payments automatically.
+- Hawker POS soundbox, payment processing and payout fees; Rewardly and EPOS subscription prices.
+- Whether Hawker POS or Rewardly serves event carts (not stated, absence not confirmed).
+- UENs: none stated for any of the three. EPOS's GoBusiness listing URL contains "201529028W", which looks like a UEN but is unconfirmed as EPOS's own.
+
 ## After this
 
 Record only. Raise an item when a paying vendor asks.
