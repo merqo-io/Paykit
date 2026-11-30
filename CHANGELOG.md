@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Payment setup uses the shared `RadioGroup` from `@merqo/ui/primitives` and the inquiry form error uses the shared `FormError`; the local `radio-group` copy is removed. Amber palette classes on the balance-due badge, the inquiry "new" badge and the pointer URL warning are replaced by a new text-safe `--warning` token (`text-warning`).
 - Repinned `@merqo/ui` to v0.64.1 (855c2fd). Auth error messages for rate limits and network failures now match on word boundaries; no exports changed.
 - Repinned `@merqo/ui` to v0.64.0 (1de01b1). Pro is the only paid plan in the copy: the Starter mentions are gone, and the plan ladder takes the new catalog shape.
 - Search boxes on Bookings, Payments and the admin vendor list use the shared `SearchField`: a 44px touch height, a clear button and Escape to clear.
