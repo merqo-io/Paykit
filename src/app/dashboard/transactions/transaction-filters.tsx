@@ -43,7 +43,7 @@ export function TransactionFilters({
         />
         {!isPaid && (
           <p id="tx-q-note" className="text-xs text-muted-foreground">
-            Search comes with Starter or Pro.{" "}
+            Search comes with Pro.{" "}
             <Link href="/dashboard/plan" className="underline">
               See plans
             </Link>

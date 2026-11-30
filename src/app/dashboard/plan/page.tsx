@@ -33,7 +33,7 @@ function describePlans(plan: string): Record<string, ReactNode> {
 function paidPlansLine(catalog: { plans: { name: string }[] } | null): string {
   const names = catalog?.plans.map((p) => p.name) ?? [];
   if (names.length === 0) {
-    return "Starter and Pro both include everything in paykit.";
+    return "Pro includes everything in paykit.";
   }
   if (names.length === 1) return `${names[0]} includes everything in paykit.`;
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} both include everything in paykit.`;

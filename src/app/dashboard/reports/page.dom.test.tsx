@@ -177,7 +177,7 @@ describe("ReportsPage", () => {
       expect(screen.getByText("0 payments")).toBeInTheDocument();
       expect(
         screen.getByRole("link", {
-          name: "See weekly and monthly revenue and your best days. Included with Starter and Pro.",
+          name: "See weekly and monthly revenue and your best days. Included with Pro.",
         }),
       ).toHaveAttribute("href", "/dashboard/plan");
       expect(screen.queryByTestId("revenue-chart")).not.toBeInTheDocument();
@@ -195,7 +195,7 @@ describe("ReportsPage", () => {
       await renderPage({ tab: "earnings", year: "2026" });
       expect(
         screen.getByRole("link", {
-          name: "Best days and hours, plus CSV export for your accountant. Included with Starter and Pro.",
+          name: "Best days and hours, plus CSV export for your accountant. Included with Pro.",
         }),
       ).toBeInTheDocument();
       expect(

@@ -2,7 +2,7 @@ import { ProLock, StatCard, formatMoney } from "@merqo/ui";
 import type { DayTotal } from "@/lib/free-limits";
 
 export const FREE_REVENUE_LOCK_LABEL =
-  "See weekly and monthly revenue and your best days. Included with Starter and Pro.";
+  "See weekly and monthly revenue and your best days. Included with Pro.";
 
 const paymentCount = (n: number) => `${n} payment${n === 1 ? "" : "s"}`;
 

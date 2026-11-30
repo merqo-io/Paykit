@@ -279,9 +279,7 @@ describe("BookingDetailPage header and placeholders", () => {
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Cancel booking" }));
-    expect(
-      screen.getByText(/Refund tracking comes with Starter or Pro/),
-    ).toBeVisible();
+    expect(screen.getByText(/Refund tracking comes with Pro/)).toBeVisible();
     expect(screen.getByRole("link", { name: "See plans" })).toHaveAttribute(
       "href",
       "/dashboard/plan",

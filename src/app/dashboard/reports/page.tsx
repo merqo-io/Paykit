@@ -47,7 +47,7 @@ export default async function ReportsPage({
     } else {
       content = (
         <ProLock
-          label="Best days and hours, plus CSV export for your accountant. Included with Starter and Pro."
+          label="Best days and hours, plus CSV export for your accountant. Included with Pro."
           href="/dashboard/plan"
         />
       );
