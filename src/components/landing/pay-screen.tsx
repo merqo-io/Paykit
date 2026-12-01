@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check, ScanLine } from "lucide-react";
+import { Check } from "lucide-react";
 import QRCode from "react-qr-code";
 
 import { StatusPill, type Status } from "./status";
@@ -102,7 +102,7 @@ function OrderRow({
 }
 
 /**
- * What the vendor sees: the Orders list with this journey's order highlighted
+ * What the vendor sees: the Orders list with this story's order highlighted
  * above two others, the same rows the sample ledger below lists.
  */
 export function VendorScreen({
@@ -127,42 +127,6 @@ export function VendorScreen({
         ))}
       </ul>
       {action && <div className="mt-auto pt-2">{action}</div>}
-    </div>
-  );
-}
-
-/** The customer's own bank app: the money moves here, never through paykit. */
-export function BankScreen({
-  sent,
-  action,
-}: {
-  sent: boolean;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex h-full min-h-0 flex-col items-center text-center">
-      <p className="font-display text-[13px] font-semibold">Your bank</p>
-      {sent ? (
-        <>
-          <span className="mt-4 flex size-12 items-center justify-center rounded-full bg-mint text-mint-foreground">
-            <Check className="size-6" aria-hidden />
-          </span>
-          <p className="mt-2 font-mono text-xl font-bold">S$7.80</p>
-          <p className="text-[11px] leading-snug text-muted-foreground">
-            Sent by PayNow to Ah Seng Kopi.
-          </p>
-        </>
-      ) : (
-        <>
-          <span className="mt-4 flex size-[92px] items-center justify-center rounded-lg border-[1.5px] border-dashed border-border text-muted-foreground">
-            <ScanLine className="size-8" aria-hidden />
-          </span>
-          <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-            Point the camera at the QR.
-          </p>
-        </>
-      )}
-      {action && <div className="mt-auto w-full pt-2">{action}</div>}
     </div>
   );
 }

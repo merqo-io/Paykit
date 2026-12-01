@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatMoney } from "@merqo/ui";
+import { Section, formatMoney } from "@merqo/ui";
 
 import { CONTAINER, SECTION_PAD_Y } from "./rhythm";
 
@@ -52,7 +52,12 @@ function Ledger() {
     r.ref.toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
-    <div className="min-w-0">
+    <Section
+      surface="elevated"
+      title="Payments ledger"
+      description="Every payment across your kits, with its status."
+      className="min-w-0"
+    >
       <label className="block">
         <span className="text-sm font-medium text-muted-foreground">
           Search sample payments
@@ -108,7 +113,7 @@ function Ledger() {
           </tbody>
         </table>
       </div>
-    </div>
+    </Section>
   );
 }
 
@@ -120,7 +125,12 @@ function Report() {
     ["Avg / day", money(total / DAYS.length)],
   ];
   return (
-    <div className="min-w-0">
+    <Section
+      surface="elevated"
+      title="Last seven days"
+      description="Revenue from received payments."
+      className="min-w-0"
+    >
       <dl className="grid grid-cols-3 gap-3">
         {tiles.map(([label, value]) => (
           <div
@@ -154,7 +164,7 @@ function Report() {
           </div>
         ))}
       </div>
-    </div>
+    </Section>
   );
 }
 

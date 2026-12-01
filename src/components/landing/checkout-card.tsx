@@ -7,7 +7,7 @@ import { PayScreen } from "./pay-screen";
 import { STATUS, STATUS_ORDER, StatusPill, type Status } from "./status";
 
 /**
- * The hero's product object: the customer's pay page in a phone, with a
+ * The hero's product object: the customer's pay page in an iPhone frame, with a
  * segmented control that walks it through Waiting, Paid and Confirmed. Client
  * state only, so it works the same with or without reduced motion.
  */
@@ -16,13 +16,15 @@ export function CheckoutCard() {
 
   return (
     <figure
-      className="flex w-full flex-col items-center gap-5"
+      className="flex w-full flex-col items-center gap-5 rounded-3xl bg-muted/50 px-4 py-8 sm:px-8"
       aria-label="Sample paykit pay page"
     >
       <PhoneFrame
         label="Sample pay page on a customer's phone"
-        size="large"
-        className="h-[340px]"
+        realistic
+        browserBar={{ url: "paykit.merqo.io" }}
+        statusTime="12:41"
+        className="h-[520px] w-[250px] shadow-xl sm:h-[560px] sm:w-[270px]"
       >
         <PayScreen status={state} />
       </PhoneFrame>
