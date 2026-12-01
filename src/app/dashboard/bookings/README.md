@@ -111,3 +111,5 @@ Money and times here come from `@merqo/ui` (`Money`, `formatMoney`, `Timestamp`,
 Signed-out and stale-terms vendors come back here after sign-in or terms acceptance: the page passes its own path and query to `getVendorSession` as `returnTo`.
 
 The new-inquiry and balance-due-soon badges use the `warning` tone instead of palette amber.
+
+The list sections ("Inquiries" and "Your bookings") are `@merqo/ui` `Section`s, and the empty inquiry list uses its `EmptyState`. The phone-only card list and the GET filter form stay local: there is no shared equivalent.

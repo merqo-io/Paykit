@@ -407,3 +407,5 @@ A deep link into the vendor dashboard survives the login and legal gates: every 
 The `/admin/activity` paging links and boundaries are pinned by `src/app/admin/activity/activity-paging.dom.test.tsx` (listed in `CHANGELOG.md`).
 
 The landing phone mockups use rem font sizes, so the dashboard text-size adjuster scales them like the rest of the page.
+
+The bookings list, inquiries and their detail pages use the shared `@merqo/ui` `Section`, `ElevatedCard` and `EmptyState` (see `CHANGELOG.md`).
