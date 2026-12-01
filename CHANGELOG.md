@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
 ### Security
 
 - Removed `POST /api/v1/vendors/{vendor_id}/config`: any kit key could rewrite a vendor's PayNow payee. Vendors set payout details in the dashboard only.

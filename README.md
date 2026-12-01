@@ -317,6 +317,8 @@ repo. v0.31.1 fixes a latent `resizeToWebp` bug where a dotless filename
 yielded the whole name as its extension. Which repo uses which shared
 export is tracked in `../merqo-ui/docs/usage-matrix.md`.
 
+Releases follow SemVer: the release PR moves the `## [Unreleased]` entries in `CHANGELOG.md` under a dated version heading and bumps `package.json` to match, with a minor bump when an API endpoint is removed.
+
 See `AGENTS.md` for stack, commands, rules, and a summary of the AI
 harness (the file layout, data model, full harness reference and
 templateCentral adoption log live in `docs/FILE-LAYOUT.md`,
