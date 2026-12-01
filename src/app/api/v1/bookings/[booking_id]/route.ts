@@ -13,15 +13,15 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { booking_id } = await params;
+  if (!uuidSchema.safeParse(booking_id).success) {
+    return NextResponse.json({ error: "Invalid booking id" }, { status: 400 });
+  }
   if (!QKIT_READER_KITS.has(auth.kitSlug)) {
     console.warn("booking status: read denied", {
       kit_slug: auth.kitSlug,
       booking_id,
     });
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-  if (!uuidSchema.safeParse(booking_id).success) {
-    return NextResponse.json({ error: "Invalid booking id" }, { status: 400 });
   }
 
   const supabase = await createServiceClient();

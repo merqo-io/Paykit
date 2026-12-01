@@ -52,7 +52,7 @@ console and durably to `paykit.auth_failures` (the per-IP limit denial and
 the slug-length rejection run before the key lookup and reach the console
 only), with the
 `kit_slug` when resolvable, never the secret — surfaced on the admin
-Overview as a 24h failed-auth count alongside rate-limit pressure. Every
+Overview as a 24h failed-auth count alongside rate-limit pressure. The qkit-only vendor config and booking status reads validate the URL id as a UUID before the kit check, so a rejected read never logs an unvalidated id. Every
 vendor also gets a per-vendor health triage (`attention`/`stuck`/`quiet`/
 `new`/`healthy`, `src/lib/vendor-health.ts`) shown on `/admin/vendors`,
 gated on refund-rate anomalies and confirmed-transaction recency; the
