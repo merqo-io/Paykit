@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Removed `POST /api/v1/vendors/{vendor_id}/config`: any kit key could rewrite a vendor's PayNow payee. Vendors set payout details in the dashboard only.
 - `GET /api/v1/vendors/{vendor_id}/config` now answers 403 to every kit except qkit.
 - `GET /api/v1/bookings/{booking_id}` now answers 403 to every kit except qkit, since bookings carry no kit column to scope by.
+- Pinned `cross-spawn` to 7.1.2 via `pnpm.overrides` (GHSA-ghv9-86vm-4v8m, critical; affected 7.0.x, pulled in by eslint tooling).
 
 ## [0.8.0] - 2026-12-01
 
