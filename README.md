@@ -5,10 +5,10 @@ method once here — a generated PayNow QR, or their own BYO payment
 link/QR image — and any merqo kit can then request a checkout + track
 payment status for that vendor over paykit's HTTP API. paykit never
 touches funds — it renders the checkout the customer pays through in
-their own bank/payment app, and a human confirms receipt. A calling kit
-without its own vendor-session UI can also write the config directly via
-`POST /api/v1/vendors/{vendor_id}/config` (bearer-secret authenticated,
-same schema the dashboard's own config form uses) — see
+their own bank/payment app, and a human confirms receipt. Only qkit may read a
+vendor's config over `GET /api/v1/vendors/{vendor_id}/config` (bearer-secret
+authenticated); there is no write API, so payout details are set only in the
+dashboard — see
 `src/app/api/v1/vendors/[vendor_id]/config/README.md`. A kit can send a vendor to `/dashboard/config?return_to=<address>`; a signed-out vendor keeps that address through sign-in (as a same-origin `next` path, validated by `safeNextPath` and `familyReturnUrl` in `src/lib/return-to.ts`) and gets a "Back to your booth" button after saving. Design values for the public pages are in `DESIGN.md`, which lists no open items. A vendor setting up
 their own BYO payment link/QR picks from a four-card preset directory
 (Stripe Payment Link, HitPay Payment Link, PayLah! QR, or Other/Custom —
@@ -316,6 +316,8 @@ carries it, so those fields now show real brand marks like every other
 repo. v0.31.1 fixes a latent `resizeToWebp` bug where a dotless filename
 yielded the whole name as its extension. Which repo uses which shared
 export is tracked in `../merqo-ui/docs/usage-matrix.md`.
+
+Releases follow SemVer: the release PR moves the `## [Unreleased]` entries in `CHANGELOG.md` under a dated version heading and bumps `package.json` to match, with a minor bump when an API endpoint is removed.
 
 See `AGENTS.md` for stack, commands, rules, and a summary of the AI
 harness (the file layout, data model, full harness reference and
