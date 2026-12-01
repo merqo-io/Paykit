@@ -15,7 +15,8 @@ vendor sets payout details only in paykit's own dashboard
 qr_image_url }` — with every field `null`/`false` when no config exists
   yet. Only kits in `CONFIG_READER_KITS` (`qkit`) may read; another kit's
   valid key gets 403 and the denied kit and vendor are logged. No/invalid key
-  is 401.
+  is 401; a malformed vendor id is 400 and is checked before the kit, so the
+  log line only ever holds a valid UUID.
 - `route.test.ts` — covers the missing write handlers (405), the 401/403/400/503
   paths and the full GET response shape for paynow, pointer, and unconfigured
   vendors.

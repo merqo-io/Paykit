@@ -136,6 +136,15 @@ describe("GET /api/v1/vendors/[vendor_id]/config", () => {
     expect(res.status).toBe(400);
     expect(maybeSingleMock).not.toHaveBeenCalled();
   });
+  it("400s a non-reader kit with a malformed id and never logs the raw id", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    verifyKitAuthMock.mockResolvedValue({ kitSlug: "loopkit" });
+    const res = await GET(getReq(), ctx("bad%0Aid"));
+    expect(res.status).toBe(400);
+    expect(warn).not.toHaveBeenCalled();
+    expect(maybeSingleMock).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
   it("503s when the DB read fails", async () => {
     maybeSingleMock.mockResolvedValue({
       data: null,
