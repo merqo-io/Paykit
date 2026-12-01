@@ -24,7 +24,7 @@ import {
   removeUnsavedImages,
   uploadPaykitImage,
 } from "@/lib/image-upload-adapter";
-import { FormError, resizeToWebp } from "@merqo/ui";
+import { ElevatedCard, FormError, resizeToWebp } from "@merqo/ui";
 import { buildPayNowPayload } from "@/lib/payments/paynow";
 import { isHttpUrl } from "@/lib/schemas";
 import { saveConfigAction, type SaveConfigState } from "./actions";
@@ -186,12 +186,12 @@ function PayNowFields({
       )}
 
       {previewPayload && (
-        <div className="rounded-xl border p-4">
+        <ElevatedCard className="p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Preview ($1.00 sample QR)
           </p>
           <QRCode value={previewPayload} size={160} />
-        </div>
+        </ElevatedCard>
       )}
     </>
   );

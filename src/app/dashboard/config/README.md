@@ -112,3 +112,5 @@ Buttons, inputs, dialogs, badges and the other shared primitives here are import
 Inline save errors on the payment form use the shared `FormError`. The Stripe and HitPay link warnings in `pointer-presets.ts` contain no em dash.
 
 The amber warning on a pointer URL uses the `warning` tone (`--warning` in `globals.css`), not a palette colour.
+
+The sample QR preview sits in a shared `ElevatedCard`.
