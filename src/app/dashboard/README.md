@@ -98,3 +98,12 @@ Use the shared `@merqo/ui` component for each job instead of hand-rolling markup
 - Grouped content: `Section`; a standalone panel is an `ElevatedCard`.
 - View switches (tabs, filters): `SegmentedControl`, in link mode with `next/link` when each view is its own URL.
 - Buttons and other primitives: `@merqo/ui/primitives`.
+
+Gotchas:
+
+- `DataTable`'s `caption` is screen-reader only; do not repeat the `Section` title in it, or the heading is announced twice. Rely on the `Section` title.
+- `DataTable` has no row-level link, so make one cell's link a 44px target (`inline-flex min-h-11 items-center`) and hide low-value columns on phones with a column `className` of `hidden sm:table-cell`.
+- `SegmentedControl` link mode needs `LinkComponent={Link}` (from `next/link`) for client-side navigation, and `selected` on the active option sets `aria-current="page"`.
+- `ElevatedCard` has no padding of its own; add `p-6` (or similar) on the card.
+- `src/app/admin/page.tsx` still uses the deprecated `StatCard`; move it to `StatTile card` in slice 4.
+- `@merqo/ui` has no bottom tab bar, More sheet or side rail export. Its `DashboardNav` only offers `mobileNav="menu" | "none"` (a burger menu), so the phone tab bar and desktop rail stay local in `src/components/nav`.

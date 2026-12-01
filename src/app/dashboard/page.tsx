@@ -206,7 +206,6 @@ export default async function DashboardPage() {
 
       <Section title="Recent payments" className="mt-8">
         <DataTable
-          caption="Recent payments"
           rows={recent.rows}
           getRowKey={(tx) => tx.id}
           emptyState={<EmptyState title="No payments yet." />}
@@ -222,13 +221,18 @@ export default async function DashboardPage() {
                       ? `/dashboard/transactions?q=${encodeURIComponent(tx.order_ref)}`
                       : "/dashboard/transactions"
                   }
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="-my-2 inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
                 >
                   <Money cents={tx.amount_cents} />
                 </Link>
               ),
             },
-            { header: "Kit", cell: (tx) => tx.kit_slug },
+            {
+              header: "Kit",
+              // Dropped on phones so Amount, Status and Date fit at 390px.
+              className: "hidden sm:table-cell",
+              cell: (tx) => tx.kit_slug,
+            },
             {
               header: "Status",
               cell: (tx) => <TransactionStatusBadge status={tx.status} />,
