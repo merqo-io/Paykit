@@ -116,7 +116,7 @@ kit-family consistency; `BackButton`, `ElevatedCard`, and the landing
 `Footer` joined the shared package 2026-09-16, each confirmed byte-for-byte
 or structurally identical to the other kits' copies before promoting;
 paykit keeps its own wordmark, nav links, tier badge, and feedback/support
-wiring as thin adapters over the shared components). `/legal/terms` now
+wiring as thin adapters over the shared components; `/reset-password` wraps the shared `ResetPasswordForm`, and the terms-unavailable state on `/legal/accept` uses `AuthShell`). `/legal/terms` now
 renders only paykit's own Annex schedule
 (`<LegalPage doc="terms" kit="paykit" />`), not every sibling kit's —
 previously every kit's `/legal/terms` page showed the full multi-kit annex

@@ -2,23 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
-  FORM_ERROR_CLASS,
-  FORM_LABEL_CLASS,
   authErrorMessage,
-  InfoTooltip,
-  PASSWORD_REQUIREMENTS_HINT,
   navigatingAway,
-  useAsyncAction,
+  PasswordRequirementsHint,
+  ResetPasswordForm as SharedResetPasswordForm,
 } from "@merqo/ui";
-import { Button, Input, Label } from "@merqo/ui/primitives";
 
 import { passwordChangeSchema } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/client";
 
-type SessionState = "checking" | "ready" | "no-session" | "failed";
+type SessionState = "checking" | "ready" | "expired" | "failed";
 
 const CONNECT_ERROR_MESSAGE = "Could not connect. Try again.";
 
@@ -30,9 +26,6 @@ export function ResetPasswordForm() {
   const [supabase] = useState(() => createClient());
   const [retryKey, setRetryKey] = useState(0);
   const [state, setState] = useState<SessionState>("checking");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -44,7 +37,7 @@ export function ResetPasswordForm() {
           setState("failed");
           return;
         }
-        setState(data.user ? "ready" : "no-session");
+        setState(data.user ? "ready" : "expired");
       })
       .catch(() => {
         if (active) setState("failed");
@@ -54,136 +47,52 @@ export function ResetPasswordForm() {
     };
   }, [supabase, retryKey]);
 
-  const { pending, run } = useAsyncAction(async (newPassword: string) => {
+  async function onSubmit(password: string) {
+    const parsed = passwordChangeSchema.safeParse({
+      password,
+      confirm: password,
+    });
+    if (!parsed.success) {
+      return { error: { invalid: parsed.error.issues[0]?.message } };
+    }
     let updateError;
     try {
       ({ error: updateError } = await supabase.auth.updateUser({
-        password: newPassword,
+        password: parsed.data.password,
       }));
     } catch {
-      setError(CONNECT_ERROR_MESSAGE);
-      return;
+      return CONNECT_ERROR_MESSAGE;
     }
-    if (updateError) {
-      setError(authErrorMessage(updateError, "update"));
-      return;
-    }
+    if (updateError) return { error: updateError };
     // Navigation stays outside the try so a router failure after a successful
     // update is not reported as a connection error.
     toast.success("Password updated");
     router.push("/dashboard");
     router.refresh();
     await navigatingAway();
-  });
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const parsed = passwordChangeSchema.safeParse({ password, confirm });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check your password");
-      return;
-    }
-    setError(null);
-    void run(parsed.data.password);
-  }
-
-  if (state === "checking") {
-    return (
-      <p className="text-center text-sm text-muted-foreground">
-        Checking your reset link…
-      </p>
-    );
-  }
-
-  if (state === "failed") {
-    return (
-      <div>
-        <p role="alert" className={FORM_ERROR_CLASS}>
-          Could not check your reset link. Try again.
-        </p>
-        <Button
-          type="button"
-          className="mt-4 h-11 w-full rounded-lg"
-          onClick={() => {
-            setState("checking");
-            setRetryKey((key) => key + 1);
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
-  if (state === "no-session") {
-    return (
-      <div>
-        <h2 className="text-base font-semibold">This link has expired</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Reset links work once and expire quickly. Request a new one from the
-          sign-in page.
-        </p>
-        <Button
-          asChild
-          variant="outline"
-          className="mt-6 h-11 w-full rounded-lg"
-        >
-          <Link href="/login">Back to sign in</Link>
-        </Button>
-      </div>
-    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="new-password" className={FORM_LABEL_CLASS}>
-            New password
-          </Label>
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <span>Password requirements</span>
-            <InfoTooltip
-              content={PASSWORD_REQUIREMENTS_HINT}
-              ariaLabel="Password requirements"
-              trigger="tap"
-            />
-          </div>
-        </div>
-        <Input
-          id="new-password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="h-11 rounded-lg"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="confirm-password" className={FORM_LABEL_CLASS}>
-          Confirm password
-        </Label>
-        <Input
-          id="confirm-password"
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          className="h-11 rounded-lg"
-        />
-      </div>
-      {error && (
-        <p role="alert" className={FORM_ERROR_CLASS}>
-          {error}
-        </p>
-      )}
-      <Button
-        type="submit"
-        disabled={pending || !password || !confirm}
-        className="h-11 w-full rounded-lg"
-      >
-        {pending ? "Updating…" : "Update password"}
-      </Button>
-    </form>
+    <SharedResetPasswordForm
+      state={state}
+      onRetry={() => {
+        setState("checking");
+        setRetryKey((key) => key + 1);
+      }}
+      onSubmit={onSubmit}
+      mapError={() => CONNECT_ERROR_MESSAGE}
+      mapErrorObject={(error) => {
+        const invalid = (error as { invalid?: string }).invalid;
+        return invalid ?? authErrorMessage(error, "update");
+      }}
+      minLength={8}
+      tooShortMessage="Password must be at least 8 characters"
+      mismatchMessage="Passwords do not match"
+      failedTitle="Could not check your reset link"
+      failedBody="Check your connection and try again."
+      signInHref="/login"
+      LinkComponent={Link}
+      passwordLabelSlot={<PasswordRequirementsHint />}
+    />
   );
 }
