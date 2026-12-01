@@ -53,9 +53,10 @@ describe("DownloadCsvButton", () => {
 
     expect(blobCalls).toHaveLength(1);
     expect(downloads).toEqual(["paykit-earnings-2026.csv"]);
-    expect(blobCalls[0].options.type).toBe("text/csv;charset=utf-8;");
-    expect(blobCalls[0].parts[0]).toContain("Jane Tan");
-    expect(blobCalls[0].parts[0]).toContain("Total,1000.00");
+    expect(blobCalls[0].options.type).toBe("text/csv;charset=utf-8");
+    expect(blobCalls[0].parts[0]).toBe("﻿");
+    expect(blobCalls[0].parts[1]).toContain("Jane Tan");
+    expect(blobCalls[0].parts[1]).toContain("Total,1000.00");
     expect(URL.createObjectURL).toHaveBeenCalled();
     await waitFor(
       () => expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock-url"),
