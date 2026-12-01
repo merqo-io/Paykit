@@ -9,7 +9,7 @@ the saved shape. Route tests cover handler output; database tests cover RLS.
 ## Contents
 
 - `paykit-api.contract.test.ts` — checkout create/claim/confirm/status, the
-  order-ref lookup `GET`, the vendor-config `GET`/`POST`, and the
+  order-ref lookup `GET`, the vendor-config `GET`, and the
   booking-status `GET` responses against their sample fixtures.
 - `checkout-response.sample.json` — a saved example `POST /api/v1/checkout`
   response, with `status` and the `pay_url` a request with a `return_url` gets.
