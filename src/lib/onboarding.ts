@@ -62,7 +62,7 @@ export function deriveOnboarding(input: OnboardingInput): OnboardingState {
       id: "first-payment",
       title: "Take your first payment and confirm it",
       description:
-        "Confirm a payment only after you see the money in your bank app. paykit never touches your funds.",
+        "Confirm a payment only after you see the money in your bank app. paykit never holds your money.",
       href: "/dashboard/transactions",
       done: input.hasConfirmedPayment,
       optional: false,

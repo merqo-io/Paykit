@@ -65,7 +65,8 @@ export function LandingClosing() {
               </Button>
             </div>
             <p className="mt-6 text-muted-foreground">
-              The money goes to you, not through us. paykit never holds funds.
+              The money goes straight to your own account. paykit never holds
+              your money.
             </p>
           </div>
         </ElevatedCard>

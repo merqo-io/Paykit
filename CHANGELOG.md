@@ -4,10 +4,11 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.3] - 2026-12-01
 
 ### Changed
 
+- Landing, FAQ and onboarding copy now say paykit is deployed and in early access (the "In build" badge and "not yet tried with vendors" lines are gone) and that paykit never holds your money, which goes straight to your own account.
 - The dashboard Home and Reports pages now use the shared `@merqo/ui` `DataTable`, `Section`, `ElevatedCard`, `EmptyState`, `StatTile` and `SegmentedControl` instead of hand-rolled lists, cards and tabs. Data, plan gates and copy are unchanged, except that on Home only the amount in a recent-payment row is the link (it was the whole row), and the Kit column is hidden on phones.
 - The reset-password page now uses the shared `@merqo/ui` `ResetPasswordForm`, so its checking, expired-link and retry states, field errors and password-requirements hint match the other Merqo kits. Validation, error copy and the redirect to the dashboard are unchanged.
 
