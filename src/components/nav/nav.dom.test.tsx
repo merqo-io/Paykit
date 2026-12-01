@@ -180,8 +180,12 @@ describe("MoreSheet", () => {
   });
 
   it("closes when the viewport grows to the rail breakpoint", () => {
-    let listener: ((event: { matches: boolean }) => void) | undefined;
+    let listener: (() => void) | undefined;
+    let matches = false;
     vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return matches;
+      },
       addEventListener: (_: string, fn: typeof listener) => (listener = fn),
       removeEventListener: () => {},
     }));
@@ -194,9 +198,10 @@ describe("MoreSheet", () => {
         isActive={() => false}
       />,
     );
-    listener?.({ matches: false });
+    act(() => listener?.());
     expect(onOpenChange).not.toHaveBeenCalled();
-    act(() => listener?.({ matches: true }));
+    matches = true;
+    act(() => listener?.());
     expect(onOpenChange).toHaveBeenCalledWith(false);
     vi.unstubAllGlobals();
   });
