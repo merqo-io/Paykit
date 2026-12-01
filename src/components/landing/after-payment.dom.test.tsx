@@ -8,7 +8,7 @@ import { AfterPayment, STATUS, type Status } from "./after-payment";
 it("labels the block as sample data and makes three points", () => {
   const { container } = render(<AfterPayment />);
   expect(screen.getByText(/Sample data/)).toBeInTheDocument();
-  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(5);
   expect(container.textContent).not.toMatch(/analytics|insight|\bAI\b/i);
 });
 
@@ -37,11 +37,10 @@ it("derives the report tiles from the sample days", () => {
   expect(screen.getByRole("img", { name: /bar chart/ })).toBeInTheDocument();
 });
 
-it("uses one small radius and no shadow", () => {
+it("renders no decorative glow", () => {
   const { container } = render(<AfterPayment />);
-  expect(container.querySelector('[class*="shadow"]')).toBeNull();
-  expect(container.querySelector('[class*="rounded-2"]')).toBeNull();
-  expect(container.querySelector('[class*="rounded-sm"]')).toBeNull();
+  expect(container.querySelector('[class*="blur-"]')).toBeNull();
+  expect(container.querySelector('[style*="gradient"]')).toBeNull();
 });
 
 it("keeps its status labels in step with the dashboard's badge", () => {

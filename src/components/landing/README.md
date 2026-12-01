@@ -4,7 +4,7 @@
 
 The marketing homepage (`src/app/page.tsx`), broken into one section per
 file. No data fetching. Client state is limited to the interactive demos: the
-hero's state switch, the journey's scroll and tap play heads and the sample
+hero's state switch, the story's stage and the sample
 ledger search, plus the `authed` prop threaded down from the page for the nav
 sign-in/dashboard link.
 
@@ -36,15 +36,9 @@ sign-in/dashboard link.
   (Awaiting payment, Marked paid, Received, `aria-pressed` buttons, 44px targets), the vendor-side pill for that state and one
   polite live region. Client state only.
 - `pay-screen.tsx` - the screens drawn inside phones: `PayScreen` (customer),
-  `VendorScreen` (three Orders rows, the journey order highlighted), `BankScreen`. The QR
+  `VendorScreen` (three Orders rows, the story order highlighted). The QR
   encodes `https://paykit.merqo.io/faq`, never a PayNow payload.
-- `payment-journey.tsx` - `PaymentJourney`, the three-step story built from
-  `@merqo/ui`'s `Journey`/`JourneyStep`. Each step's stage owns a
-  `useScrollPlay(ref, 1)` play head, so scrolling plays it and scrolling up
-  rewinds it. A tap on "Pay S$7.80", "I've paid" or "Confirm payment" plays a
-  step as an override that lapses once scroll moves to another step. Under
-  reduced motion nothing plays with scroll: every step starts in its first
-  state and only the tap buttons play it.
+- `payment-story.tsx` - `PaymentStory` (`#how`), one order told on two screens through `@merqo/ui`'s `DeviceStory`: the customer's iPhone (`PhoneFrame`, realistic, Safari bar) and the vendor's `TabletFrame`. One stage (0 to 2) drives both; scrolling a step, tapping a step and the two on-screen buttons all set it.
 - `after-payment.tsx` - `AfterPayment` (`#after`), the part of paykit that is
   not the QR: a searchable sample ledger (same columns and status labels as
   `dashboard/transactions`), a report block (Total revenue, Payments, Avg /
@@ -55,7 +49,7 @@ sign-in/dashboard link.
   dashboard.
 - `status.tsx` - `STATUS` (labels and tones copied from the dashboard's
   `TransactionStatusBadge`) and `StatusPill`, so one colour means one state
-  across the hero, journey and ledger.
+  across the hero, story and ledger.
 - `sections.tsx` - `LandingFaq` (three `FaqRows` picked by question from
   `FAQ_GROUPS`, plus a link to `/faq`) and `LandingClosing` (FAQ-column layout,
   with `PILOT_PRICING_LINE`, the waitlist CTA and the funds statement).
@@ -63,8 +57,7 @@ sign-in/dashboard link.
   scale for every block.
 - `sections.dom.test.tsx` - three FAQ rows that open and the closing call.
 - `checkout-card.dom.test.tsx` - hero state switching and the live region.
-- `payment-journey.dom.test.tsx` - three steps, tap-to-play, the tap lapsing
-  on scroll, and reduced motion keeping the buttons usable.
+- `payment-story.dom.test.tsx` - three steps on two framed devices, the QR with no confirm button first, and the walk to Received and replay.
 - `after-payment.dom.test.tsx` - sample labelling, ledger search, derived
   tiles, and status labels kept in step with the dashboard's badge.
 - `BackToTop` — shared scroll-to-top control imported from `@merqo/ui`.
@@ -84,7 +77,7 @@ body carries no background wash, per the shared public page rules. Mockup font s
 ## Connectivity
 
 Assembled by `src/app/page.tsx` in the order listed above (nav → hero →
-journey → after payment → faq → closing call → footer → back-to-top). The
+story → after payment → faq → closing call → footer → back-to-top). The
 footer is `src/components/site-footer.tsx`, outside this folder, because the
 dashboard and `/about` use it too. `wordmark.tsx` is also used by
 `dashboard-nav.tsx`, `site-footer.tsx` and the not-found and error pages.

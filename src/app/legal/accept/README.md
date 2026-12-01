@@ -48,4 +48,4 @@ The `next` form field is length-checked by Zod before `safeRedirectPath` runs.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 
-The "We couldn't check the terms right now" state uses the shared `PageHeader` for its heading and line.
+The "We couldn't check the terms right now" state renders inside the shared `AuthShell` (wordmark, title and line), with a shared `Button` for "Try again".

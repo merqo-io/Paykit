@@ -29,8 +29,12 @@ it("walks the order through the dashboard's three statuses", async () => {
   ).toHaveAttribute("aria-pressed", "false");
 });
 
-it("keeps one small radius and no shadow on page content", () => {
-  const { container } = render(<CheckoutCard />);
-  expect(container.querySelector('[class*="rounded-2"]')).toBeNull();
-  expect(container.querySelector('[class*="shadow"]')).toBeNull();
+it("frames the pay page as an iPhone with a Safari bar", () => {
+  render(<CheckoutCard />);
+  expect(
+    screen.getByRole("group", {
+      name: "Sample pay page on a customer's phone",
+    }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("paykit.merqo.io")).toBeInTheDocument();
 });
