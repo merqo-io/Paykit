@@ -2,9 +2,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { verifyKitAuth } from "@/lib/kit-auth";
 import { uuidSchema } from "@/lib/api-schemas";
-
-// Only qkit reads a vendor's payout details; other kit keys must not.
-const CONFIG_READER_KITS = new Set(["qkit"]);
+import { QKIT_READER_KITS } from "@/lib/qkit-readers";
 
 const NO_CONFIG = {
   kind: null,
@@ -25,7 +23,7 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { vendor_id } = await params;
-  if (!CONFIG_READER_KITS.has(auth.kitSlug)) {
+  if (!QKIT_READER_KITS.has(auth.kitSlug)) {
     console.warn("vendor config: read denied", {
       kit_slug: auth.kitSlug,
       vendor_id,

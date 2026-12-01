@@ -27,6 +27,8 @@ provide authorization.
 - `tx-state.ts` defines claim, unclaim and confirm transitions. Confirmation
   cannot be undone by unclaim. Routes use conditional writes and re-read a
   concurrent winner; returned or rejected write failures are not success.
+- `qkit-readers.ts` exports `QKIT_READER_KITS`, the kit slugs (only `qkit`) allowed to read
+  vendor config and booking status; any other valid kit key gets 403.
 - `kit-auth.ts` verifies peer-kit bearer secrets, records failures without logging
   credentials and touches last-use metadata best-effort. Ambiguous duplicate
   active keys fail closed. A per-IP limit of 300/min (`kit-auth:${ip}`) and a

@@ -24,6 +24,7 @@ src/lib/tx-state.ts               — pure pending→claimed→confirmed transit
 src/lib/checkout.ts               — createCheckout(): shared by POST /api/v1/checkout and dashboard/bookings/actions.ts
 src/lib/booking-status.ts         — pure balanceDueBadge(): dashboard-badge-only "balance due soon" reminder
 src/lib/kit-auth.ts               — bearer-secret verification for calling kits
+src/lib/qkit-readers.ts           — the kit slugs allowed to read vendor config and booking status
 src/lib/schemas.ts                — Zod: vendor payment config write schema (paynow|pointer)
 src/lib/api-schemas.ts            — Zod: HTTP API request/response contracts + shared uuidSchema path-param validator
 src/lib/vendor-session.ts        , shared dashboard auth guard (getVendorSession)
