@@ -102,7 +102,7 @@ function OrderRow({
 }
 
 /**
- * What the vendor sees: the Orders list with this journey's order highlighted
+ * What the vendor sees: the Orders list with this story's order highlighted
  * above two others, the same rows the sample ledger below lists.
  */
 export function VendorScreen({

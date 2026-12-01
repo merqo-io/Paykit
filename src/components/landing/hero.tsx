@@ -50,9 +50,7 @@ export function Hero() {
               </Button>
             </div>
             <ElevatedCard className="mt-10 max-w-[34em] p-4">
-              <p className="text-sm font-semibold">
-                Already behind qkit checkout
-              </p>
+              <p className="text-sm font-semibold">Wired into qkit checkout</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 A customer orders in qkit, paykit renders the PayNow QR, and the
                 vendor confirms here. paykit never touches the money.

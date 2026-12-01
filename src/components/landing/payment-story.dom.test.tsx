@@ -42,6 +42,11 @@ it("walks the order from Awaiting payment to Received and replays", async () => 
   render(<PaymentStory />);
   await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
   expect(screen.getAllByText("Payment recorded").length).toBeGreaterThan(0);
+  expect(
+    screen.getByText(
+      "Order A82F is marked paid. Waiting for the vendor to confirm.",
+    ),
+  ).toBeInTheDocument();
 
   await userEvent.click(
     screen.getByRole("button", { name: "Confirm payment" }),
@@ -51,4 +56,15 @@ it("walks the order from Awaiting payment to Received and replays", async () => 
 
   await userEvent.click(screen.getByRole("button", { name: "Replay" }));
   expect(screen.getByRole("button", { name: "I've paid" })).toBeInTheDocument();
+});
+
+it("switches the visible screen when a device tab is selected", async () => {
+  render(<PaymentStory />);
+  const tablet = screen.getByRole("tab", { name: /Your screen/ });
+  await userEvent.click(tablet);
+  expect(tablet).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: /Customer's phone/ })).toHaveAttribute(
+    "aria-selected",
+    "false",
+  );
 });
