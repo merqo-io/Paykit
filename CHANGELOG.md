@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
+### Added
+
+- A "Text size" row in the dashboard account menu (A-, percent reset, A+) that scales dashboard text and is remembered per browser.
+
+### Changed
+
+- `@merqo/ui` re-pinned to v0.67.0.
+
+## [0.7.0] - 2026-12-01
+
 ### Added
 
 - The hosted pay page honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR, the customer's "I've paid" is refused server side after the deadline, and an open page shows "Pay within N mins". Claimed and confirmed payments, and orders with no expiry, are unaffected; the v1 API is unchanged.
@@ -18,6 +30,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The site footer uses the shared compact layout from `@merqo/ui` (one row on desktop, short rows on a phone), with the tagline "a Merqo kit" and "© 2026 Merqo", matching qkit.
 - Payment setup uses the shared `RadioGroup` from `@merqo/ui/primitives` and the inquiry form error uses the shared `FormError`; the local `radio-group` copy is removed. Amber palette classes on the balance-due badge, the inquiry "new" badge and the pointer URL warning are replaced by a new text-safe `--warning` token (`text-warning`).
 - Repinned `@merqo/ui` to v0.65.1 (35444a3). Signed-in landing header: the Dashboard link now sits the same distance from About as FAQ does, so the nav links are evenly spaced from the small breakpoint up. The jump also takes in 0.65.0; no kit code changed.
 - Repinned `@merqo/ui` to v0.64.1 (855c2fd). Auth error messages for rate limits and network failures now match on word boundaries; no exports changed.
