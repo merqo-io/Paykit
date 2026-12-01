@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-01
+
+### Added
+
+- The hosted pay page honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR, the customer's "I've paid" is refused server side after the deadline, and an open page shows "Pay within N mins". Claimed and confirmed payments, and orders with no expiry, are unaffected; the v1 API is unchanged.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

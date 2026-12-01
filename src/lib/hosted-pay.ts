@@ -21,6 +21,7 @@ export type HostedPayment = {
   title: string | null;
   sellerName: string | null;
   returnUrl: string | null;
+  expiresAt: string | null;
   view:
     | { type: "qr"; payload: string }
     | { type: "link"; url: string; label: string }
@@ -125,6 +126,7 @@ export async function loadHostedPayment(
       title: row.pay_title ?? null,
       sellerName,
       returnUrl: webAddress(row.return_url),
+      expiresAt: row.expires_at ?? null,
       view: toLookupResponse(row).view,
     },
   };
