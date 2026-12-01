@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FaqRows } from "@merqo/ui";
+import { ElevatedCard, FaqRows } from "@merqo/ui";
 import { Button } from "@merqo/ui/primitives";
 
 import { FAQ_GROUPS } from "@/app/faq/faq-content";
@@ -51,7 +51,7 @@ export function LandingClosing() {
   return (
     <section className={`border-t ${SECTION_PAD_Y}`}>
       <div className={CONTAINER}>
-        <div className="grid gap-8 min-[960px]:grid-cols-[1fr_1.4fr] min-[960px]:gap-16">
+        <ElevatedCard className="grid gap-8 p-6 sm:p-10 min-[960px]:grid-cols-[1fr_1.4fr] min-[960px]:gap-16">
           <h2 className={H2}>Put PayNow on your stall.</h2>
           <div>
             <p className="text-lg leading-[1.55]">{PILOT_PRICING_LINE}</p>
@@ -68,7 +68,7 @@ export function LandingClosing() {
               The money goes to you, not through us. paykit never holds funds.
             </p>
           </div>
-        </div>
+        </ElevatedCard>
       </div>
     </section>
   );
