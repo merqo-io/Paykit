@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Pinned the transitive `cross-spawn` to `>=7.1.0` through the `pnpm-workspace.yaml` overrides, clearing GHSA-ghv9-86vm-4v8m (critical command injection on Windows, affecting `>=7.0.0 <7.1.0`) that failed the CI dependency audit.
+
 ### Changed
 
 - The reset-password page now uses the shared `@merqo/ui` `ResetPasswordForm`, so its checking, expired-link and retry states, field errors and password-requirements hint match the other Merqo kits. Validation, error copy and the redirect to the dashboard are unchanged.
