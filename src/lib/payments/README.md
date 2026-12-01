@@ -4,7 +4,7 @@
 
 The two payment-method kinds vendors can configure, and how a checkout view
 is derived from whichever kind is set. Neither file does I/O — both are pure
-builders, kept that way since paykit never touches funds and there's nothing
+builders, kept that way since paykit never holds your money and there's nothing
 to await here.
 
 ## Contents
