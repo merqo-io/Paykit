@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useMediaQuery } from "@merqo/ui";
 import { ChevronRight, ListChecks } from "lucide-react";
 import {
   Sheet,
@@ -47,15 +48,11 @@ export function MoreSheet({
 }) {
   const close = () => onOpenChange(false);
 
+  const railVisible = useMediaQuery(RAIL_QUERY);
+
   useEffect(() => {
-    if (!open || typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia(RAIL_QUERY);
-    const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches) onOpenChange(false);
-    };
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, [open, onOpenChange]);
+    if (open && railVisible) onOpenChange(false);
+  }, [open, railVisible, onOpenChange]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
