@@ -10,6 +10,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The reset-password page now uses the shared `@merqo/ui` `ResetPasswordForm`, so its checking, expired-link and retry states, field errors and password-requirements hint match the other Merqo kits. Validation, error copy and the redirect to the dashboard are unchanged.
 
+## [0.10.2] - 2026-12-01
+
+### Fixed
+
+- Landing phone mockups use rem font sizes so the dashboard Text size adjuster scales them with the rest of the page. Their size is unchanged at 100%.
+
 ## [0.10.1] - 2026-12-01
 
 ### Security

@@ -158,7 +158,7 @@ function Report() {
               className="w-full rounded-t-lg bg-mint"
               style={{ height: `${(d.sgd / max) * 100}%` }}
             />
-            <span className="text-center text-[11px] text-muted-foreground">
+            <span className="text-center text-[0.6875rem] text-muted-foreground">
               {d.day}
             </span>
           </div>

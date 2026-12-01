@@ -72,7 +72,7 @@ sign-in/dashboard link.
 
 The checkout card and FAQ rows use `rounded-lg`, the single small radius for
 page surfaces; the phones keep their own device corners. The landing has no glow, shadow or section reveals, and the
-body carries no background wash, per the shared public page rules.
+body carries no background wash, per the shared public page rules. Mockup font sizes are rem so the text-size adjuster scales them.
 
 ## Connectivity
 

@@ -27,7 +27,7 @@ export function PayScreen({
   return (
     <div className="flex h-full min-h-0 flex-col items-center text-center">
       <p
-        className={`font-display font-semibold ${compact ? "text-[13px]" : "text-base"}`}
+        className={`font-display font-semibold ${compact ? "text-[0.8125rem]" : "text-base"}`}
       >
         Paying Ah Seng Kopi
       </p>
@@ -35,7 +35,7 @@ export function PayScreen({
         S$7.80
       </p>
       {!compact && (
-        <p className="text-[11px] text-muted-foreground">Order #A82F</p>
+        <p className="text-[0.6875rem] text-muted-foreground">Order #A82F</p>
       )}
 
       <div
@@ -53,13 +53,13 @@ export function PayScreen({
       </div>
 
       {status === "pending" ? (
-        <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+        <p className="mt-2 text-[0.6875rem] leading-snug text-muted-foreground">
           Scan with your bank app, then tap I&apos;ve paid.
         </p>
       ) : (
         <>
           <p className="mt-2 text-xs font-semibold">Payment recorded</p>
-          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+          <p className="mt-0.5 text-[0.6875rem] leading-snug text-muted-foreground">
             Ah Seng Kopi has been told. You can close this page.
           </p>
         </>
@@ -114,7 +114,7 @@ export function VendorScreen({
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col text-left">
-      <p className="font-display text-[13px] font-semibold">Orders</p>
+      <p className="font-display text-[0.8125rem] font-semibold">Orders</p>
       <ul className="mt-2 space-y-1.5">
         <OrderRow orderRef="A82F" amount="S$7.80" status={status} highlight />
         {OTHER_ORDERS.map((o) => (

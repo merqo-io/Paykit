@@ -403,3 +403,5 @@ The ledger, bookings and admin lists share one failed-read card, one link-based 
 A deep link into the vendor dashboard survives the login and legal gates: every dashboard page passes its own path and query to `getVendorSession` as `returnTo`, and a stale terms acceptance goes to `/legal/accept?next=...`.
 
 The `/admin/activity` paging links and boundaries are pinned by `src/app/admin/activity/activity-paging.dom.test.tsx` (listed in `CHANGELOG.md`).
+
+The landing phone mockups use rem font sizes, so the dashboard text-size adjuster scales them like the rest of the page.
