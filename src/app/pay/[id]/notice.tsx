@@ -1,8 +1,14 @@
+export const EXPIRED_NOTICE = {
+  title: "This order has expired",
+  detail:
+    "The stall stopped holding this order. Do not pay for it. Ask the stall to place it again.",
+} as const;
+
 /**
  * The one full-width message the pay page shows when there is no payment to
- * act on (recorded, too many tries, could not load, link not valid). `next` is the
- * buyer's next step when the detail alone doesn't give one. The caller supplies the
- * surrounding `main`.
+ * act on (recorded, expired, too many tries, could not load, link not valid).
+ * `next` is the buyer's next step when the detail alone doesn't give one. The
+ * caller supplies the surrounding `main`.
  */
 export function Notice({
   title,

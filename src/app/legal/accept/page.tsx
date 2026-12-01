@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
-import { AcceptTermsPage, PageHeader, safeRedirectPath } from "@merqo/ui";
+import { AcceptTermsPage, AuthShell, safeRedirectPath } from "@merqo/ui";
+import { Button } from "@merqo/ui/primitives";
 import { Wordmark } from "@/components/landing/wordmark";
 import { acceptLegalTerms } from "./actions";
 
@@ -31,19 +32,15 @@ export default async function LegalAcceptPage({
     // The vendor is still blocked: this only explains why, and the retry link
     // re-runs the gate against the original page.
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-5 py-10">
-        <Wordmark className="text-xl" />
-        <PageHeader
-          title="We couldn't check the terms right now"
-          description="This is a temporary problem on our side. Try again in a moment."
-        />
-        <Link
-          href={safeRedirectPath(next, "/dashboard")}
-          className="w-fit text-sm font-medium underline underline-offset-4"
-        >
-          Try again
-        </Link>
-        <p className="text-sm text-muted-foreground">
+      <AuthShell
+        wordmark={<Wordmark className="text-xl" />}
+        title="We couldn't check the terms right now"
+        subtitle="This is a temporary problem on our side. Try again in a moment."
+      >
+        <Button asChild size="lg" className="w-full">
+          <Link href={safeRedirectPath(next, "/dashboard")}>Try again</Link>
+        </Button>
+        <p className="mt-4 text-sm text-muted-foreground">
           If you were asked to review updated terms,{" "}
           <Link
             href={`/legal/accept?next=${encodeURIComponent(safeRedirectPath(next, "/dashboard"))}`}
@@ -53,7 +50,7 @@ export default async function LegalAcceptPage({
           </Link>
           .
         </p>
-      </main>
+      </AuthShell>
     );
   }
 

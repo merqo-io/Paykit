@@ -9,6 +9,7 @@ import {
   type DataTableColumn,
 } from "@merqo/ui";
 import { PhoneList, PhoneRow } from "@/components/list/phone-row";
+import { ProofDialog } from "./proof-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { TransactionStatusBadge } from "./transaction-status-badge";
 import type { Transaction } from "@/lib/types";
@@ -47,13 +48,26 @@ const REFUND_COLUMN: DataTableColumn<Transaction> = {
     canRefund(tx, true) ? <RefundDialog transactionId={tx.id} /> : null,
 };
 
+function proofColumn(
+  proofIds: ReadonlySet<string>,
+): DataTableColumn<Transaction> {
+  return {
+    header: "Proof",
+    cell: (tx) =>
+      proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null,
+  };
+}
+
 export function TransactionTable({
   transactions,
   isPro,
+  proofIds = [],
   filtered = false,
 }: {
   transactions: Transaction[];
   isPro: boolean;
+  /** Ids of rows that have a stored payment screenshot. */
+  proofIds?: string[];
   /** True when search or filters narrow the list, so empty means "no match". */
   filtered?: boolean;
 }) {
@@ -78,6 +92,12 @@ export function TransactionTable({
       />
     );
   }
+  const withProof = new Set(proofIds);
+  const columns = [
+    ...BASE_COLUMNS,
+    ...(withProof.size > 0 ? [proofColumn(withProof)] : []),
+    ...(isPro ? [REFUND_COLUMN] : []),
+  ];
   return (
     <>
       <PhoneList label="Payments">
@@ -97,6 +117,9 @@ export function TransactionTable({
               <span className="text-muted-foreground">Reference </span>
               {tx.order_ref}
             </p>
+            {withProof.has(tx.id) ? (
+              <ProofDialog transactionId={tx.id} />
+            ) : null}
             {canRefund(tx, isPro) ? (
               <RefundDialog transactionId={tx.id} />
             ) : null}
@@ -106,7 +129,7 @@ export function TransactionTable({
       <div className="hidden min-w-0 overflow-x-auto sm:block">
         <DataTable
           rows={transactions}
-          columns={isPro ? [...BASE_COLUMNS, REFUND_COLUMN] : BASE_COLUMNS}
+          columns={columns}
           getRowKey={(tx) => tx.id}
         />
       </div>

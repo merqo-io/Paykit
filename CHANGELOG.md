@@ -11,7 +11,35 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Removed `POST /api/v1/vendors/{vendor_id}/config`: any kit key could rewrite a vendor's PayNow payee. Vendors set payout details in the dashboard only.
 - `GET /api/v1/vendors/{vendor_id}/config` now answers 403 to every kit except qkit.
 - `GET /api/v1/bookings/{booking_id}` now answers 403 to every kit except qkit, since bookings carry no kit column to scope by.
-- Pinned `cross-spawn` to 7.1.2 via `pnpm.overrides` (GHSA-ghv9-86vm-4v8m, critical; affected 7.0.x, pulled in by eslint tooling).
+- Pinned the transitive `cross-spawn` to `>=7.1.0` through the `pnpm-workspace.yaml` overrides, clearing GHSA-ghv9-86vm-4v8m (critical command injection on Windows, affecting `>=7.0.0 <7.1.0`) that failed the CI dependency audit.
+
+### Changed
+
+- The reset-password page now uses the shared `@merqo/ui` `ResetPasswordForm`, so its checking, expired-link and retry states, field errors and password-requirements hint match the other Merqo kits. Validation, error copy and the redirect to the dashboard are unchanged.
+
+## [0.10.2] - 2026-12-01
+
+### Fixed
+
+- Landing phone mockups use rem font sizes so the dashboard Text size adjuster scales them with the rest of the page. Their size is unchanged at 100%.
+
+## [0.10.1] - 2026-12-01
+
+### Security
+
+- Pinned `cross-spawn` to 7.1.2 through a pnpm override to clear advisory GHSA-ghv9-86vm-4v8m.
+
+## [0.10.0] - 2026-12-01
+
+### Added
+
+- Payments ledger: a "View screenshot" button on rows where the customer uploaded a payment screenshot (all plans), opening the image with an amount hint and a warning when the same screenshot was used on another payment. The link is made when the dialog opens, only for your own payments.
+
+## [0.9.0] - 2026-12-01
+
+### Added
+
+- The hosted pay page honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR, the customer's "I've paid" is refused server side after the deadline, and an open page shows "Pay within N mins". Claimed and confirmed payments, and orders with no expiry, are unaffected; the v1 API is unchanged.
 
 ## [0.8.0] - 2026-12-01
 
@@ -37,6 +65,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - The site footer uses the shared compact layout from `@merqo/ui` (one row on desktop, short rows on a phone), with the tagline "a Merqo kit" and "© 2026 Merqo", matching qkit.
+- Landing page redesign in qkit's composition: a two-line hero with the pay page in a realistic iPhone frame (`PhoneFrame` with a Safari bar) and the qkit to paykit flow named; the three-step journey is now a `DeviceStory` pairing the customer's iPhone with the vendor's `TabletFrame` (tap I've paid, then Confirm payment); the sample ledger and report use shared `Section` and the closing call an `ElevatedCard`. The old `PaymentJourney` and bank-app screen are removed.
 - Payment setup uses the shared `RadioGroup` from `@merqo/ui/primitives` and the inquiry form error uses the shared `FormError`; the local `radio-group` copy is removed. Amber palette classes on the balance-due badge, the inquiry "new" badge and the pointer URL warning are replaced by a new text-safe `--warning` token (`text-warning`).
 - Repinned `@merqo/ui` to v0.65.1 (35444a3). Signed-in landing header: the Dashboard link now sits the same distance from About as FAQ does, so the nav links are evenly spaced from the small breakpoint up. The jump also takes in 0.65.0; no kit code changed.
 - Repinned `@merqo/ui` to v0.64.1 (855c2fd). Auth error messages for rate limits and network failures now match on word boundaries; no exports changed.

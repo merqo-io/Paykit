@@ -9,6 +9,8 @@ Source: `Merqo Business/docs/business/2026-11-30-competitor-gaps-and-kit-handoff
 - Renders a PayNow QR or the vendor's own link and never touches funds. The customer taps "I've paid" and the vendor confirms. No payment SDK and no automatic verification, by design (`PRODUCT.md:33-38, 58-66, 91-93`).
 - No cards or GrabPay. No transaction fee.
 - An optional payment screenshot can be attached to a claim. paykit reads the amount from it as a hint for the vendor. It never confirms anything (see the reconciliation check below).
+- The Payments ledger shows each claimed screenshot and its amount hint (Paykit#298).
+- The hosted pay page refuses expired unclaimed orders. The calling kit owns the timer (Paykit#295).
 
 ## Competitors in scope
 
@@ -20,8 +22,8 @@ Dinggo, Tabao Us, HitPay, Take.app and Cococart. GrabFood (30% service fee plus 
 | ------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Automatic PayNow confirmation  | HitPay, Cococart (Stripe), Tabao Us (Stripe tier), Take.app (via HitPay on Business) | HitPay in-person 0.4% (min S$0.10); Cococart PayNow 1.65% + S$0.30; Tabao Us PayNow 1.3% | Conflicts with the "never touches funds" design. A fee-based path would need a decision. |
 | Cards and GrabPay              | HitPay, Tabao Us (card 3.4% + S$0.50, GrabPay 3.3%), Cococart (card 3.4% + S$0.50)   | Own sites                                                                                | Same design conflict.                                                                    |
-| Customer payment-proof upload  | Take.app                                                                             | Own site                                                                                 | Smaller step than automatic confirmation. See the reconciliation check for what exists.  |
-| Unpaid-order auto-cancel timer | Cococart (about 30 minutes)                                                          | Own site                                                                                 | Cheap gap.                                                                               |
+| Customer payment-proof upload  | Take.app                                                                             | Own site                                                                                 | Closed: Payments ledger shows the screenshot and amount hint (Paykit#298).               |
+| Unpaid-order auto-cancel timer | Cococart (about 30 minutes)                                                          | Own site                                                                                 | Closed: hosted pay page refuses expired unclaimed orders (Paykit#295).                   |
 
 ## Where paykit leads
 

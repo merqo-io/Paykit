@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { TransactionTable } from "./transaction-table";
 import type { Transaction } from "@/lib/types";
@@ -19,6 +19,41 @@ const TX: Transaction = {
 
 // jsdom applies no Tailwind CSS, so both the phone list and the table are in
 // the DOM; each assertion scopes to the one it means.
+vi.mock("./actions", () => ({
+  loadPaymentProofAction: vi.fn(),
+  issueRefundAction: vi.fn(),
+}));
+
+describe("TransactionTable proof", () => {
+  it("offers View screenshot only on rows with a proof, in table and phone list", () => {
+    const other = { ...TX, id: "tx2", order_ref: "A-002" };
+    render(
+      <TransactionTable
+        transactions={[TX, other]}
+        isPro={false}
+        proofIds={["tx1"]}
+      />,
+    );
+    expect(
+      within(screen.getByRole("table")).getAllByRole("button", {
+        name: "View screenshot",
+      }),
+    ).toHaveLength(1);
+    const list = within(screen.getByRole("list", { name: "Payments" }));
+    fireEvent.click(list.getAllByRole("button", { name: /S\$4\.50/ })[0]);
+    expect(
+      list.getAllByRole("button", { name: "View screenshot" }),
+    ).toHaveLength(1);
+  });
+
+  it("has no Proof column when no row has a screenshot", () => {
+    render(<TransactionTable transactions={[TX]} isPro={false} />);
+    expect(
+      screen.queryByRole("columnheader", { name: "Proof" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("TransactionTable", () => {
   it("renders one table row per transaction with kit, order ref, amount, status", () => {
     render(<TransactionTable transactions={[TX]} isPro={false} />);
