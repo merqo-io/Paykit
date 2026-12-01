@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Removed `POST /api/v1/vendors/{vendor_id}/config`: any kit key could rewrite a vendor's PayNow payee. Vendors set payout details in the dashboard only.
+- `GET /api/v1/vendors/{vendor_id}/config` now answers 403 to every kit except qkit.
+- `GET /api/v1/bookings/{booking_id}` now answers 403 to every kit except qkit, since bookings carry no kit column to scope by.
+
 ### Changed
 
 - The dashboard Home and Reports pages now use the shared `@merqo/ui` `DataTable`, `Section`, `ElevatedCard`, `EmptyState`, `StatTile` and `SegmentedControl` instead of hand-rolled lists, cards and tabs. Data, plan gates and copy are unchanged, except that on Home only the amount in a recent-payment row is the link (it was the whole row), and the Kit column is hidden on phones.

@@ -27,6 +27,8 @@ provide authorization.
 - `tx-state.ts` defines claim, unclaim and confirm transitions. Confirmation
   cannot be undone by unclaim. Routes use conditional writes and re-read a
   concurrent winner; returned or rejected write failures are not success.
+- `qkit-readers.ts` exports `QKIT_READER_KITS`, the kit slugs (only `qkit`) allowed to read
+  vendor config and booking status; any other valid kit key gets 403.
 - `kit-auth.ts` verifies peer-kit bearer secrets, records failures without logging
   credentials and touches last-use metadata best-effort. Ambiguous duplicate
   active keys fail closed. A per-IP limit of 300/min (`kit-auth:${ip}`) and a
@@ -167,7 +169,7 @@ provide authorization.
   spoofable). The IP is a fairness key, never authorization. Migration 0019
   prepares the bounded atomic implementation. Pending migrations require real
   database validation.
-- `payment-config-row.ts` builds the full `vendor_payment_config` row from a validated input, shared by the dashboard save action and `POST /api/v1/vendors/{vendor_id}/config`.
+- `payment-config-row.ts` builds the full `vendor_payment_config` row from a validated input, used by the dashboard save action.
 - `payment-audit.ts` appends real checkout transitions (`recordPaymentAudit(supabase, { transactionId, kitSlug, action, detail })`); idempotent no-ops add no
   transition row. `admin-audit.ts` records administrative and vendor operations
   without exposing its helper as a remotely callable Server Action.

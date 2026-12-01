@@ -1,19 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { GET, POST } from "./route";
+import * as route from "./route";
 
-const {
-  verifyKitAuthMock,
-  maybeSingleMock,
-  upsertMock,
-  createServiceClientMock,
-  removeMock,
-} = vi.hoisted(() => ({
-  verifyKitAuthMock: vi.fn(),
-  maybeSingleMock: vi.fn(),
-  upsertMock: vi.fn(),
-  createServiceClientMock: vi.fn(),
-  removeMock: vi.fn(),
-}));
+const { GET } = route;
+
+const { verifyKitAuthMock, maybeSingleMock, createServiceClientMock } =
+  vi.hoisted(() => ({
+    verifyKitAuthMock: vi.fn(),
+    maybeSingleMock: vi.fn(),
+    createServiceClientMock: vi.fn(),
+  }));
 
 vi.mock("@/lib/kit-auth", () => ({ verifyKitAuth: verifyKitAuthMock }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -25,13 +20,9 @@ beforeEach(() => {
   createServiceClientMock.mockReset().mockResolvedValue({
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: maybeSingleMock }) }),
-      upsert: upsertMock,
     }),
-    storage: { from: () => ({ remove: removeMock }) },
   });
   maybeSingleMock.mockReset().mockResolvedValue({ data: null, error: null });
-  removeMock.mockReset().mockResolvedValue({ error: null });
-  upsertMock.mockReset().mockResolvedValue({ error: null });
 });
 
 const VENDOR_ID = "11111111-1111-1111-8111-111111111111";
@@ -41,16 +32,18 @@ function getReq() {
     headers: { authorization: "Bearer qkit:secret" },
   });
 }
-function postReq(body: unknown, authorization = "Bearer qkit:secret") {
-  return new Request(`http://localhost/api/v1/vendors/${VENDOR_ID}/config`, {
-    method: "POST",
-    headers: { authorization, "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
 function ctx(vendor_id: string = VENDOR_ID) {
   return { params: Promise.resolve({ vendor_id }) };
 }
+
+describe("vendor config route methods", () => {
+  it("exports no write handler, so POST is 405", () => {
+    expect("POST" in route).toBe(false);
+    expect("PUT" in route).toBe(false);
+    expect("PATCH" in route).toBe(false);
+    expect("DELETE" in route).toBe(false);
+  });
+});
 
 describe("GET /api/v1/vendors/[vendor_id]/config", () => {
   it("returns the full editable config for a paynow config", async () => {
@@ -67,6 +60,7 @@ describe("GET /api/v1/vendors/[vendor_id]/config", () => {
       error: null,
     });
     const res = await GET(getReq(), ctx());
+    expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       has_config: true,
       display_name: "Kopitiam Cart",
@@ -124,6 +118,19 @@ describe("GET /api/v1/vendors/[vendor_id]/config", () => {
     verifyKitAuthMock.mockResolvedValue(null);
     expect((await GET(getReq(), ctx())).status).toBe(401);
   });
+  it("403s a valid key from a non-reader kit, without querying or leaking data", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    verifyKitAuthMock.mockResolvedValue({ kitSlug: "loopkit" });
+    const res = await GET(getReq(), ctx());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "Forbidden" });
+    expect(maybeSingleMock).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("vendor config: read denied", {
+      kit_slug: "loopkit",
+      vendor_id: VENDOR_ID,
+    });
+    warn.mockRestore();
+  });
   it("400s for a malformed (non-uuid) vendor_id, without querying the DB", async () => {
     const res = await GET(getReq(), ctx("not-a-uuid"));
     expect(res.status).toBe(400);
@@ -140,186 +147,3 @@ describe("GET /api/v1/vendors/[vendor_id]/config", () => {
     expect(json.error).not.toMatch(/connection reset/);
   });
 });
-
-describe("POST /api/v1/vendors/[vendor_id]/config", () => {
-  it("logs which kit wrote which vendor's config, without the payee details", async () => {
-    const info = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-      }),
-      ctx(),
-    );
-    expect(info).toHaveBeenCalledWith("vendor config: written", {
-      vendor_id: VENDOR_ID,
-      kit_slug: "qkit",
-      kind: "paynow",
-    });
-    info.mockRestore();
-  });
-
-  it("upserts a paynow config and reports it back", async () => {
-    const res = await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-      }),
-      ctx(),
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      has_config: true,
-      display_name: "Kopitiam Cart",
-    });
-    expect(upsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        vendor_id: VENDOR_ID,
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-        mobile: null,
-      }),
-      { onConflict: "vendor_id" },
-    );
-  });
-
-  it("upserts a pointer config and reports it back", async () => {
-    const res = await POST(
-      postReq({
-        kind: "pointer",
-        label: "Pay with PayLah",
-        url: "https://pay.example/kopitiam",
-      }),
-      ctx(),
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      has_config: true,
-      display_name: "Pay with PayLah",
-    });
-  });
-
-  it("401s when unauthorized", async () => {
-    verifyKitAuthMock.mockResolvedValue(null);
-    const res = await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-      }),
-      ctx(),
-    );
-    expect(res.status).toBe(401);
-    expect(upsertMock).not.toHaveBeenCalled();
-  });
-
-  it("400s for a malformed (non-uuid) vendor_id, without touching the DB", async () => {
-    const res = await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-      }),
-      ctx("not-a-uuid"),
-    );
-    expect(res.status).toBe(400);
-    expect(upsertMock).not.toHaveBeenCalled();
-  });
-
-  it("400s on an invalid body (both uen and mobile set)", async () => {
-    const res = await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-        mobile: "+6591234567",
-      }),
-      ctx(),
-    );
-    expect(res.status).toBe(400);
-    expect(upsertMock).not.toHaveBeenCalled();
-  });
-
-  it("400s on a malformed JSON body", async () => {
-    const req = new Request(
-      `http://localhost/api/v1/vendors/${VENDOR_ID}/config`,
-      {
-        method: "POST",
-        headers: { authorization: "Bearer qkit:secret" },
-        body: "{not json",
-      },
-    );
-    const res = await POST(req, ctx());
-    expect(res.status).toBe(400);
-  });
-
-  it("503s when the upsert fails", async () => {
-    upsertMock.mockResolvedValue({ error: { message: "connection reset" } });
-    const res = await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-      }),
-      ctx(),
-    );
-    expect(res.status).toBe(503);
-    const json = await res.json();
-    expect(json.error).not.toMatch(/connection reset/);
-  });
-
-  it("deletes the QR image a save replaced, once the upsert succeeds", async () => {
-    maybeSingleMock.mockResolvedValue({
-      data: { qr_image_url: `${PUBLIC}/booth-images/${VENDOR_ID}/old.webp` },
-      error: null,
-    });
-    const res = await POST(
-      postReq({
-        kind: "pointer",
-        label: "Pay with PayLah",
-        qr_image_url: `${PUBLIC}/booth-images/${VENDOR_ID}/new.webp`,
-      }),
-      ctx(),
-    );
-    expect(res.status).toBe(200);
-    expect(removeMock).toHaveBeenCalledWith([`${VENDOR_ID}/old.webp`]);
-  });
-
-  it("never deletes an object outside the vendor folder", async () => {
-    maybeSingleMock.mockResolvedValue({
-      data: { qr_image_url: `${PUBLIC}/booth-images/someone-else/old.webp` },
-      error: null,
-    });
-    await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-      }),
-      ctx(),
-    );
-    expect(removeMock).not.toHaveBeenCalled();
-  });
-
-  it("keeps the old QR image when the upsert fails", async () => {
-    maybeSingleMock.mockResolvedValue({
-      data: { qr_image_url: `${PUBLIC}/booth-images/${VENDOR_ID}/old.webp` },
-      error: null,
-    });
-    upsertMock.mockResolvedValue({ error: { message: "connection reset" } });
-    await POST(
-      postReq({
-        kind: "paynow",
-        payee_name: "Kopitiam Cart",
-        uen: "53312345A",
-      }),
-      ctx(),
-    );
-    expect(removeMock).not.toHaveBeenCalled();
-  });
-});
-
-const PUBLIC = "https://abc.supabase.co/storage/v1/object/public";

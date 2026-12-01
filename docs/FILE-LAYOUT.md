@@ -5,7 +5,7 @@ Moved from AGENTS.md. Where things live in paykit.
 ```
 src/app/                          — app router (dashboard, login, API routes)
 src/app/api/v1/checkout/          — POST /api/v1/checkout, GET/POST /api/v1/checkout/{id}[/claim|/confirm]
-src/app/api/v1/vendors/           — GET/POST /api/v1/vendors/{vendor_id}/config
+src/app/api/v1/vendors/           — GET /api/v1/vendors/{vendor_id}/config (qkit only)
 src/app/api/v1/bookings/          — GET /api/v1/bookings/{booking_id}
 src/app/dashboard/                — vendor dashboard (config, transactions, stats)
 src/components/nav/               — phone BottomTabBar, MoreSheet and desktop SideRail (no paykit imports)
@@ -24,6 +24,7 @@ src/lib/tx-state.ts               — pure pending→claimed→confirmed transit
 src/lib/checkout.ts               — createCheckout(): shared by POST /api/v1/checkout and dashboard/bookings/actions.ts
 src/lib/booking-status.ts         — pure balanceDueBadge(): dashboard-badge-only "balance due soon" reminder
 src/lib/kit-auth.ts               — bearer-secret verification for calling kits
+src/lib/qkit-readers.ts           — the kit slugs allowed to read vendor config and booking status
 src/lib/schemas.ts                — Zod: vendor payment config write schema (paynow|pointer)
 src/lib/api-schemas.ts            — Zod: HTTP API request/response contracts + shared uuidSchema path-param validator
 src/lib/vendor-session.ts        , shared dashboard auth guard (getVendorSession)
