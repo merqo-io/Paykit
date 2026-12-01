@@ -105,7 +105,7 @@ goes through a pluggable `PaymentProvider` seam
 future real gateway is a `PAYKIT_PROVIDER` config value plus one new
 provider implementation, not a route rewrite. `pnpm-workspace.yaml`'s
 `overrides` pins several transitive dependencies (`postcss`, `undici`,
-`vite`, `qs`, `sharp`, `nanoid`, `fast-uri`, `js-yaml`, `brace-expansion`, `cross-spawn`)
+`vite`, `qs`, `sharp`, `nanoid`, `fast-uri`, `js-yaml`, `brace-expansion`)
 past known-vulnerable versions Next.js itself and dev tooling still
 bundle; `.claude/deps-gate.sh` (a fail-closed `pnpm audit --prod` high/critical gate) is CI's hard gate — bump
 the relevant floor here when a new advisory lands, and re-check after any

@@ -6,10 +6,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Security
-
-- Pinned the transitive `cross-spawn` to `>=7.1.0` through the `pnpm-workspace.yaml` overrides, clearing GHSA-ghv9-86vm-4v8m (critical command injection on Windows, affecting `>=7.0.0 <7.1.0`) that failed the CI dependency audit.
-
 ### Changed
 
 - The dashboard Home and Reports pages now use the shared `@merqo/ui` `DataTable`, `Section`, `ElevatedCard`, `EmptyState`, `StatTile` and `SegmentedControl` instead of hand-rolled lists, cards and tabs. Data, plan gates and copy are unchanged, except that on Home only the amount in a recent-payment row is the link (it was the whole row), and the Kit column is hidden on phones.
