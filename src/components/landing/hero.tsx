@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ScanLine } from "lucide-react";
 import { ElevatedCard } from "@merqo/ui";
-import { Button } from "@merqo/ui/primitives";
+import { Badge, Button } from "@merqo/ui/primitives";
 
 import { CheckoutCard } from "./checkout-card";
 import { CONTAINER } from "./rhythm";
@@ -13,10 +13,12 @@ export function Hero() {
       <div className={CONTAINER}>
         <div className="grid items-stretch gap-10 min-[960px]:grid-cols-[1.05fr_1fr] min-[960px]:gap-16">
           <div className="flex min-w-0 flex-col">
-            <p className="text-[15px] text-muted-foreground">
-              In build for PayNow vendors in Singapore. Not yet tried with
-              vendors.
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge variant="outline">In build</Badge>
+              <p className="text-[15px] text-muted-foreground">
+                For PayNow vendors in Singapore, not yet tried with vendors.
+              </p>
+            </div>
             <span className="mt-3.5 inline-flex items-center gap-2 self-start rounded-full bg-primary/12 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary-text">
               <ScanLine className="size-3.5" aria-hidden="true" />
               Scan · pay · confirm
