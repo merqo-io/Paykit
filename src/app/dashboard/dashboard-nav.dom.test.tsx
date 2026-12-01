@@ -59,11 +59,12 @@ describe("DashboardNav", () => {
     ).toHaveAttribute("href", "/dashboard");
   });
 
-  it("shows the Text size row when the account menu opens", async () => {
+  it("shows the Preferences group and Text size row when the account menu opens", async () => {
     const user = userEvent.setup();
     render(<DashboardNav {...baseProps} />);
     await user.click(screen.getByRole("button", { name: /account menu/i }));
-    expect(screen.getByText("Text size")).toBeInTheDocument();
+    expect(screen.getByText("Preferences")).toBeInTheDocument();
+    expect(screen.getByText("Text size · 100%")).toBeInTheDocument();
   });
 
   it("account menu holds Payment setup, Profile, Plan, help and feedback, theme, text size, then Sign out", async () => {
@@ -79,9 +80,7 @@ describe("DashboardNav", () => {
       "Feedback",
       "Payment setup",
       "Theme · System",
-      "A-",
-      "100%",
-      "A+",
+      "Text size · 100%",
       "Sign out",
     ]);
     expect(screen.getByRole("menuitem", { name: /^Plan/ })).toHaveAttribute(
