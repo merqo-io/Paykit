@@ -86,3 +86,15 @@ The merqo base URL and the `ActionResult` shape come from `@merqo/ui/kit-api`; `
 The hub tiles show amounts through `@merqo/ui` `formatMoney` ("S$4.50").
 
 Signed-out and stale-terms vendors come back here after sign-in or terms acceptance: the page passes its own path and query to `getVendorSession` as `returnTo`.
+
+## Dashboard UI patterns
+
+Use the shared `@merqo/ui` component for each job instead of hand-rolling markup:
+
+- Header/nav: `DashboardNav` (wrapped in `dashboard-nav.tsx`); page titles via `PageHeader`.
+- Stat tiles: `StatTile` with `card` (`StatCard` is deprecated).
+- Tables and lists: `DataTable` with `columns`, `getRowKey` and an `emptyState`.
+- Empty states: `EmptyState` (title plus one next-step sentence).
+- Grouped content: `Section`; a standalone panel is an `ElevatedCard`.
+- View switches (tabs, filters): `SegmentedControl`, in link mode with `next/link` when each view is its own URL.
+- Buttons and other primitives: `@merqo/ui/primitives`.
