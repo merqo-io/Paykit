@@ -93,6 +93,35 @@ describe("claimHostedPayment", () => {
     expect(audit).toEqual({ kitSlug: "qkit", detail: { via: "pay_page" } });
   });
 
+  describe("expiry", () => {
+    const PAST = new Date(Date.now() - 60_000).toISOString();
+    const FUTURE = new Date(Date.now() + 60_000).toISOString();
+    const load = (status: string, expires_at: string | null) =>
+      loadMock.mockResolvedValue({
+        ok: true,
+        row: { ...ROW, status, expires_at },
+        payment: { ...PAYMENT, status },
+      });
+
+    it("refuses a pending order past its expiry, even if the page rendered before it", async () => {
+      load("pending", PAST);
+      const res = await claimHostedPayment(TX_ID, TOKEN, form(image()));
+      expect(res).toMatchObject({ success: false, expired: true });
+      expect(claimMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["pending and not yet expired", "pending", FUTURE],
+      ["pending with no limit", "pending", null],
+      ["claimed and past expiry", "claimed", PAST],
+      ["confirmed and past expiry", "confirmed", PAST],
+    ])("still claims when %s", async (_n, status, expires) => {
+      load(status, expires);
+      const res = await claimHostedPayment(TX_ID, TOKEN, form(image()));
+      expect(res).toEqual({ success: true, returnUrl: RETURN_URL });
+    });
+  });
+
   it("answers nothing about the transaction beyond the return address", async () => {
     const res = await claimHostedPayment(TX_ID, TOKEN, form(image()));
     expect(Object.keys(res).sort()).toEqual(["returnUrl", "success"]);

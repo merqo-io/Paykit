@@ -6,9 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
 ### Added
 
 - Payments ledger: a "View screenshot" button on rows where the customer uploaded a payment screenshot (all plans), opening the image with an amount hint and a warning when the same screenshot was used on another payment. The link is made when the dialog opens, only for your own payments.
+
+## [0.9.0] - 2026-12-01
+
+### Added
+
+- The hosted pay page honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR, the customer's "I've paid" is refused server side after the deadline, and an open page shows "Pay within N mins". Claimed and confirmed payments, and orders with no expiry, are unaffected; the v1 API is unchanged.
 
 ## [0.8.0] - 2026-12-01
 

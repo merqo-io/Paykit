@@ -73,6 +73,7 @@ describe("loadHostedPayment", () => {
         title: "Order from Kopitiam Cart",
         sellerName: "Kopitiam Cart Pte Ltd",
         returnUrl: "https://qkit.merqo.io/order/b1/pay?t=abc",
+        expiresAt: null,
         view: { type: "qr", payload: "00020101PAYLOAD" },
       },
     });
@@ -107,6 +108,7 @@ describe("loadHostedPayment", () => {
     expect(Object.keys(read.payment).sort()).toEqual(
       [
         "amountCents",
+        "expiresAt",
         "id",
         "returnUrl",
         "sellerName",

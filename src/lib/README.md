@@ -106,7 +106,11 @@ provide authorization.
   an unknown id, a transaction with no pay page or another token; the same
   answer for all, and the payment it returns carries no vendor id, order
   reference or kit name, only the seller's public name (`sellerName`: the
-  PayNow payee name, else the inquiry form's business name).
+  PayNow payee name, else the inquiry form's business name) and the
+  transaction's `expiresAt`. Its `isHostedExpired(status, expiresAt)` lives in
+  `hosted-expiry.ts` (no server imports, so the client pay panel can use it) and
+  is true only for a pending payment past its expiry; claimed, confirmed and
+  no-expiry rows never expire.
   `isWellFormedHostedRef(id, token)` is the shape check
   callers run first, so a malformed link never reaches the limiter or the
   database. `hostedPayAllowed` counts a page action per address and per token
