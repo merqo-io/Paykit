@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-02
+
+### Changed
+
+- The earnings CSV, its download and the More sheet's wide-screen close now use the shared `@merqo/ui` `csvCell`, `downloadCsv` and `useMediaQuery` instead of local copies. The downloaded CSV now starts with a UTF-8 byte-order mark so Excel reads non-ASCII names correctly; its content is otherwise unchanged.
+
 ## [0.11.0] - 2026-12-01
 
 ### Security

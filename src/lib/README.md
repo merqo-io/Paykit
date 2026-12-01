@@ -200,7 +200,7 @@ past their `expires_at` (`payment_claim_stuck`, code `expired`) into
 transactions by Singapore day; `earnings-report.ts` groups booking revenue by event date,
 falling back to the transaction's Singapore creation date for unlinked checkouts. These are revenue
 records, not profit or tax submissions. `earnings-csv.ts` escapes customer text
-that could become a spreadsheet formula.
+that could become a spreadsheet formula (via `@merqo/ui`'s `csvCell`, plus a guard for formulas behind leading whitespace).
 
 `booking-status.ts` provides dashboard-only due badges. `plan-view.ts` derives
 the Free/Pro label (a local map, because `@merqo/ui`'s `tierLabel` is client-only) and transaction-count copy; the plan page renders merqo's
