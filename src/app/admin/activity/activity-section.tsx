@@ -40,7 +40,7 @@ const columns: DataTableColumn<ActivityEntry>[] = [
       e.target ? (
         <Link
           href={listHref("/admin/vendors", { q: e.target })}
-          className="underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
         >
           {e.target}
         </Link>

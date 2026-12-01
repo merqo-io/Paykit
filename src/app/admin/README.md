@@ -35,8 +35,10 @@ figure-tile helper used by the overview and vendors screens.
   `securityStats()` in `@/lib/admin-data`), a recent cross-vendor activity
   feed (rows link to `/admin/vendors?q=<vendor id>`, or `EmptyState` when empty). Page titles use the
   shared `PageHeader`; statuses read Awaiting payment / Marked paid / Received.
-- Overview figures use `@merqo/ui`'s shared `StatCard` (label/value plus optional
-  `caption` and a period-over-period `delta`/`deltaTooltip` pill, `deltaSize="xs"`).
+- Overview figures use `@merqo/ui`'s `StatTile` with `card` (label/value plus optional
+  `caption` and a period-over-period `delta`/`deltaTooltip` pill). The recent-activity feed is
+  `recent-activity-table.tsx`, a `DataTable` in a Client Component whose vendor cell links to
+  `/admin/vendors?q=<vendor id>`; Kit and When hide on phones.
 - `vendors/`
 
 ## Connectivity
