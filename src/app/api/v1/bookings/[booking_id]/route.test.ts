@@ -191,6 +191,15 @@ describe("GET /api/v1/bookings/[booking_id]", () => {
     expect(res.status).toBe(400);
     expect(bookingMaybeSingleMock).not.toHaveBeenCalled();
   });
+  it("400s a non-reader kit with a malformed id and never logs the raw id", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    verifyKitAuthMock.mockResolvedValue({ kitSlug: "loopkit" });
+    const res = await GET(getReq(), ctx("bad%0Aid"));
+    expect(res.status).toBe(400);
+    expect(warn).not.toHaveBeenCalled();
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 
   it("404s when the booking does not exist", async () => {
     bookingMaybeSingleMock.mockResolvedValue({ data: null, error: null });

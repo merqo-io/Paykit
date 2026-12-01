@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- API routes no longer log unvalidated vendor or booking IDs from the URL.
+
 ## [0.11.0] - 2026-12-01
 
 ### Security
