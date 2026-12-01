@@ -26,8 +26,8 @@ sign-in/dashboard link.
 - `nav.dom.test.tsx` — asserts the About link, the Sign in/Join the
   waitlist/Dashboard state switch, and that the account menu opens by touch
   and offers Sign out.
-- `hero.tsx` - headline, lede, waitlist CTA, an "In build" badge with a
-  short "not yet tried with vendors" line (the only readiness statement on the
+- `hero.tsx` - headline, lede, waitlist CTA, an "Early access" badge with a
+  line that paykit never holds your money (the only readiness statement on the
   page) and the payment object. No stat row.
 - `waitlist.ts` - `WAITLIST_URL` (every signup CTA) and `PILOT_PRICING_LINE`
   (the only pricing statement on public pages).
