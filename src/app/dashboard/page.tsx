@@ -14,8 +14,12 @@ import { getConfig } from "./config/actions";
 import type { VendorPaymentConfig } from "@/lib/types";
 import { TransactionStatusBadge } from "./transactions/transaction-status-badge";
 import {
+  DataTable,
+  EmptyState,
+  ElevatedCard,
   PageHeader,
-  StatCard,
+  Section,
+  StatTile,
   Money,
   Timestamp,
   formatMoney,
@@ -133,7 +137,7 @@ export default async function DashboardPage() {
       <div className="mx-auto max-w-lg">
         <PageHeader responsive title="Home" />
         <OnboardingChecklist state={onboarding} />
-        <section className="space-y-3">
+        <ElevatedCard as="section" className="space-y-3 p-6">
           <h2 className="text-xl font-semibold">
             Add your PayNow details to start taking payments
           </h2>
@@ -147,7 +151,7 @@ export default async function DashboardPage() {
           >
             Set up payments
           </Link>
-        </section>
+        </ElevatedCard>
       </div>
     );
   }
@@ -161,13 +165,14 @@ export default async function DashboardPage() {
       <OnboardingChecklist state={onboarding} />
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
+        <StatTile
           label="Confirmed today"
           value={formatMoney(today.cents)}
           caption={`${today.count} payment${today.count === 1 ? "" : "s"}`}
+          card
         />
 
-        <StatCard
+        <StatTile
           label="Waiting for you to confirm"
           value={formatMoney(toConfirm.cents)}
           caption={
@@ -175,13 +180,15 @@ export default async function DashboardPage() {
               ? "Nothing to confirm right now."
               : `${waitingNoun} marked paid by customers`
           }
+          card
         />
 
         <div data-tour="tx-count">
-          <StatCard
+          <StatTile
             label="Confirmed this month"
             value={formatMoney(month.cents)}
             caption={`${month.count} confirmed payment${month.count === 1 ? "" : "s"}`}
+            card
           />
         </div>
       </div>
@@ -197,57 +204,57 @@ export default async function DashboardPage() {
         {toConfirm.count === 0 ? "View payments" : "Review these payments"}
       </Link>
 
-      <section className="mt-8" aria-labelledby="recent-payments">
-        <h2
-          id="recent-payments"
-          className="text-sm font-medium text-muted-foreground"
-        >
-          Recent payments
-        </h2>
-        {recent.rows.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">No payments yet.</p>
-        ) : (
-          <>
-            <ul className="mt-2">
-              {recent.rows.map((tx) => (
-                <li key={tx.id} className="border-b last:border-b-0">
-                  <div className="relative grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-1 py-3">
-                    {/* No per-payment page exists yet, so a row opens the ledger (filtered to its reference on paid plans). */}
-                    <Link
-                      href={
-                        isPaid
-                          ? `/dashboard/transactions?q=${encodeURIComponent(tx.order_ref)}`
-                          : "/dashboard/transactions"
-                      }
-                      className="min-w-0 truncate font-medium after:absolute after:inset-0"
-                    >
-                      <Money cents={tx.amount_cents} />
-                    </Link>
-                    <div className="relative z-10 justify-self-end">
-                      <TransactionStatusBadge status={tx.status} />
-                    </div>
-                    <div className="col-span-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                      <span className="min-w-0 truncate">{tx.kit_slug}</span>
-                      <Timestamp value={tx.created_at} variant="date" />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="/dashboard/transactions"
-              className="mt-2 inline-block text-sm underline underline-offset-4"
-            >
-              View all payments
-            </Link>
-          </>
+      <Section title="Recent payments" className="mt-8">
+        <DataTable
+          rows={recent.rows}
+          getRowKey={(tx) => tx.id}
+          emptyState={<EmptyState title="No payments yet." />}
+          columns={[
+            {
+              header: "Amount",
+              align: "end",
+              cell: (tx) => (
+                // No per-payment page exists yet, so a row opens the ledger (filtered to its reference on paid plans).
+                <Link
+                  href={
+                    isPaid
+                      ? `/dashboard/transactions?q=${encodeURIComponent(tx.order_ref)}`
+                      : "/dashboard/transactions"
+                  }
+                  className="-my-2 inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
+                >
+                  <Money cents={tx.amount_cents} />
+                </Link>
+              ),
+            },
+            {
+              header: "Kit",
+              // Dropped on phones so Amount, Status and Date fit at 390px.
+              className: "hidden sm:table-cell",
+              cell: (tx) => tx.kit_slug,
+            },
+            {
+              header: "Status",
+              cell: (tx) => <TransactionStatusBadge status={tx.status} />,
+            },
+            {
+              header: "Date",
+              align: "end",
+              cell: (tx) => <Timestamp value={tx.created_at} variant="date" />,
+            },
+          ]}
+        />
+        {recent.rows.length > 0 && (
+          <Link
+            href="/dashboard/transactions"
+            className="inline-block text-sm underline underline-offset-4"
+          >
+            View all payments
+          </Link>
         )}
-      </section>
+      </Section>
 
-      <section className="mt-8 space-y-1">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          Payment method
-        </h2>
+      <Section title="Payment method" className="mt-8">
         <p className="truncate text-sm font-medium">
           {`${methodSummary.kindLabel} · ${methodSummary.identifier}`}
         </p>
@@ -257,7 +264,7 @@ export default async function DashboardPage() {
         >
           Edit payment setup
         </Link>
-      </section>
+      </Section>
     </div>
   );
 }

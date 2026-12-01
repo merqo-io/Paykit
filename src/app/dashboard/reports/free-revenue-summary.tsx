@@ -1,4 +1,4 @@
-import { ProLock, StatCard, formatMoney } from "@merqo/ui";
+import { ProLock, StatTile, formatMoney } from "@merqo/ui";
 import type { DayTotal } from "@/lib/free-limits";
 
 export const FREE_REVENUE_LOCK_LABEL =
@@ -16,16 +16,18 @@ export function FreeRevenueSummary({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <StatCard
+        <StatTile
           label="Today"
           value={formatMoney(today.cents)}
           caption={paymentCount(today.count)}
+          card
           className="tabular-nums"
         />
-        <StatCard
+        <StatTile
           label="Yesterday"
           value={formatMoney(yesterday.cents)}
           caption={paymentCount(yesterday.count)}
+          card
           className="tabular-nums"
         />
       </div>
