@@ -4,15 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.2] - 2026-12-02
+
+### Security
+
+- API routes no longer log unvalidated vendor or booking IDs from the URL.
+
 ## [0.11.1] - 2026-12-01
 
 ### Changed
 
 - Landing, FAQ and onboarding copy now say paykit is deployed and in early access (the "In build" badge and "not yet tried with vendors" lines are gone) and that paykit never holds your money, which goes straight to your own account.
-
-### Security
-
-- API routes no longer log unvalidated vendor or booking IDs from the URL.
 
 ## [0.11.0] - 2026-12-01
 
