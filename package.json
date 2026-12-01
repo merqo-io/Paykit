@@ -1,6 +1,6 @@
 {
   "name": "paykit",
-  "version": "0.6.1",
+  "version": "0.10.0",
   "private": true,
   "packageManager": "pnpm@11.10.0",
   "engines": {
@@ -20,7 +20,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@merqo/ui": "github:merqo-io/merqo-ui#1de01b1384a3b10ae142f11622fb0a4a4a47ced8",
+    "@merqo/ui": "github:merqo-io/merqo-ui#8d2da3abcb4e5c3bab2b3a3482c740797e2d5c03",
     "@sentry/nextjs": "10.76.2",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "2.110.4",

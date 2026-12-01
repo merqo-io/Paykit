@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { DataCollectionNotice } from "@merqo/ui";
+import { DataCollectionNotice, FormError } from "@merqo/ui";
 import { Button, Checkbox, Input, Label, Textarea } from "@merqo/ui/primitives";
 
 import { submitInquiryAction, type InquiryActionState } from "./actions";
@@ -129,11 +129,7 @@ export function InquiryForm({
         purpose={`pass your inquiry to ${businessName} so they can reply`}
       />
 
-      {state.status === "error" && (
-        <p role="alert" className="text-sm text-destructive">
-          {state.message}
-        </p>
-      )}
+      {state.status === "error" && <FormError message={state.message} />}
 
       <Button
         type="submit"

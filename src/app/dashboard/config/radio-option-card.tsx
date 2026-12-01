@@ -1,6 +1,5 @@
 "use client";
-import { RadioGroupItem } from "@/components/ui/radio-group";
-import { cn } from "@merqo/ui/primitives";
+import { RadioGroupItem, cn } from "@merqo/ui/primitives";
 
 export function RadioOptionCard({
   value,

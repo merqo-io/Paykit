@@ -49,6 +49,9 @@ provide authorization.
   succeeded and counts an attempt on the rest (capped at 5). Never throws;
   returns `{ removed, failed }`. Called by `/api/cron/proof-storage-drain`.
 - `merqo-auth.ts` also exports `cronBearerOk` (constant-time `CRON_SECRET` check).
+- `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
+  screenshot, via the vendor session) and `loadVendorProof` (ownership check,
+  then `loadCheckoutEvidence`) for the dashboard Payments ledger.
 - `payment-evidence.ts` — `storeScreenshotEvidence(supabase, tx, proof)`
   uploads to a fresh `{vendor_id}/{transaction_id}/{uuid}` object per attempt
   (readers use the row's `storage_path`; older rows keep the two-part path) and upserts the transaction's
@@ -79,7 +82,7 @@ provide authorization.
 - `free-limits.ts` — the Free-plan windows in one place: `isPaidPlan(plan)`
   (an unreadable plan is not paid), `FREE_LIST_DAYS` and `freeListCutoff()`
   for the 30-day transaction list, `freeRevenueWindow()` (Singapore midnight
-  bounds for today and yesterday) `sumFreeRevenue()` and `sgtDate()`, the Singapore calendar date of a timestamp
+  bounds for today and yesterday) `sumFreeRevenue()` (the Singapore calendar date of a timestamp comes from the shared `sgDayKey`)
   that reports and earnings also use to bucket days and months.
 - `pay-token.ts` — the hosted pay page's token: `mintPayToken()` (32 random
   bytes as 43 base64url characters, with the sha256 hex to store),
@@ -103,7 +106,11 @@ provide authorization.
   an unknown id, a transaction with no pay page or another token; the same
   answer for all, and the payment it returns carries no vendor id, order
   reference or kit name, only the seller's public name (`sellerName`: the
-  PayNow payee name, else the inquiry form's business name).
+  PayNow payee name, else the inquiry form's business name) and the
+  transaction's `expiresAt`. Its `isHostedExpired(status, expiresAt)` lives in
+  `hosted-expiry.ts` (no server imports, so the client pay panel can use it) and
+  is true only for a pending payment past its expiry; claimed, confirmed and
+  no-expiry rows never expire.
   `isWellFormedHostedRef(id, token)` is the shape check
   callers run first, so a malformed link never reaches the limiter or the
   database. `hostedPayAllowed` counts a page action per address and per token
@@ -262,7 +269,7 @@ session/service client separation; `payments/` explains checkout builders.
 
 [paykit](../../README.md)
 
-`money.ts` converts form dollars into integer cents for booking/refund actions; their schemas validate range and finite values. Empty/null form values retain the existing Number conversion to zero.
+`money.ts` converts form dollars into integer cents for booking/refund actions; their schemas validate range and finite values. It delegates to the shared `dollarsToCents` and returns `null` for blank, invalid or file values; the schemas coerce that to 0 and reject it with the same "Enter a valid ... amount." message.
 
 `nonce-prefixes.ts` holds the nonce route list (including `/login` and `/reset-password`, whose layouts force dynamic rendering), while CSP source lists and theme props come from `@merqo/ui`; `columns.ts` lists the columns each table read selects; `admin.ts` also requires `aal2` in `requireAdmin()`.
 

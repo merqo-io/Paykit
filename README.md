@@ -24,9 +24,9 @@ in the workspace root for why. Brand theme is "Banknote Engrave"
 of 2026-08-19 — see `globals.css`'s own header comment; `src/lib/brand-mark.ts`'s
 ImageResponse-generated favicon/apple-touch-icon carries the same rebrand.
 
-The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know who has paid.": an "In build" badge, a hero with a switchable Waiting/Paid/Confirmed pay-card object, a three-step payment journey that plays on scroll (and by tap or button under reduced motion), an "After the payment" sample ledger and report, three FAQ rows linking to `/faq`, a closing "Join the waitlist" CTA, and no published price (pilot notice only, carried by the FAQ rather than a benefit tile). Sign-in and the dashboard stay reachable by direct URL. When signed in, the landing, About and FAQ nav shows a Dashboard link and the shared `LandingAccountNav` (Dashboard link and account menu with Sign out), named from the vendor profile's stall name. Landing surfaces (checkout card, FAQ rows) use one small `rounded-lg` radius and the landing has no glow or background wash, per the shared public page rules. `@merqo/ui` is pinned to merqo-ui commit 1de01b13 (v0.64.0), whose `AppLinkProvider` is mounted once in the root layout so its client exports navigate client-side without a `LinkComponent` prop. The pin also supplies the `PricingLadder`, which the vendor plan page renders (the navigation plan chip is its `TierChip`) from merqo's public plan catalog (paykit stores no prices); the ladder hides the qkit-only Event Pass block. Money and time render through its `Money`, `Timestamp`, `formatMoney` and `formatDateTime` (S$ amounts, dates like "7 Nov 2026", all in Singapore time). The dashboard also uses its `ConfirmDialog` (inquiry delete), `CopyButton` (booking ID), `downloadBlob` (earnings CSV) and `AsyncSubmitButton` (refund) rather than local copies.
+The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know who has paid.": an "In build" badge, a hero with a switchable Waiting/Paid/Confirmed pay-card object, a three-step payment journey that plays on scroll (and by tap or button under reduced motion), an "After the payment" sample ledger and report, three FAQ rows linking to `/faq`, a closing "Join the waitlist" CTA, and no published price (pilot notice only, carried by the FAQ rather than a benefit tile). Sign-in and the dashboard stay reachable by direct URL. When signed in, the landing, About and FAQ nav shows a Dashboard link and the shared `LandingAccountNav` (Dashboard link and account menu with Sign out), named from the vendor profile's stall name. Landing surfaces (checkout card, FAQ rows) use one small `rounded-lg` radius and the landing has no glow or background wash, per the shared public page rules. `@merqo/ui` is pinned to merqo-ui commit 8d2da3ab (v0.67.0), whose `AppLinkProvider` is mounted once in the root layout so its client exports navigate client-side without a `LinkComponent` prop. The pin also supplies the `PricingLadder`, which the vendor plan page renders (the navigation plan chip is its `TierChip`) from merqo's public plan catalog (paykit stores no prices); the ladder hides the qkit-only Event Pass block. Money and time render through its `Money`, `Timestamp`, `formatMoney` and `formatDateTime` (S$ amounts, dates like "7 Nov 2026", all in Singapore time). The dashboard also uses its `ConfirmDialog` (inquiry delete), `CopyButton` (booking ID), `downloadBlob` (earnings CSV) and `AsyncSubmitButton` (refund) rather than local copies.
 
-The hosted pay page (`/pay/{id}`) shows "Paying <business name>" above the amount (the vendor's payee name, falling back to their inquiry-form business name), reports claim and upload failures inline instead of in toasts, and shows a plain retry notice when the payment cannot be loaded.
+The hosted pay page (`/pay/{id}`) shows "Paying <business name>" above the amount (the vendor's payee name, falling back to their inquiry-form business name), reports claim and upload failures inline instead of in toasts, shows a plain retry notice when the payment cannot be loaded, and honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR (claimed and confirmed ones are unaffected), with a "Pay within N mins" line while it is open.
 
 `admin_audit`'s coverage now extends past the `/admin` console: a vendor's
 own refund (`issueRefundAction`) is recorded too, merqo's own
@@ -77,7 +77,7 @@ Paykit no longer mounts. The transaction status badge
 on `@merqo/ui`'s shared `StatusBadge` dot+pill shape) carries a persistent
 tap-to-open hint (`@merqo/ui`'s `InfoTooltip`, `trigger="tap"`) explaining
 what the "Marked paid" (`claimed`) and "Received" (`confirmed`) labels mean,
-so that distinction is always available — tap, not the
+so that distinction is always available (the Payments ledger also offers a "View screenshot" dialog on rows with a stored payment proof, `src/app/dashboard/transactions/proof-dialog.tsx`) — tap, not the
 component's hover default, since a native hover hint has no touch equivalent
 and most vendors check this on a
 phone. The landing nav's signed-in menu
@@ -167,8 +167,9 @@ schema.org JSON-LD, linked from the landing `Nav`. The copy says paykit is in
 build and names no plans or prices.
 
 The page chrome matches the other merqo kits. `src/components/site-footer.tsx`
-wraps `@merqo/ui`'s `Footer` (with a `Vendor sign in →` link on the landing
-page and `/about`, without it in the dashboard), and the dashboard shell keeps
+wraps `@merqo/ui`'s `Footer` with `layout="compact"` (one row on desktop, the
+"a Merqo kit" tagline, "© 2026 Merqo", and a `/faq` link, plus a `Vendor sign in →`
+link on the landing page and `/about`, without it in the dashboard), and the dashboard shell keeps
 that footer at the bottom of a short page. Every page sets its own tab title
 through the root layout's `%s | Paykit` template, and an unknown route gets a
 branded `not-found.tsx` beside the existing error boundary. The plan page
@@ -196,8 +197,8 @@ per-vendor `/admin/vendors/[email]` detail card) resolves one vendor's
 plan, triage status (reusing `src/lib/vendor-health.ts`'s existing
 `attention`/`stuck`/`quiet`/`new`/`healthy` vocabulary), and trailing-30d
 transaction/volume/refund-rate metrics by email — same bearer secret and
-email-lookup convention as `vendor-status`. The landing footer matches qkit's exactly (single-row
-wordmark/tagline/copyright/sign-in link, no CTA band above it), and the
+email-lookup convention as `vendor-status`. The landing footer matches qkit's exactly (compact single-row
+wordmark/tagline/copyright/FAQ/sign-in link, no CTA band above it), and the
 landing page's `BackToTop` button matches the cross-kit landing-page
 parity pass.
 
@@ -369,7 +370,9 @@ Every foreign key column is indexed (migration `0027`, applied by hand), which t
 
 ## UI primitives
 
-Badge, button, checkbox, dialog, input, label, textarea, tooltip and `cn` come from `@merqo/ui/primitives`. `Skeleton` also comes from `@merqo/ui/primitives`. Only `radio-group` lives in `src/components/ui/`, because the shared package has no equivalent.
+Every UI primitive, including `RadioGroup`, comes from `@merqo/ui/primitives`; there is no local `src/components/ui/`.
+
+The loading skeletons `StatTileSkeleton` and `ListSkeleton`, and the dollar-to-cents parser that `src/lib/money.ts` wraps, also come from `@merqo/ui`, so the kits share one copy of each.
 
 ## Timestamps
 

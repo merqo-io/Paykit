@@ -14,10 +14,7 @@ export function InquiryStatusBadge({ status }: { status: InquiryStatus }) {
   return (
     <Badge
       variant={status === "declined" ? "outline" : "secondary"}
-      className={cn(
-        status === "new" &&
-          "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-400",
-      )}
+      className={cn(status === "new" && "bg-warning/12 text-warning")}
     >
       {STATUS_LABEL[status]}
     </Badge>

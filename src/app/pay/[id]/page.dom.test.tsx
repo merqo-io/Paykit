@@ -45,6 +45,7 @@ const PAYMENT = {
   title: "Order from Kopitiam Cart",
   sellerName: "Kopitiam Cart",
   returnUrl: RETURN_URL,
+  expiresAt: null,
   view: { type: "qr", payload: "PAYLOAD" },
 };
 const ROW = {
@@ -95,8 +96,51 @@ describe("PayPage", () => {
       title: "Order from Kopitiam Cart",
       sellerName: "Kopitiam Cart",
       amountCents: 450,
+      expiresAt: null,
       view: { type: "qr", payload: "PAYLOAD" },
     });
+  });
+
+  it("shows the expired notice, not the panel, for a pending payment past its expiry", async () => {
+    loadMock.mockResolvedValue({
+      ok: true,
+      row: ROW,
+      payment: { ...PAYMENT, expiresAt: "2020-01-01T00:00:00Z" },
+    });
+    render(await page());
+    expect(
+      screen.getByRole("heading", { name: "This order has expired" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Do not pay for it/)).toBeInTheDocument();
+    expect(screen.queryByTestId("pay-panel")).not.toBeInTheDocument();
+  });
+
+  it("passes a future expiry to the panel", async () => {
+    const expiresAt = new Date(Date.now() + 600_000).toISOString();
+    loadMock.mockResolvedValue({
+      ok: true,
+      row: ROW,
+      payment: { ...PAYMENT, expiresAt },
+    });
+    render(await page());
+    expect(screen.getByTestId("pay-panel").textContent).toContain(expiresAt);
+  });
+
+  it("leaves a claimed payment alone whatever its expiry", async () => {
+    loadMock.mockResolvedValue({
+      ok: true,
+      row: ROW,
+      payment: {
+        ...PAYMENT,
+        status: "claimed",
+        returnUrl: null,
+        expiresAt: "2020-01-01T00:00:00Z",
+      },
+    });
+    render(await page());
+    expect(
+      screen.getByRole("heading", { name: "Payment recorded" }),
+    ).toBeInTheDocument();
   });
 
   it("sends nothing about the vendor, the order or the kit to the browser", async () => {

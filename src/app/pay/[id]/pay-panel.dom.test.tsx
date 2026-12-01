@@ -35,7 +35,11 @@ const LINK: View = {
 };
 const IMAGE: View = { type: "image", url: "https://img.example/qr.png" };
 
-function panel(view: View = QR, title: string | null = "Order from Kopi") {
+function panel(
+  view: View = QR,
+  title: string | null = "Order from Kopi",
+  expiresAt: string | null = null,
+) {
   return render(
     <PayPanel
       id={TX_ID}
@@ -43,6 +47,7 @@ function panel(view: View = QR, title: string | null = "Order from Kopi") {
       title={title}
       sellerName="Kopitiam Cart"
       amountCents={450}
+      expiresAt={expiresAt}
       view={view}
     />,
   );
@@ -77,6 +82,48 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("PayPanel expiry", () => {
+  const inMinutes = (m: number) =>
+    new Date(Date.now() + m * 60_000).toISOString();
+
+  it("shows how long is left to pay", async () => {
+    panel(QR, null, inMinutes(12));
+    expect(await screen.findByText("Pay within 12 mins")).toBeInTheDocument();
+  });
+
+  it("shows no countdown when there is no limit", () => {
+    panel();
+    expect(screen.queryByText(/Pay within/)).not.toBeInTheDocument();
+  });
+
+  it("swaps to the expired notice when the deadline passes while open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    panel(QR, null, inMinutes(1));
+    expect(await screen.findByText("Pay within 1 min")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(90_000);
+    });
+    expect(
+      screen.getByRole("heading", { name: "This order has expired" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "I've paid" })).toBeNull();
+  });
+
+  it("shows the expired notice when the claim is refused as expired", async () => {
+    claimMock.mockResolvedValue({
+      success: false,
+      error: "expired",
+      expired: true,
+    });
+    panel(QR, null, inMinutes(5));
+    await attach(shot());
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+    expect(
+      await screen.findByRole("heading", { name: "This order has expired" }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("PayPanel", () => {
@@ -257,12 +304,13 @@ describe("PayPanel", () => {
       vi.useFakeTimers();
     });
 
-    it("asks for the status every 5 seconds and stays while pending", async () => {
+    it("asks for the status on open, then every 5 seconds, and stays while pending", async () => {
       panel();
-      expect(statusMock).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(statusMock).toHaveBeenCalledTimes(1);
       await act(() => vi.advanceTimersByTimeAsync(5000));
       await act(() => vi.advanceTimersByTimeAsync(5000));
-      expect(statusMock).toHaveBeenCalledTimes(2);
+      expect(statusMock).toHaveBeenCalledTimes(3);
       expect(statusMock).toHaveBeenCalledWith(TX_ID, TOKEN);
       expect(leaveMock).not.toHaveBeenCalled();
     });
@@ -273,7 +321,7 @@ describe("PayPanel", () => {
         returnUrl: RETURN_URL,
       });
       panel();
-      await act(() => vi.advanceTimersByTimeAsync(5000));
+      await act(() => vi.advanceTimersByTimeAsync(0));
       expect(leaveMock).toHaveBeenCalledWith(RETURN_URL);
       await act(() => vi.advanceTimersByTimeAsync(15000));
       expect(statusMock).toHaveBeenCalledTimes(1);
@@ -282,7 +330,7 @@ describe("PayPanel", () => {
     it("says the payment is recorded when it is claimed with no return address", async () => {
       statusMock.mockResolvedValue({ status: "claimed", returnUrl: null });
       panel();
-      await act(() => vi.advanceTimersByTimeAsync(5000));
+      await act(() => vi.advanceTimersByTimeAsync(0));
       expect(
         screen.getByRole("heading", { name: "Payment recorded" }),
       ).toBeInTheDocument();
@@ -295,15 +343,31 @@ describe("PayPanel", () => {
       statusMock.mockImplementation(answer);
       panel();
       await act(() => vi.advanceTimersByTimeAsync(10000));
-      expect(statusMock).toHaveBeenCalledTimes(2);
+      expect(statusMock).toHaveBeenCalledTimes(3);
       expect(leaveMock).not.toHaveBeenCalled();
+    });
+
+    it("does not ask while the tab is hidden, and asks again when it is shown", async () => {
+      const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+      try {
+        panel();
+        await act(() => vi.advanceTimersByTimeAsync(15000));
+        expect(statusMock).not.toHaveBeenCalled();
+        hidden.mockReturnValue(false);
+        await act(async () => {
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        expect(statusMock).toHaveBeenCalledTimes(1);
+      } finally {
+        hidden.mockRestore();
+      }
     });
 
     it("stops asking when the page is closed", async () => {
       const { unmount } = panel();
       unmount();
       await vi.advanceTimersByTimeAsync(15000);
-      expect(statusMock).not.toHaveBeenCalled();
+      expect(statusMock).toHaveBeenCalledTimes(1);
     });
   });
 });

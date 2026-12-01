@@ -11,7 +11,7 @@ for this project.
 - `about/` â€” `AboutPage`, the public "Why Merqo" page: `@merqo/ui`'s
   shared `AboutMerqo` (the qkit origin story), wrapped in this app's own
   `Nav` and `SiteFooter` with a link back to `/#how`. Linked from both.
-- `faq/` — `FaqRoute`, the public `/faq` page: `@merqo/ui`'s shared
+- `faq/` ï¿½ `FaqRoute`, the public `/faq` page: `@merqo/ui`'s shared
   `FaqPage` in this app's own `Nav` and `SiteFooter`, with nine rows in three
   groups and FAQPage JSON-LD. Linked from `Nav`.
 - `admin/`, Merqo-team internal admin console (`/admin`), gated by `requireAdmin()`, platform overview stats and a cross-vendor table with each vendor's plan (read-only).
@@ -64,3 +64,5 @@ Buttons, inputs, dialogs, badges and the other shared primitives here are import
 The root layout takes its theme props from `@merqo/ui/next`, and the icon routes build their mark with `brandIcon` from `@merqo/ui` and the options in `lib/brand-mark.ts`.
 
 Money and times in this tree come from `@merqo/ui` (`Money`, `formatMoney`, `Timestamp`, `formatDate`, `formatDateTime`): "S$4.50", "7 Nov 2026", Singapore time.
+
+The `--warning` token in `globals.css` is the text-safe amber for the shared Badge `warning` variant (`bg-warning/12 text-warning`) and for warning text. Light is `oklch(0.48 0.11 70)` (4.87:1 on its 12% tint over the background, 5.77:1 on the background); dark is `oklch(0.85 0.14 80)` (8.03:1 on its tint over the background).

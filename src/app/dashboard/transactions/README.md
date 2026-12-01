@@ -9,7 +9,7 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
 
 - `page.tsx` — `TransactionsPage()` (server): calls `getVendorSession()`/
   `readVendorPlan()` (`@/lib/vendor-entitlement`) and `queryTransactions()`, renders `TransactionFilters`, `TransactionTable` and the shared `UrlPager` (plain links, no client router).
-  URL params (Zod, `search-params.ts`, invalid values dropped): `q` (reference or title, paid only; ignored for Free), `status` (`pending`|`claimed`|`confirmed`; `?status=claimed` is the dashboard's "to confirm" deep link), `from`/`to` (YYYY-MM-DD, Singapore days) and `page` (25 per page; a page past the end redirects to the last page). Free's window is floored at the 30-day cutoff whatever `from` says (`resolveListRange`), except `claimed` rows, which are always listed (`keepClaimed`) so the dashboard count never points at hidden work.
+  URL params (Zod, `search-params.ts`, invalid values dropped): `q` (a shared `SearchField` with a clear button; reference or title, paid only; ignored for Free), `status` (`pending`|`claimed`|`confirmed`; `?status=claimed` is the dashboard's "to confirm" deep link), `from`/`to` (YYYY-MM-DD, Singapore days) and `page` (25 per page; a page past the end redirects to the last page). Free's window is floored at the 30-day cutoff whatever `from` says (`resolveListRange`), except `claimed` rows, which are always listed (`keepClaimed`) so the dashboard count never points at hidden work.
   Free also sees search disabled with an upgrade note and an "N older payments hidden on Free" line. Empty filter results show "No payments match" with a clear-filters link. On Free the date pickers stop at the cutoff day and a range cut short shows "Free shows the last 30 days." A failed read shows a local `role="alert"` card with "Try again", distinct from the empty state.
   A Free vendor's list is limited to the last 30 days (`freeListCutoff`) and a
   count-only `countTransactionsBefore()` drives a one-line note that older
@@ -46,6 +46,12 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   hint text is absent until the info button is tapped, then appears (an
   `InfoTooltip` `trigger="tap"` Popover only renders its content once
   open, so this can't be asserted via `renderToStaticMarkup`).
+- `proof-dialog.tsx` — `ProofDialog({ transactionId })`: a "View screenshot"
+  button (all plans) that calls `loadPaymentProofAction` when the dialog opens
+  and shows the customer's payment screenshot, an amount hint ("Amount found
+  in screenshot" / "Amount not found"; nothing when the check is unknown) and
+  "Same screenshot as another payment: <ref>" on a duplicate. The signed link
+  is never stored.
 - `refund-dialog.tsx` — Pro-only dialog (submit is `AsyncSubmitButton` from
   `@merqo/ui`): calls `issueRefundAction` to file a
   refund against a `confirmed` transaction (bookkeeping only — no real
@@ -66,7 +72,10 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   and wiring the transaction id, that a successful submit toasts, clears,
   and closes the dialog (reopening shows a blank form), and that a failed
   submit keeps the dialog open with the inline error.
-- `actions.ts` — `issueRefundAction`: converts the form's dollar amount
+- `actions.ts` — `loadPaymentProofAction(transactionId)`: validates the id,
+  then `loadVendorProof` (`@/lib/ledger-proof`) checks the transaction belongs
+  to the signed-in vendor before the service client signs a 300s link.
+  `issueRefundAction`: converts the form's dollar amount
   (`refunded_amount`) to cents (`dollarsToCents`), validates it with
   `issueRefundInputSchema` (still cents-denominated — that's the DB column's
   unit), then inserts into `refunds` and calls
@@ -87,7 +96,9 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
 
 Reachable from `dashboard-nav.tsx`'s "Payments" link. `page.tsx` reads
 transactions via `@/lib/vendor-session` and `@/lib/transactions`, and
-renders `transaction-table.tsx`, which renders `refund-dialog.tsx` for Pro
+reads which rows have a screenshot (`transactionIdsWithProof`) and renders
+`transaction-table.tsx` (a `Proof` column and phone-row button via
+`proof-dialog.tsx`), which renders `refund-dialog.tsx` for Pro
 vendors — that dialog calls `issueRefundAction` in `actions.ts`.
 
 ## Shared package note

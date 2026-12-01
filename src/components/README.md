@@ -24,10 +24,10 @@ Paykit-specific client adapters and presentation. Shared controls live in
   `max-w-2xl` (form) width, and a single action element that sits beside the
   title from `lg` and is anchored above the tab bar below it.
 - `site-footer.tsx` — `SiteFooter({ showSignIn })`, paykit's copy of the
-  family footer: `@merqo/ui`'s `Footer` with the paykit wordmark (linking to
-  `/`), the tagline "A shared payment setup for merqo vendors." and `kitName`.
-  It renders the wordmark, tagline, copyright
-  line, an `/about` link, a `/faq` link (the shared `Footer`'s `faqHref`),
+  family footer: `@merqo/ui`'s `Footer` with `layout="compact"` (same as
+  qkit), the paykit wordmark (linking to `/`), the tagline "a Merqo kit", the
+  copyright "© 2026 Merqo" and `kitName`. It renders the wordmark, tagline,
+  copyright line, an `/about` link, a `/faq` link (the shared `Footer`'s `faqHref`),
   Terms/Privacy and, with `showSignIn`, a
   `Vendor sign in →` link. The landing page and `/about` pass `showSignIn`;
   the dashboard leaves it off. Same shape as printkit's `site-footer.tsx`.

@@ -171,6 +171,7 @@ export function DashboardNav({
         // the same label as `name`.
         subtitle: vendorName,
       }}
+      textSizeKey="paykit:scale:dashboard"
       signOutAction={signOut}
       tierBadge={<TierChip tier={plan} />}
       showPlanItem

@@ -6,9 +6,14 @@ import { RadioOptionCard } from "./radio-option-card";
 import Image from "next/image";
 import QRCode from "react-qr-code";
 import { CheckCircle2, ExternalLink } from "lucide-react";
-import { Button, Input, Label } from "@merqo/ui/primitives";
+import {
+  Button,
+  Input,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
+} from "@merqo/ui/primitives";
 
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   commitPendingImages,
   ImageUploader,
@@ -19,7 +24,7 @@ import {
   removeUnsavedImages,
   uploadPaykitImage,
 } from "@/lib/image-upload-adapter";
-import { resizeToWebp } from "@merqo/ui";
+import { FormError, resizeToWebp } from "@merqo/ui";
 import { buildPayNowPayload } from "@/lib/payments/paynow";
 import { isHttpUrl } from "@/lib/schemas";
 import { saveConfigAction, type SaveConfigState } from "./actions";
@@ -217,7 +222,7 @@ function LinkFields({
       {POINTER_PRESETS[preset].urlPattern &&
         url &&
         !POINTER_PRESETS[preset].urlPattern!.test(url) && (
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-500">
+          <p className="text-xs font-medium text-warning">
             {POINTER_PRESETS[preset].urlWarning}
           </p>
         )}
@@ -281,11 +286,7 @@ function SaveStatus({
 }) {
   return (
     <>
-      {state.status === "error" && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {state.message}
-        </p>
-      )}
+      {state.status === "error" && <FormError message={state.message} />}
       {state.status === "ok" && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p

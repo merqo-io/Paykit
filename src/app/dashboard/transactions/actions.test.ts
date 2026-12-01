@@ -11,6 +11,7 @@ const { getUserMock, insertMock, createServerClientMock, recordAuditMock } =
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: createServerClientMock,
+  createServiceClient: vi.fn().mockResolvedValue({ service: true }),
 }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -29,6 +30,11 @@ beforeEach(() => {
   vi.mocked(revalidatePath).mockReset();
   recordAuditMock.mockReset().mockResolvedValue(undefined);
 });
+
+const { loadVendorProofMock } = vi.hoisted(() => ({
+  loadVendorProofMock: vi.fn(),
+}));
+vi.mock("@/lib/ledger-proof", () => ({ loadVendorProof: loadVendorProofMock }));
 
 function formData(fields: Record<string, string>) {
   const fd = new FormData();
@@ -172,5 +178,43 @@ describe("issueRefundAction", () => {
     );
     expect(result.status).toBe("error");
     expect(insertMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadPaymentProofAction", () => {
+  beforeEach(() => loadVendorProofMock.mockReset());
+
+  it("passes the signed-in vendor's id, never one from the client", async () => {
+    const evidence = {
+      proof_url: "https://signed.example/p",
+      signals: { duplicate_of: null, amount_match: true },
+    };
+    loadVendorProofMock.mockResolvedValue({ status: "ok", evidence });
+    const { loadPaymentProofAction } = await import("./actions");
+    const result = await loadPaymentProofAction(VALID_TX_ID);
+    expect(result).toEqual({ status: "ok", evidence });
+    expect(loadVendorProofMock.mock.calls[0].slice(2)).toEqual([
+      "v1",
+      VALID_TX_ID,
+    ]);
+  });
+
+  it("rejects a malformed id without a lookup", async () => {
+    const { loadPaymentProofAction } = await import("./actions");
+    const result = await loadPaymentProofAction("not-a-uuid");
+    expect(result.status).toBe("error");
+    expect(loadVendorProofMock).not.toHaveBeenCalled();
+  });
+
+  it("maps not_found and unavailable to distinct messages", async () => {
+    const { loadPaymentProofAction } = await import("./actions");
+    loadVendorProofMock.mockResolvedValue({ status: "not_found" });
+    expect(await loadPaymentProofAction(VALID_TX_ID)).toEqual({
+      status: "error",
+      message: "Screenshot not found.",
+    });
+    loadVendorProofMock.mockResolvedValue({ status: "unavailable" });
+    const result = await loadPaymentProofAction(VALID_TX_ID);
+    expect(result.status === "error" && result.message).toMatch(/try again/i);
   });
 });
