@@ -3,7 +3,7 @@ import type { FaqGroup } from "@merqo/ui";
 import { PILOT_PRICING_LINE } from "@/components/landing/waitlist";
 
 export const FAQ_INTRO =
-  "paykit shows your customer a PayNow QR and keeps track of who has paid. It is in build and not yet tried with vendors.";
+  "paykit shows your customer a PayNow QR and keeps track of who has paid. It is deployed and in early access.";
 
 export const FAQ_GROUPS: FaqGroup[] = [
   {
@@ -12,7 +12,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     rows: [
       {
         q: "Does paykit hold my money?",
-        a: "No. paykit only shows your PayNow QR (or your own payment link or QR) and tracks its status. Customers pay you directly, and paykit never touches funds.",
+        a: "No. paykit only shows your PayNow QR (or your own payment link or QR) and tracks its status. Customers pay you directly, and paykit never holds your money.",
       },
       {
         q: "How do I know a payment came through?",

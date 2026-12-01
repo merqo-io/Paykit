@@ -14,9 +14,9 @@ export function Hero() {
         <div className="grid items-stretch gap-10 min-[960px]:grid-cols-[1.05fr_1fr] min-[960px]:gap-16">
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-3">
-              <Badge variant="outline">In build</Badge>
+              <Badge variant="outline">Early access</Badge>
               <p className="text-[15px] text-muted-foreground">
-                For PayNow vendors in Singapore, not yet tried with vendors.
+                For PayNow vendors in Singapore, deployed and in early access.
               </p>
             </div>
             <span className="mt-3.5 inline-flex items-center gap-2 self-start rounded-full bg-primary/12 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary-text">
@@ -53,7 +53,7 @@ export function Hero() {
               <p className="text-sm font-semibold">Wired into qkit checkout</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 A customer orders in qkit, paykit renders the PayNow QR, and the
-                vendor confirms here. paykit never touches the money.
+                vendor confirms here. paykit never holds your money.
               </p>
             </ElevatedCard>
           </div>

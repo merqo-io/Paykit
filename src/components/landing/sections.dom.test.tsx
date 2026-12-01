@@ -26,7 +26,7 @@ it("opens a FAQ row by its summary", async () => {
 it("closes with the pilot pricing line, the funds statement and one waitlist CTA", () => {
   const { container } = render(<LandingClosing />);
   expect(container.textContent).toContain("Free during the pilot");
-  expect(screen.getByText(/never holds funds/)).toBeInTheDocument();
+  expect(screen.getByText(/never holds your money/)).toBeInTheDocument();
   expect(container.textContent).not.toMatch(/marked paid/i);
   expect(
     screen.getAllByRole("link", { name: "Join the waitlist" }),
