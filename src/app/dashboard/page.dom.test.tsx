@@ -316,8 +316,12 @@ describe("DashboardPage", () => {
       pageSize: 5,
     });
     expect(
-      screen.getByRole("heading", { name: "Recent payments" }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("heading", { name: "Recent payments" }),
+    ).toHaveLength(1);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("columnheader").map((h) => h.textContent),
+    ).toEqual(["Amount", "Kit", "Status", "Date"]);
     expect(screen.getByRole("link", { name: /12\.50/ })).toHaveAttribute(
       "href",
       "/dashboard/transactions?q=ORD-1",
@@ -356,6 +360,7 @@ describe("DashboardPage", () => {
     render(await DashboardPage());
 
     expect(screen.getByText("No payments yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "View all payments" }),
     ).not.toBeInTheDocument();

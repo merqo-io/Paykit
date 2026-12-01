@@ -19,12 +19,12 @@ earnings and export. Free never loads the hidden ranges.
   `EarningsPanel`. Free: Overview renders `FreeRevenueSummary` from
   `listConfirmedBetween`; Earnings renders a `ProLock`.
 - `free-revenue-summary.tsx` — `FreeRevenueSummary({ today, yesterday })`:
-  two `StatCard`s (today and yesterday, each captioned with its payment count) and a `ProLock` to the plan page
+  two `StatTile card`s (today and yesterday, each captioned with its payment count) and a `ProLock` to the plan page
   for the weekly and monthly ranges.
 - `search-params.ts` — `parseReportsParams()` (Zod, `.catch` defaults) and
   `reportsHref()`, the single place that builds report URLs. The default
   earnings year is the Singapore year. `search-params.test.ts` covers it.
-- `reports-tabs.tsx` — `ReportsTabs`: plain `Link`s with `aria-current`, so
+- `reports-tabs.tsx` — `ReportsTabs`: `@merqo/ui` `SegmentedControl` in link mode (`next/link`, `aria-current`), so
   tabs are deep-linkable with no client state.
 - `page.dom.test.tsx` — tabs, overview/earnings rendering, year arrow labels,
   empty states, param fallbacks, and the Free gates (today/yesterday only,

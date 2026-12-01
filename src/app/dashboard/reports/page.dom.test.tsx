@@ -103,6 +103,9 @@ describe("ReportsPage", () => {
       "aria-current",
       "page",
     );
+    expect(screen.getByRole("link", { name: "Earnings" })).not.toHaveAttribute(
+      "aria-current",
+    );
     expect(listConfirmedBetweenMock).not.toHaveBeenCalled();
   });
 

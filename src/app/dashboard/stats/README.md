@@ -37,7 +37,7 @@ Rendered by `../reports/page.tsx`. Data comes from `@/lib/transactions` and
 
 The Reports page uses the complete vendor transaction reader before
 aggregation, so database failures surface rather than rendering a plausible
-partial chart. The stat cards compose shared StatTile with local label
-typography, value spacing and the existing border/padding shell.
+partial chart. The stat cards are the shared `StatTile` with its `card` prop, which
+supplies the bordered shell, so there is no local tile wrapper.
 
 Money and times here come from `@merqo/ui` (`Money`, `formatMoney`, `Timestamp`, `formatDate`, `formatDateTime`): "S$4.50", "7 Nov 2026", Singapore time.

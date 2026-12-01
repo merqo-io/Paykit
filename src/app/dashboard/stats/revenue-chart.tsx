@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Money, StatTile as SharedStatTile, formatMoney } from "@merqo/ui";
+import { Money, StatTile, formatMoney } from "@merqo/ui";
 import type { DailyRevenue } from "@/lib/revenue-report";
 
 /** Screen-reader summary for the chart container — recharts renders to an
@@ -47,20 +47,6 @@ export function ChartTooltip({
   );
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border p-4">
-      <SharedStatTile
-        label={label}
-        value={value}
-        className="gap-0"
-        labelClassName="text-xs"
-        valueClassName="mt-1 font-display text-xl font-semibold tracking-tight leading-normal"
-      />
-    </div>
-  );
-}
-
 export function RevenueChart({ data }: { data: DailyRevenue[] }) {
   // Derived entirely from the `data` prop already fetched by StatsPage
   // (`aggregateRevenueByDay` — no separate fetch here).
@@ -72,9 +58,9 @@ export function RevenueChart({ data }: { data: DailyRevenue[] }) {
   return (
     <div>
       <div className="mb-6 grid grid-cols-3 gap-3">
-        <StatTile label="Total revenue" value={formatMoney(totalCents)} />
-        <StatTile label="Payments" value={String(txCount)} />
-        <StatTile label="Avg / day" value={formatMoney(avgCentsPerDay)} />
+        <StatTile card label="Total revenue" value={formatMoney(totalCents)} />
+        <StatTile card label="Payments" value={String(txCount)} />
+        <StatTile card label="Avg / day" value={formatMoney(avgCentsPerDay)} />
       </div>
       <div role="img" aria-label={summarize(data)}>
         <ResponsiveContainer width="100%" height={280}>
