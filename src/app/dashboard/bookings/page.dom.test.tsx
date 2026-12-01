@@ -125,6 +125,9 @@ describe("BookingsPage", () => {
       screen.getByRole("button", { name: "Inquiry form" }),
     ).toBeInTheDocument();
     expect(screen.getByText("No open inquiries.")).toBeInTheDocument();
+    expect(
+      screen.getByText("New requests from your inquiry form appear here."),
+    ).toBeInTheDocument();
   });
 
   it("shows the empty state with no bookings", async () => {
