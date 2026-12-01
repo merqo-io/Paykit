@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-01
+
+### Fixed
+
+- Landing phone mockups use rem font sizes so the dashboard Text size adjuster scales them with the rest of the page. Their size is unchanged at 100%.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
