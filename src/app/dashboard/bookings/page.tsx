@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Section } from "@merqo/ui";
 import { PageShell } from "@/components/page-shell";
 import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch } from "@/lib/return-to";
@@ -51,50 +52,35 @@ export default async function BookingsPage({
       description="Deposit now, balance later, for events booked ahead."
       action={<NewBookingDialog />}
     >
-      <section aria-labelledby="inquiries-heading">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="inquiries-heading" className="text-lg font-semibold">
-            Inquiries{" "}
-            <span className="font-normal tabular-nums text-muted-foreground">
-              ({inquiries.length})
-            </span>
-          </h2>
+      <Section title={`Inquiries (${inquiries.length})`}>
+        <div className="flex justify-end">
           <InquiryFormSettings form={inquiryForm} />
         </div>
-        <div className="mt-3">
-          <InquiryTable inquiries={inquiries} />
-        </div>
-      </section>
+        <InquiryTable inquiries={inquiries} />
+      </Section>
 
-      <section className="mt-10" aria-labelledby="bookings-heading">
-        <h2 id="bookings-heading" className="text-lg font-semibold">
-          Your bookings{" "}
-          <span className="font-normal tabular-nums text-muted-foreground">
-            {result.ok ? `(${total})` : ""}
-          </span>
-        </h2>
-        <div className="mt-3">
-          <BookingFilters params={params} />
-        </div>
-        <div className="mt-4">
-          {result.ok ? (
-            <BookingTable bookings={result.rows} filtered={filtered} />
-          ) : (
-            <ListError
-              retryHref={bookingListHref(params)}
-              message="Couldn’t load bookings"
-            />
-          )}
-        </div>
+      <Section
+        className="mt-10"
+        title={result.ok ? `Your bookings (${total})` : "Your bookings"}
+      >
+        <BookingFilters params={params} />
+        {result.ok ? (
+          <BookingTable bookings={result.rows} filtered={filtered} />
+        ) : (
+          <ListError
+            retryHref={bookingListHref(params)}
+            message="Couldn’t load bookings"
+          />
+        )}
         {result.ok && (
           <UrlPager
             label="Bookings pages"
             page={params.page}
-            pageCount={Math.max(1, Math.ceil(total / BOOKING_PAGE_SIZE))}
+            pageCount={pageCount}
             href={(next) => bookingListHref({ ...params, page: next })}
           />
         )}
-      </section>
+      </Section>
     </PageShell>
   );
 }
