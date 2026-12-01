@@ -1,7 +1,7 @@
 import { Nav } from "@/components/landing/nav";
 import { Hero } from "@/components/landing/hero";
 import { AfterPayment } from "@/components/landing/after-payment";
-import { PaymentJourney } from "@/components/landing/payment-journey";
+import { PaymentStory } from "@/components/landing/payment-story";
 import { LandingClosing, LandingFaq } from "@/components/landing/sections";
 import { SiteFooter } from "@/components/site-footer";
 import { BackToTop } from "@merqo/ui";
@@ -20,7 +20,7 @@ export default async function HomePage() {
       <Nav user={navUser} />
       <main>
         <Hero />
-        <PaymentJourney />
+        <PaymentStory />
         <AfterPayment />
         <LandingFaq />
         <LandingClosing />

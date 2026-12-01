@@ -15,15 +15,15 @@ establishes, so it renders for both signed-in and signed-out visitors (only
   nonce CSP from `proxy.ts` reaches the page's scripts (`/reset-password` is
   in `src/lib/nonce-prefixes.ts`).
 - `reset-password-form.tsx`: client form with four states. `getUser()`
-  decides between checking, ready, no-session ("This link has expired", with
+  decides between checking, ready, expired ("This link has expired", with
   a link back to `/login`) and failed (a lookup error or rejection, with a
   "Try again" retry). Submit validates with `passwordChangeSchema`, then
   calls `supabase.auth.updateUser({ password })`; success toasts "Password
   updated" and goes to `/dashboard`. Update errors go through
-  the shared `authErrorMessage(error, "update")` and show inline with `role="alert"`,
+  the shared `authErrorMessage(error, "update")` and show inline in the shared form,
   so a `weak_password` rejection names the failed rule and the raw Supabase
-  message is never shown. A "Password requirements" tap-to-open `InfoTooltip`
-  (`PASSWORD_REQUIREMENTS_HINT`) sits beside the New password label.
+  message is never shown. A "Password requirements" tap-to-open `PasswordRequirementsHint`
+  sits beside the New password label.
 - `reset-password-form.dom.test.tsx`: the states, Zod blocking, success,
   weak-password and generic errors, a thrown call, and the hint.
 

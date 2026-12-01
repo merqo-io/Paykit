@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The reset-password page now uses the shared `@merqo/ui` `ResetPasswordForm`, so its checking, expired-link and retry states, field errors and password-requirements hint match the other Merqo kits. Validation, error copy and the redirect to the dashboard are unchanged.
+
+## [0.10.2] - 2026-12-01
+
+### Fixed
+
+- Landing phone mockups use rem font sizes so the dashboard Text size adjuster scales them with the rest of the page. Their size is unchanged at 100%.
+
+## [0.10.1] - 2026-12-01
+
+### Security
+
+- Pinned `cross-spawn` to 7.1.2 through a pnpm override to clear advisory GHSA-ghv9-86vm-4v8m.
+
 ## [0.10.0] - 2026-12-01
 
 ### Added
@@ -42,6 +58,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - The site footer uses the shared compact layout from `@merqo/ui` (one row on desktop, short rows on a phone), with the tagline "a Merqo kit" and "© 2026 Merqo", matching qkit.
+- Landing page redesign in qkit's composition: a two-line hero with the pay page in a realistic iPhone frame (`PhoneFrame` with a Safari bar) and the qkit to paykit flow named; the three-step journey is now a `DeviceStory` pairing the customer's iPhone with the vendor's `TabletFrame` (tap I've paid, then Confirm payment); the sample ledger and report use shared `Section` and the closing call an `ElevatedCard`. The old `PaymentJourney` and bank-app screen are removed.
 - Payment setup uses the shared `RadioGroup` from `@merqo/ui/primitives` and the inquiry form error uses the shared `FormError`; the local `radio-group` copy is removed. Amber palette classes on the balance-due badge, the inquiry "new" badge and the pointer URL warning are replaced by a new text-safe `--warning` token (`text-warning`).
 - Repinned `@merqo/ui` to v0.65.1 (35444a3). Signed-in landing header: the Dashboard link now sits the same distance from About as FAQ does, so the nav links are evenly spaced from the small breakpoint up. The jump also takes in 0.65.0; no kit code changed.
 - Repinned `@merqo/ui` to v0.64.1 (855c2fd). Auth error messages for rate limits and network failures now match on word boundaries; no exports changed.
