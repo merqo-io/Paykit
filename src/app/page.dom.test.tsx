@@ -27,10 +27,10 @@ async function renderLanding() {
 }
 
 describe("HomePage copy guardrails", () => {
-  it("shows the In build badge once and never claims a pilot", async () => {
+  it("shows the Early access badge once and never claims a pilot or build status", async () => {
     const text = await renderLanding();
-    expect(screen.getAllByText("In build")).toHaveLength(1);
-    expect(text).toContain("not yet tried with vendors");
+    expect(screen.getAllByText("Early access")).toHaveLength(1);
+    expect(text).not.toMatch(/in build|not yet tried/i);
     expect(text).not.toMatch(/in pilot/i);
   });
 

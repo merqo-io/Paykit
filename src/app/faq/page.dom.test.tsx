@@ -37,7 +37,7 @@ describe("FAQ page", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/It is in build and not yet tried with vendors/),
+      screen.getByText(/It is deployed and in early access/),
     ).toBeInTheDocument();
     for (const name of [
       "How paying works",
