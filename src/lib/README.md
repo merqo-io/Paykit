@@ -233,7 +233,8 @@ patches: omitted columns stay unchanged and empty social links clear links.
 `onboarding.ts` derives the Home checklist's step state and visibility from
 plain inputs (payment config present, `qr_previewed_at`, a confirmed payment,
 `onboarding_dismissed_at`, `tour_seen_at`); `tour_seen_at` now only means
-"already onboarded under the retired tour". `tour-prefs.ts` holds the legacy
+"already onboarded under the retired tour". The confirm-payment step copy says
+paykit never holds your money. `tour-prefs.ts` holds the legacy
 best-effort `tour_seen_at` stamp and has no caller.
 
 ## Storage and shared UI
