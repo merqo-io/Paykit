@@ -134,6 +134,13 @@ describe("checkoutResponseSchema / transactionStatusResponseSchema / vendorConfi
       vendorConfigResponseSchema.safeParse({
         has_config: true,
         display_name: "Kopitiam Cart",
+        kind: "paynow",
+        payee_name: "Kopitiam Pte Ltd",
+        uen: "201912345A",
+        mobile: null,
+        label: null,
+        url: null,
+        qr_image_url: null,
       }).success,
     ).toBe(true);
   });

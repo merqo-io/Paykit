@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { verifyKitAuth } from "@/lib/kit-auth";
 import { uuidSchema, type BookingStatusResponse } from "@/lib/api-schemas";
+import { QKIT_READER_KITS } from "@/lib/qkit-readers";
 
 export async function GET(
   request: Request,
@@ -12,6 +13,13 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { booking_id } = await params;
+  if (!QKIT_READER_KITS.has(auth.kitSlug)) {
+    console.warn("booking status: read denied", {
+      kit_slug: auth.kitSlug,
+      booking_id,
+    });
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   if (!uuidSchema.safeParse(booking_id).success) {
     return NextResponse.json({ error: "Invalid booking id" }, { status: 400 });
   }

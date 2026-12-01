@@ -172,6 +172,20 @@ describe("GET /api/v1/bookings/[booking_id]", () => {
     expect((await GET(getReq(), ctx())).status).toBe(401);
   });
 
+  it("403s a non-qkit kit key without querying the DB", async () => {
+    verifyKitAuthMock.mockResolvedValue({ kitSlug: "loopkit" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await GET(getReq(), ctx());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "Forbidden" });
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("booking status: read denied", {
+      kit_slug: "loopkit",
+      booking_id: BOOKING_ID,
+    });
+    warn.mockRestore();
+  });
+
   it("400s for a malformed (non-uuid) booking_id, without querying the DB", async () => {
     const res = await GET(getReq(), ctx("not-a-uuid"));
     expect(res.status).toBe(400);
