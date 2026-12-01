@@ -18,11 +18,11 @@ scans in their own bank app and tracks a status a human confirms. merqo
 calls paykit's admin-facing `/api/merqo/vendor-provision` and
 `/api/merqo/vendor-status` routes (shipped 2026-07-28). The qkit→paykit
 checkout cutover started 2026-08-11: qkit was minted a `kit_api_keys`
-bearer secret and paykit now exposes `POST /api/v1/vendors/{vendor_id}/config`
-so qkit can write a vendor's `vendor_payment_config` server-to-server (for
-a "quick add PayNow details" UI inside qkit's own dashboard, instead of
-redirecting to paykit's). **Cutover complete (verified 2026-08-15):** qkit's
-checkout flow itself (`booths.payment`, `claimPayment`/`confirmPayment`) now
+bearer secret. paykit reads a vendor's PayNow config for qkit through the
+read-only, qkit-only `GET /api/v1/vendors/{vendor_id}/config`; vendors set
+those details in paykit's own dashboard (the earlier `POST` write route was
+removed in `paykit #301`). **Cutover complete (verified 2026-08-15):**
+qkit's checkout flow itself (`booths.payment`, `claimPayment`/`confirmPayment`) now
 calls `POST /api/v1/checkout` and the claim/confirm/unclaim endpoints —
 shipped in `qkit #66`/`#70`; qkit's local PayNow builder is no longer what's
 live for real checkouts. Checkout now also routes through a pluggable

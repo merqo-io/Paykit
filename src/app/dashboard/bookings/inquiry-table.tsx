@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { DataTable, Timestamp, type DataTableColumn } from "@merqo/ui";
+import {
+  DataTable,
+  EmptyState,
+  Timestamp,
+  type DataTableColumn,
+} from "@merqo/ui";
 import { PhoneList, PhoneRow } from "@/components/list/phone-row";
 import { InquiryStatusBadge } from "./inquiry-badges";
 import type { Inquiry } from "@/lib/types";
@@ -39,7 +44,12 @@ const columns: DataTableColumn<Inquiry>[] = [
 
 export function InquiryTable({ inquiries }: { inquiries: Inquiry[] }) {
   if (inquiries.length === 0) {
-    return <p className="text-sm text-muted-foreground">No open inquiries.</p>;
+    return (
+      <EmptyState
+        title="No open inquiries."
+        description="New requests from your inquiry form appear here."
+      />
+    );
   }
   return (
     <>

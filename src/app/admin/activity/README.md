@@ -36,3 +36,5 @@ The action select uses `FILTER_SELECT_CLASS` (with a `sm:w-56` override); paging
 Timestamps display through `Timestamp` (or `formatDate`/`formatDateTime`) from `@merqo/ui`, always in Asia/Singapore so server and client render identically (no hydration mismatch).
 
 Paging for this page is covered by `activity-paging.dom.test.tsx` (boundary links, second-page rows, filters kept in links, past-the-end redirect) alongside `activity-page.dom.test.tsx`.
+
+The Target link is a 44px tap target (`inline-flex min-h-11 items-center`).
