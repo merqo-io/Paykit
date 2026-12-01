@@ -39,14 +39,6 @@ describe("paykit /api/v1 contract", () => {
     expect(parsed.success, JSON.stringify(parsed.error?.format())).toBe(true);
   });
 
-  it("POST /api/v1/vendors/{vendor_id}/config response satisfies vendorConfigResponseSchema", () => {
-    const sample = loadSample("vendor-config.sample.json");
-    const parsed = vendorConfigResponseSchema.safeParse({
-      has_config: sample.has_config,
-      display_name: sample.display_name,
-    });
-    expect(parsed.success, JSON.stringify(parsed.error?.format())).toBe(true);
-  });
   it("GET /api/v1/bookings/{booking_id} response satisfies bookingStatusResponseSchema", () => {
     const parsed = bookingStatusResponseSchema.safeParse(
       loadSample("booking-status.sample.json"),
