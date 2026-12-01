@@ -11,6 +11,7 @@ import {
   sgtDayStartIso,
 } from "@/lib/free-limits";
 import { countTransactionsBefore, queryTransactions } from "@/lib/transactions";
+import { transactionIdsWithProof } from "@/lib/ledger-proof";
 import { PageShell } from "@/components/page-shell";
 import { TransactionTable } from "./transaction-table";
 import { TransactionFilters } from "./transaction-filters";
@@ -67,6 +68,11 @@ export default async function TransactionsPage({
     cutoff ? countTransactionsBefore(user.id, cutoff) : 0,
   ]);
 
+  const proofIds = await transactionIdsWithProof(
+    supabase,
+    result.rows.map((tx) => tx.id),
+  );
+
   const pageCount = Math.max(
     1,
     Math.ceil(result.total / TRANSACTIONS_PAGE_SIZE),
@@ -103,6 +109,7 @@ export default async function TransactionsPage({
           <TransactionTable
             transactions={result.rows}
             isPro={isPaid}
+            proofIds={[...proofIds]}
             filtered={filtered}
           />
           <UrlPager

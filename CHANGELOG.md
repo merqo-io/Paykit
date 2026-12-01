@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Payments ledger: a "View screenshot" button on rows where the customer uploaded a payment screenshot (all plans), opening the image with an amount hint and a warning when the same screenshot was used on another payment. The link is made when the dialog opens, only for your own payments.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

@@ -5,6 +5,10 @@ import { dollarsToCents } from "@/lib/money";
 import { getVendorSession } from "@/lib/vendor-session";
 import { issueRefundInputSchema } from "@/lib/schemas";
 import { recordAudit } from "@/lib/admin-audit";
+// eslint-disable-next-line no-restricted-imports -- signing the private proof URL needs the service role; ownership is checked first
+import { createServiceClient } from "@/lib/supabase/server";
+import { uuidSchema, type CheckoutEvidenceResponse } from "@/lib/api-schemas";
+import { loadVendorProof } from "@/lib/ledger-proof";
 
 export type RefundState = { status: "idle" | "ok" | "error"; message?: string };
 
@@ -53,4 +57,33 @@ export async function issueRefundAction(
 
   revalidatePath("/dashboard/transactions");
   return { status: "ok" };
+}
+
+export type ProofState =
+  | { status: "ok"; evidence: CheckoutEvidenceResponse }
+  | { status: "error"; message: string };
+
+// The signed link is made per open and never stored, so it can't outlive its
+// 300s expiry in the page or a cache.
+export async function loadPaymentProofAction(
+  transactionId: string,
+): Promise<ProofState> {
+  const { supabase, user } = await getVendorSession();
+  if (!uuidSchema.safeParse(transactionId).success) {
+    return { status: "error", message: "Screenshot not found." };
+  }
+  const result = await loadVendorProof(
+    supabase,
+    await createServiceClient(),
+    user.id,
+    transactionId,
+  );
+  if (result.status === "ok") return result;
+  return {
+    status: "error",
+    message:
+      result.status === "not_found"
+        ? "Screenshot not found."
+        : "Could not load the screenshot. Try again.",
+  };
 }
