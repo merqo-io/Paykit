@@ -105,5 +105,4 @@ Gotchas:
 - `DataTable` has no row-level link, so make one cell's link a 44px target (`inline-flex min-h-11 items-center`) and hide low-value columns on phones with a column `className` of `hidden sm:table-cell`.
 - `SegmentedControl` link mode needs `LinkComponent={Link}` (from `next/link`) for client-side navigation, and `selected` on the active option sets `aria-current="page"`.
 - `ElevatedCard` has no padding of its own; add `p-6` (or similar) on the card.
-- `src/app/admin/page.tsx` still uses the deprecated `StatCard`; move it to `StatTile card` in slice 4.
 - `@merqo/ui` has no bottom tab bar, More sheet or side rail export. Its `DashboardNav` only offers `mobileNav="menu" | "none"` (a burger menu), so the phone tab bar and desktop rail stay local in `src/components/nav`.

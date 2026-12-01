@@ -8,7 +8,6 @@ import {
   Timestamp,
   type DataTableColumn,
 } from "@merqo/ui";
-import { PhoneList, PhoneRow } from "@/components/list/phone-row";
 import { ProofDialog } from "./proof-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { TransactionStatusBadge } from "./transaction-status-badge";
@@ -19,7 +18,11 @@ import type { Transaction } from "@/lib/types";
 // Server → Client boundary into `@merqo/ui`'s `DataTable` directly from a
 // page. Same shape as `admin/vendors/vendors-table.tsx`.
 const BASE_COLUMNS: DataTableColumn<Transaction>[] = [
-  { header: "Kit", cell: (tx) => tx.kit_slug },
+  {
+    header: "Kit",
+    className: "hidden sm:table-cell",
+    cell: (tx) => tx.kit_slug,
+  },
   { header: "Reference", cell: (tx) => tx.order_ref },
   {
     header: "Amount",
@@ -32,6 +35,7 @@ const BASE_COLUMNS: DataTableColumn<Transaction>[] = [
   },
   {
     header: "Created",
+    className: "hidden sm:table-cell",
     cell: (tx) => <Timestamp value={tx.created_at} variant="date" />,
   },
 ];
@@ -99,40 +103,12 @@ export function TransactionTable({
     ...(isPro ? [REFUND_COLUMN] : []),
   ];
   return (
-    <>
-      <PhoneList label="Payments">
-        {transactions.map((tx) => (
-          <PhoneRow
-            key={tx.id}
-            title={<Money cents={tx.amount_cents} />}
-            badge={<TransactionStatusBadge status={tx.status} />}
-            secondary={
-              <>
-                <span>{tx.kit_slug}</span>
-                <Timestamp value={tx.created_at} variant="date" />
-              </>
-            }
-          >
-            <p>
-              <span className="text-muted-foreground">Reference </span>
-              {tx.order_ref}
-            </p>
-            {withProof.has(tx.id) ? (
-              <ProofDialog transactionId={tx.id} />
-            ) : null}
-            {canRefund(tx, isPro) ? (
-              <RefundDialog transactionId={tx.id} />
-            ) : null}
-          </PhoneRow>
-        ))}
-      </PhoneList>
-      <div className="hidden min-w-0 overflow-x-auto sm:block">
-        <DataTable
-          rows={transactions}
-          columns={columns}
-          getRowKey={(tx) => tx.id}
-        />
-      </div>
-    </>
+    <div className="min-w-0 overflow-x-auto">
+      <DataTable
+        rows={transactions}
+        columns={columns}
+        getRowKey={(tx) => tx.id}
+      />
+    </div>
   );
 }

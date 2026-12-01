@@ -40,7 +40,8 @@ const columns: DataTableColumn<VendorRow>[] = [
   {
     header: "Transactions",
     cell: (v) => v.transaction_count,
-    className: "text-right tabular-nums",
+    align: "end",
+    className: "tabular-nums",
   },
   {
     header: "Joined",

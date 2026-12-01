@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { TransactionTable } from "./transaction-table";
 import type { Transaction } from "@/lib/types";
 
@@ -17,15 +17,13 @@ const TX: Transaction = {
   created_at: "2026-07-15T00:00:00Z",
 };
 
-// jsdom applies no Tailwind CSS, so both the phone list and the table are in
-// the DOM; each assertion scopes to the one it means.
 vi.mock("./actions", () => ({
   loadPaymentProofAction: vi.fn(),
   issueRefundAction: vi.fn(),
 }));
 
 describe("TransactionTable proof", () => {
-  it("offers View screenshot only on rows with a proof, in table and phone list", () => {
+  it("offers View screenshot only on rows with a proof", () => {
     const other = { ...TX, id: "tx2", order_ref: "A-002" };
     render(
       <TransactionTable
@@ -38,11 +36,6 @@ describe("TransactionTable proof", () => {
       within(screen.getByRole("table")).getAllByRole("button", {
         name: "View screenshot",
       }),
-    ).toHaveLength(1);
-    const list = within(screen.getByRole("list", { name: "Payments" }));
-    fireEvent.click(list.getAllByRole("button", { name: /S\$4\.50/ })[0]);
-    expect(
-      list.getAllByRole("button", { name: "View screenshot" }),
     ).toHaveLength(1);
   });
 
@@ -62,6 +55,21 @@ describe("TransactionTable", () => {
     expect(table.getByText("A-001")).toBeInTheDocument();
     expect(table.getByText("S$4.50")).toBeInTheDocument();
     expect(table.getByText("Received")).toBeInTheDocument();
+  });
+
+  it("hides the Kit and Created columns on phones only", () => {
+    render(<TransactionTable transactions={[TX]} isPro={false} />);
+    expect(screen.getByRole("columnheader", { name: "Kit" })).toHaveClass(
+      "hidden",
+      "sm:table-cell",
+    );
+    expect(screen.getByRole("columnheader", { name: "Created" })).toHaveClass(
+      "hidden",
+      "sm:table-cell",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Amount" }),
+    ).not.toHaveClass("hidden");
   });
 
   it("shows an empty state with no transactions", () => {
@@ -89,62 +97,5 @@ describe("TransactionTable", () => {
     expect(
       screen.getByRole("columnheader", { name: /refund/i }),
     ).toBeInTheDocument();
-  });
-
-  describe("phone list", () => {
-    it("shows amount, status, kit and date on the collapsed row", () => {
-      render(<TransactionTable transactions={[TX]} isPro={true} />);
-      const list = within(screen.getByRole("list", { name: "Payments" }));
-      expect(list.getByText("S$4.50")).toBeInTheDocument();
-      expect(list.getByText("Received")).toBeInTheDocument();
-      expect(list.getByText("qkit")).toBeInTheDocument();
-      expect(list.getByText(/2026/)).toBeInTheDocument();
-      expect(list.queryByText("A-001")).not.toBeInTheDocument();
-      expect(
-        list.queryByRole("button", { name: /refund/i }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("expands to reveal the reference and the Refund action", () => {
-      render(<TransactionTable transactions={[TX]} isPro={true} />);
-      const list = within(screen.getByRole("list", { name: "Payments" }));
-      const toggle = list.getByRole("button", { name: /S\$4\.50/ });
-      fireEvent.click(toggle);
-      expect(toggle).toHaveAttribute("aria-expanded", "true");
-      expect(list.getByText("A-001")).toBeInTheDocument();
-      expect(list.getByRole("button", { name: /refund/i })).toBeInTheDocument();
-      fireEvent.click(toggle);
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      expect(list.queryByText("A-001")).not.toBeInTheDocument();
-    });
-
-    it("keeps the Refund action outside the toggle so tapping it does not collapse the row", () => {
-      render(<TransactionTable transactions={[TX]} isPro={true} />);
-      const list = within(screen.getByRole("list", { name: "Payments" }));
-      const toggle = list.getByRole("button", { name: /S\$4\.50/ });
-      fireEvent.click(toggle);
-      const refund = list.getByRole("button", { name: /refund/i });
-      expect(toggle).not.toContainElement(refund);
-      fireEvent.click(refund);
-      expect(toggle).toHaveAttribute("aria-expanded", "true");
-    });
-
-    it("describes the toggle with the status and secondary line", () => {
-      render(<TransactionTable transactions={[TX]} isPro={true} />);
-      const list = within(screen.getByRole("list", { name: "Payments" }));
-      expect(
-        list.getByRole("button", { name: /S\$4\.50/ }),
-      ).toHaveAccessibleDescription(/Received[\s\S]*qkit/);
-    });
-
-    it("offers no Refund on a Free vendor's expanded row", () => {
-      render(<TransactionTable transactions={[TX]} isPro={false} />);
-      const list = within(screen.getByRole("list", { name: "Payments" }));
-      fireEvent.click(list.getByRole("button", { name: /S\$4\.50/ }));
-      expect(list.getByText("A-001")).toBeInTheDocument();
-      expect(
-        list.queryByRole("button", { name: /refund/i }),
-      ).not.toBeInTheDocument();
-    });
   });
 });
