@@ -30,6 +30,9 @@ vi.mock("@/lib/transactions", () => ({
   queryTransactions: queryTransactionsMock,
   countTransactionsBefore: countBeforeMock,
 }));
+vi.mock("@/lib/ledger-proof", () => ({
+  transactionIdsWithProof: vi.fn().mockResolvedValue(new Set()),
+}));
 const { redirectMock } = vi.hoisted(() => ({ redirectMock: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),

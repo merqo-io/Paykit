@@ -49,6 +49,9 @@ provide authorization.
   succeeded and counts an attempt on the rest (capped at 5). Never throws;
   returns `{ removed, failed }`. Called by `/api/cron/proof-storage-drain`.
 - `merqo-auth.ts` also exports `cronBearerOk` (constant-time `CRON_SECRET` check).
+- `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
+  screenshot, via the vendor session) and `loadVendorProof` (ownership check,
+  then `loadCheckoutEvidence`) for the dashboard Payments ledger.
 - `payment-evidence.ts` — `storeScreenshotEvidence(supabase, tx, proof)`
   uploads to a fresh `{vendor_id}/{transaction_id}/{uuid}` object per attempt
   (readers use the row's `storage_path`; older rows keep the two-part path) and upserts the transaction's
