@@ -9,7 +9,7 @@ at run time.
 ## Contents
 
 - `eng.traineddata.gz` — Tesseract's English LSTM model, gzipped (about
-  3 MB). The same file qkit shipped under `public/tesseract/` for its
+  3 MB). The same file QKit shipped under `public/tesseract/` for its
   in-browser check. Read by `tesseract.js@5.1.1`; replace it only together
   with that package.
 

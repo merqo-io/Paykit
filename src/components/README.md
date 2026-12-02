@@ -1,6 +1,6 @@
 # components
 
-Paykit-specific client adapters and presentation. Shared controls live in
+PayKit-specific client adapters and presentation. Shared controls live in
 `@merqo/ui`; raw CLI-managed primitives live under `ui/`.
 
 - `app-link-provider.tsx` — `AppLinks`, a Client Component mounting `@merqo/ui`'s `AppLinkProvider` with `next/link`; the root layout renders it once. `app-link-provider.dom.test.tsx` covers it.
@@ -13,7 +13,7 @@ Paykit-specific client adapters and presentation. Shared controls live in
   with its focus ring). Covered by `list-error.dom.test.tsx` and `url-pager.dom.test.tsx`.
 - Dashboard page chrome (`PageHeader`, `EmptyState`) and the navigation plan chip
   (`TierChip`) come from `@merqo/ui`; there are no local copies.
-- `nav/` — dashboard navigation pieces that import nothing paykit-specific, so
+- `nav/` — dashboard navigation pieces that import nothing PayKit-specific, so
   they can move to `@merqo/ui` later: `BottomTabBar` (phone, fixed, safe-area
   aware, badge, More trigger), `SideRail` (`lg` and up) and `MoreSheet`
   (bottom sheet of setup pages and legal links). They take `NavLinkItem`s;

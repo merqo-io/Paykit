@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Local Supabase stack configuration and the paykit schema.
+Local Supabase stack configuration and the PayKit schema.
 
 ## Contents
 
@@ -12,4 +12,4 @@ Local Supabase stack configuration and the paykit schema.
 
 ## Parent
 
-[Paykit](../README.md)
+[PayKit](../README.md)

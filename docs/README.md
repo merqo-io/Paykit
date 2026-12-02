@@ -4,8 +4,8 @@
 - `SECRET_ROTATION.md` — how to safely rotate a calling kit's bearer
   secret (today's real hard-cutover constraint, using `last_used_at` to
   confirm timing), and how to rotate the separate callback secret.
-- `merqo-ui-login-gaps.md`: where the shared `AuthShell` and `LoginForm` from `@merqo/ui` (v0.49.1) fall short of PayKit's old login page, with the smallest change to close each gap; written for the other five kits before they adopt the shared form.
-- `FILE-LAYOUT.md` (lists the entitlement receiver, the qkit-only vendor config route, cache readers, the `src/lib/db-types/` type files, and the proof-storage drain and its cron route): the repo file tree with one-line descriptions (moved from `AGENTS.md`); also lists the dashboard shell's nav components and `PageShell`.
+- `merqo-ui-login-gaps.md`: where the shared `AuthShell` and `LoginForm` from `@merqo/ui` (v0.70.0) fall short of PayKit's old login page, with the smallest change to close each gap; written for the other five kits before they adopt the shared form.
+- `FILE-LAYOUT.md` (lists the entitlement receiver, the QKit-only vendor config route, cache readers, the `src/lib/db-types/` type files, and the proof-storage drain and its cron route): the repo file tree with one-line descriptions (moved from `AGENTS.md`); also lists the dashboard shell's nav components and `PageShell`.
 - `DATA-MODEL.md` (includes `vendor_entitlements`, merqo's cached per-vendor plan, and the `vendor_prefs` onboarding columns `onboarding_dismissed_at` and `qr_previewed_at`): tables, constraints and RLS rules (moved from `AGENTS.md`).
 - `meta/` — standing backlog / cross-cutting project-management docs.
 - `superpowers/` — per-feature specs (`specs/`) and implementation plans

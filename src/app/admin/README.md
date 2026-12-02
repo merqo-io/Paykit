@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Merqo-team internal admin console — the gated layout, shared nav, and shared
+merqo-team internal admin console — the gated layout, shared nav, and shared
 figure-tile helper used by the overview and vendors screens.
 
 ## Contents

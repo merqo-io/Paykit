@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The pgTAP suite that proves paykit's Postgres-enforced authorization
+The pgTAP suite that proves PayKit's Postgres-enforced authorization
 actually holds. Because authorization lives in RLS policies and grants
 rather than in application code (see `AGENTS.md`), this suite — not the
 Vitest suite — is the authoritative check on it: a mocked unit test can only

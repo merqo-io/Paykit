@@ -13,7 +13,7 @@ tables, RLS policies, RPCs, and grants, applied in order.
 - `0004_vendor_feedback_backfill.sql` — backfills existing feedback rows into the cross-kit `merqo.vendor_feedback` convergence table.
 - `0005_paykit_vendor_prefs.sql` — `vendor_prefs` (`tour_seen_at`, the retired tour's state, now "already onboarded").
 - `0034_vendor_prefs_onboarding.sql` — `vendor_prefs.onboarding_dismissed_at` and `qr_previewed_at` for the Home setup checklist; no policy change.
-- `0006_paykit_admin.sql` — `admins` (allow-list) + `is_admin(uid)` + `admin_audit`, backing the Merqo-team `/admin` console's gate and audit trail.
+- `0006_paykit_admin.sql` — `admins` (allow-list) + `is_admin(uid)` + `admin_audit`, backing the merqo-team `/admin` console's gate and audit trail.
 - `0007_paykit_checkout_idempotency.sql` — unique constraint on `transactions (kit_slug, order_ref)`, so a retried `POST /api/v1/checkout` call can't create a duplicate pending transaction.
 - `0008_paykit_pricing.sql`, created the single-row `pricing` table; dropped by `0030`.
 - `0009_paykit_admin_audit_immutable.sql` — revokes `UPDATE`/`DELETE` on `admin_audit` from `service_role` (remaining schema privileges removed by `0019`) — the app only ever inserts, so this closes off tampering at the grant level, independent of RLS (which never binds `service_role`).

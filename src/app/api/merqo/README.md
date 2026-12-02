@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Merqo-facing route handlers — bearer-token-authenticated endpoints the
+merqo-facing route handlers — bearer-token-authenticated endpoints the
 merqo hub polls for platform metrics, single-vendor status, per-vendor
 activity, push-provisions a vendor onto PayKit, and receives merqo's
 per-vendor entitlement push.
