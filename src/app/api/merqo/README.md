@@ -3,8 +3,8 @@
 ## Purpose
 
 Merqo-facing route handlers — bearer-token-authenticated endpoints the
-Merqo hub polls for platform metrics, single-vendor status, per-vendor
-activity, push-provisions a vendor onto paykit, and receives merqo's
+merqo hub polls for platform metrics, single-vendor status, per-vendor
+activity, push-provisions a vendor onto PayKit, and receives merqo's
 per-vendor entitlement push.
 
 ## Contents
@@ -16,7 +16,7 @@ per-vendor entitlement push.
   `/admin/vendors/[email]` detail view.
 - `vendor-provision/` — `POST` endpoint reporting (never writing) whether a
   vendor already has a `vendor_payment_config` row, called whenever merqo
-  grants a vendor paykit access.
+  grants a vendor PayKit access.
 - `vendor-status/` — `GET` endpoint resolving one vendor's `{active, plan}`
   by email.
 - `entitlement/`, `POST` endpoint caching merqo's entitlement push for a

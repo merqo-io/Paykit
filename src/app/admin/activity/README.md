@@ -23,13 +23,13 @@ that, until this folder existed, no page ever read back.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Activity"`, which the root layout's `%s | paykit` template turns into "Activity | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Activity"`, which the root layout's `%s | paykit` template turns into "Activity | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
 [admin](../README.md)
 
-Page chrome here (PageHeader) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 The action select uses `FILTER_SELECT_CLASS` (with a `sm:w-56` override); paging and the failed-read card are the shared `UrlPager` and `ListError` from `@/components/list/`.
 

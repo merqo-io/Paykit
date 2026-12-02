@@ -1,6 +1,6 @@
 # File layout
 
-Moved from AGENTS.md. Where things live in paykit.
+Moved from AGENTS.md. Where things live in PayKit.
 
 ```
 src/app/                          — app router (dashboard, login, API routes)

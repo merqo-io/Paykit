@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The vendor's payments ledger — every payment paykit has tracked for them,
+The vendor's payments ledger — every payment PayKit has tracked for them,
 across every kit — plus, for Pro vendors, a per-payment refund action.
 
 ## Contents
@@ -29,7 +29,7 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   → "Received"; stored values are unchanged): a
   pure presentational component (extracted from `transaction-table.tsx` so
   the badge has one shared definition), now a thin wrapper around `@merqo/ui`'s shared
-  `StatusBadge` (the dot + uppercase bordered-pill chip qkit's
+  `StatusBadge` (the dot + uppercase bordered-pill chip QKit's
   `OrderStatusBadge` originated) instead of shadcn's `Badge`. `claimed` keeps
   its own `text-mint border-mint/35 bg-mint/12` treatment instead of falling
   into a `pending`/`confirmed`-shared tone — it's the one status that
@@ -107,13 +107,13 @@ vendors — that dialog calls `issueRefundAction` in `actions.ts`.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Transactions"`, which the root layout's `%s | paykit` template turns into "Transactions | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Transactions"`, which the root layout's `%s | paykit` template turns into "Transactions | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
 [dashboard](../README.md)
 
-Page chrome here (PageHeader and EmptyState) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader and EmptyState) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

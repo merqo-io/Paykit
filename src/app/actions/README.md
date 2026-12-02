@@ -22,7 +22,7 @@ sub-route — sign-out, the two Sheet-embedded widgets reachable from
   off whatever page the Sheet was open on).
 - `feedback.test.ts` — mocks `createServerClient`'s `auth.getUser`/
   `schema().rpc()` chain: the RPC is called with the parsed nps/message and
-  paykit's fixed `p_kit_slug: "paykit"`, an out-of-range nps never reaches
+  PayKit's fixed `p_kit_slug: "paykit"`, an out-of-range nps never reaches
   the RPC, an unauthenticated caller gets an error without a redirect, and
   an RPC failure surfaces a friendly message (never the raw error).
 - `support.ts` — `submitSupportMessageAction(input: unknown)`: validates
@@ -33,7 +33,7 @@ sub-route — sign-out, the two Sheet-embedded widgets reachable from
   Sheet-embedded widget, not a full page.
 - `support.test.ts` — mocks `createServerClient`'s
   `auth.getUser`/`schema().rpc()` chain: the RPC is called with the
-  parsed category/body and paykit's fixed `p_kit_slug: "paykit"`, invalid
+  parsed category/body and PayKit's fixed `p_kit_slug: "paykit"`, invalid
   input never reaches the RPC, an unauthenticated caller gets an error
   without a redirect, and an RPC failure surfaces a friendly message
   (never the raw error).
@@ -50,4 +50,4 @@ drawers.
 
 [app](../README.md)
 
-Server actions here return the shared `ActionResult` shape from `@merqo/ui/kit-api`; paykit keeps no local copy.
+Server actions here return the shared `ActionResult` shape from `@merqo/ui/kit-api`; PayKit keeps no local copy.

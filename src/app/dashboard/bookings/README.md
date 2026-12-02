@@ -65,7 +65,7 @@ the balance indicator and a View link; the tables show from `sm` up.
 
 `[id]/` displays payment instructions, deposit recovery, balance creation,
 cancel/reschedule, copy-ID and print controls. The booking ID is the value a
-vendor can paste into qkit's booth settings.
+vendor can paste into QKit's booth settings.
 
 ## Verification
 
@@ -76,7 +76,7 @@ Mocked action tests do not establish database RLS, locking or trigger behavior.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Bookings"`, which the root layout's `%s | paykit` template turns into "Bookings | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Bookings"`, which the root layout's `%s | paykit` template turns into "Bookings | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
@@ -100,7 +100,7 @@ description and `DialogFooter` with a single filled primary; destructive
 actions use the destructive variant. Errors read "Could not ... Try again."
 and toasts have no trailing period.
 
-Page chrome here (EmptyState) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (EmptyState) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

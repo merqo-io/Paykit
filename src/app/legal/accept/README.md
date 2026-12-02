@@ -4,7 +4,7 @@
 
 The legal-acceptance interstitial a signed-in vendor is redirected to when
 their accepted terms/privacy versions are behind `@merqo/ui`'s
-`LEGAL_VERSIONS`. paykit owns no acceptance record — merqo does — so this
+`LEGAL_VERSIONS`. PayKit owns no acceptance record — merqo does — so this
 folder's job is entirely to collect the vendor's consent and forward it.
 
 ## Contents
@@ -38,7 +38,7 @@ folder's job is entirely to collect the vendor's consent and forward it.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Accept the updated terms"`, which the root layout's `%s | paykit` template turns into "Accept the updated terms | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Accept the updated terms"`, which the root layout's `%s | paykit` template turns into "Accept the updated terms | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 

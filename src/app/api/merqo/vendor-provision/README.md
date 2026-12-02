@@ -4,7 +4,7 @@
 
 `POST /api/merqo/vendor-provision` — merqo hub's push-provisioning hook,
 called (bearer-secret, `provisionBearerOk`) whenever a vendor is granted
-paykit access. Never writes `vendor_payment_config` (a placeholder PayNow
+PayKit access. Never writes `vendor_payment_config` (a placeholder PayNow
 proxy could misdirect a real payment) — it only reports whether the vendor
 already has a config and, if so, their plan. Logs the call via
 `recordAudit` under the `merqo_system` actor sentinel (see

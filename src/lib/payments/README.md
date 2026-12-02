@@ -4,16 +4,16 @@
 
 The two payment-method kinds vendors can configure, and how a checkout view
 is derived from whichever kind is set. Neither file does I/O — both are pure
-builders, kept that way since paykit never holds your money and there's nothing
+builders, kept that way since PayKit never holds your money and there's nothing
 to await here.
 
 ## Contents
 
 - `paynow.ts` — `crc16` (CRC-16/CCITT-FALSE over UTF-8 bytes, matching what
   a QR scanner computes) and `buildPayNowPayload`: the EMVCo Merchant-
-  Presented QR payload builder for PayNow. Ported verbatim from qkit's own
+  Presented QR payload builder for PayNow. Ported verbatim from QKit's own
   `docs/superpowers/specs/2026-06-28-qkit-payments-seam-design.md` — do not
-  reintroduce a qkit-local copy; qkit now calls Paykit for checkout.
+  reintroduce a qkit-local copy; QKit now calls PayKit for checkout.
 - `adapter.ts` — `renderCheckout(config, ctx)`: given a
   `VendorPaymentConfig`, returns a `CheckoutView` discriminated on how the
   customer should pay — `{type:"qr"}` (built PayNow payload) for `kind:
@@ -25,7 +25,7 @@ to await here.
   (wraps `renderCheckout`), and `getProvider()` (reads `PAYKIT_PROVIDER`,
   defaults/falls back to `direct`). The seam a future real gateway
   provider plugs into — see the root `AGENTS.md` and
-  `docs/superpowers/specs/2026-08-13-paynow-tap-to-pay-design.md` (qkit
+  `docs/superpowers/specs/2026-08-13-paynow-tap-to-pay-design.md` (QKit
   repo) for why.
 
 ## Connectivity

@@ -3,8 +3,8 @@
 ## Purpose
 
 `POST /api/merqo/entitlement` is where merqo hub pushes a vendor's entitlement
-(tier, founder flag, stats window, event pass, expiry). Merqo owns pricing, so
-paykit only caches the push in `paykit.vendor_entitlements` and gates Pro
+(tier, founder flag, stats window, event pass, expiry). merqo owns pricing, so
+PayKit only caches the push in `paykit.vendor_entitlements` and gates Pro
 features on that cache. Bearer-secret gated with `provisionBearerOk`
 (`MERQO_PROVISION_SECRET`), because it writes.
 

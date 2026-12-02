@@ -51,7 +51,7 @@ is read-only. `activity/page.tsx` pulls one page of `admin-data.ts`'s `auditLog(
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Admin overview"`, which the root layout's `%s | paykit` template turns into "Admin overview | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Admin overview"`, which the root layout's `%s | paykit` template turns into "Admin overview | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
