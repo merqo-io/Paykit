@@ -1,10 +1,10 @@
 # components
 
-Paykit-specific client adapters and presentation. Shared controls live in
+PayKit-specific client adapters and presentation. Shared controls live in
 `@merqo/ui`; raw CLI-managed primitives live under `ui/`.
 
 - `app-link-provider.tsx` — `AppLinks`, a Client Component mounting `@merqo/ui`'s `AppLinkProvider` with `next/link`; the root layout renders it once. `app-link-provider.dom.test.tsx` covers it.
-- `onboarding-checklist.tsx` (every done step shares one strikethrough style) is the "Get set up" card at the top of Home. It renders the state from `lib/onboarding.ts` (progress out of the three counted steps, step links, a greyed optional "Coming soon" GST step, the "You're set up" state) and hides itself on dismiss, calling `dismissOnboarding` best-effort. `onboarding-checklist.dom.test.tsx` covers it. The spotlight tour that preceded it is no longer mounted in Paykit.
+- `onboarding-checklist.tsx` (every done step shares one strikethrough style) is the "Get set up" card at the top of Home. It renders the state from `lib/onboarding.ts` (progress out of the three counted steps, step links, a greyed optional "Coming soon" GST step, the "You're set up" state) and hides itself on dismiss, calling `dismissOnboarding` best-effort. `onboarding-checklist.dom.test.tsx` covers it. The spotlight tour that preceded it is no longer mounted in PayKit.
 - `list/` — shared list-page pieces for the ledger, bookings and admin lists:
   `ListError` (`role="alert"` failed-read card with a Try again link and an
   optional `message`), `UrlPager` (server-rendered real-anchor pager with
@@ -13,7 +13,7 @@ Paykit-specific client adapters and presentation. Shared controls live in
   with its focus ring). Covered by `list-error.dom.test.tsx` and `url-pager.dom.test.tsx`.
 - Dashboard page chrome (`PageHeader`, `EmptyState`) and the navigation plan chip
   (`TierChip`) come from `@merqo/ui`; there are no local copies.
-- `nav/` — dashboard navigation pieces that import nothing paykit-specific, so
+- `nav/` — dashboard navigation pieces that import nothing PayKit-specific, so
   they can move to `@merqo/ui` later: `BottomTabBar` (phone, fixed, safe-area
   aware, badge, More trigger), `SideRail` (`lg` and up) and `MoreSheet`
   (bottom sheet of setup pages and legal links). They take `NavLinkItem`s;

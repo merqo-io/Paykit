@@ -22,18 +22,18 @@ status, plan (read-only, from the entitlement cache), and transaction count.
   `../activity/activity-section.tsx`).
 - `vendor-status.tsx` — `VendorStatusBadge`: wraps `@merqo/ui`'s shared
   `StatusBadge` with a `Record<VendorStatus, StatusBadgeConfig>` built from
-  paykit's own theme-aware brand tokens (`destructive`/`primary`/`muted`/
+  PayKit's own theme-aware brand tokens (`destructive`/`primary`/`muted`/
   `flow`/`mint`) — one color per triage band from `@/lib/vendor-health`.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Vendors"`, which the root layout's `%s | paykit` template turns into "Vendors | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Vendors"`, which the root layout's `%s | paykit` template turns into "Vendors | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
 [admin](../README.md)
 
-Page chrome here (PageHeader and EmptyState) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader and EmptyState) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

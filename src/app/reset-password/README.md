@@ -9,7 +9,7 @@ establishes, so it renders for both signed-in and signed-out visitors (only
 
 ## Contents
 
-- `page.tsx`: the shared `AuthShell` with the paykit wordmark and the
+- `page.tsx`: the shared `AuthShell` with the PayKit wordmark and the
   "Choose a new password for your account." subtitle.
 - `layout.tsx`: tab title "Reset password", and per-request rendering so the
   nonce CSP from `proxy.ts` reaches the page's scripts (`/reset-password` is
@@ -35,4 +35,4 @@ of this change.
 
 ## Parent
 
-[paykit](../../../README.md)
+[PayKit](../../../README.md)

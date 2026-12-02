@@ -1,6 +1,6 @@
-# paykit — Bearer-Secret Rotation Runbook
+# PayKit — Bearer-Secret Rotation Runbook
 
-Every calling kit (qkit, and any future one) authenticates to paykit's
+Every calling kit (QKit, and any future one) authenticates to PayKit's
 `/api/v1/*` surface with one bearer secret, stored hashed in
 `paykit.kit_api_keys` (one row per `kit_slug`). This is the real
 operational process for rotating one — read it before running
@@ -34,12 +34,12 @@ select kit_slug, last_used_at from paykit.kit_api_keys order by kit_slug;
 ```
 
 - **Recently used (minutes/hours ago):** this kit is actively calling
-  paykit. Rotating it now will cause real 401s the moment you run the
+  PayKit. Rotating it now will cause real 401s the moment you run the
   script, until the calling kit redeploys with the new secret. Coordinate
   the timing — see below.
 - **Never used (`null`) or stale (weeks+):** either the calling kit was
   never actually deployed with this secret, or it's stopped calling
-  paykit entirely. Safe to rotate (or delete the row) without expecting
+  PayKit entirely. Safe to rotate (or delete the row) without expecting
   live disruption — but confirm with whoever owns that kit before
   deleting, in case it's dormant rather than decommissioned.
 
@@ -55,7 +55,7 @@ select kit_slug, last_used_at from paykit.kit_api_keys order by kit_slug;
    ```bash
    node scripts/create-kit-key.mjs <kit_slug> --rotate
    ```
-   It prints the new plaintext secret once. Save it immediately — paykit
+   It prints the new plaintext secret once. Save it immediately — PayKit
    never stores or displays it again.
 4. **Update and redeploy the calling kit** with the new secret right
    away.
@@ -69,14 +69,14 @@ select kit_slug, last_used_at from paykit.kit_api_keys order by kit_slug;
 
 ## The callback secret is a different secret
 
-`kit_api_keys.callback_secret` (migration `0021`) is the secret paykit
+`kit_api_keys.callback_secret` (migration `0021`) is the secret PayKit
 presents to a calling kit's own callback route. It is unrelated to the bearer
 secret above, runs in the other direction, and `create-kit-key.mjs` neither
 reads nor writes it, so rotating the bearer secret leaves it alone.
 
 To rotate it, change both sides in this order:
 
-1. Set the new value in the calling kit's environment (for qkit,
+1. Set the new value in the calling kit's environment (for QKit,
    `PAYKIT_CALLBACK_SECRET`) and redeploy it.
 2. Update the row:
    ```sql

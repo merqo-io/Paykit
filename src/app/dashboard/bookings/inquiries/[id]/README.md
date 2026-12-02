@@ -30,7 +30,7 @@ The page header uses `PageHeader` (no eyebrow; status badge in its
 actions). The delete dialog uses the shared title, description and
 `DialogFooter` layout with a destructive confirm.
 
-Page chrome here (PageHeader) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

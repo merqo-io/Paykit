@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Local schema checks for saved examples of paykit's `/api/v1/*` responses.
+Local schema checks for saved examples of PayKit's `/api/v1/*` responses.
 These tests do not send HTTP requests or prove that the current handlers emit
 the saved shape. Route tests cover handler output; database tests cover RLS.
 
@@ -20,9 +20,9 @@ the saved shape. Route tests cover handler output; database tests cover RLS.
 - `vendor-config.sample.json` — a saved example vendor-config response.
 - `booking-status.sample.json` — a saved example
   `GET /api/v1/bookings/{booking_id}` response.
-- `payment-status-callback.sample.json` — a saved example of the body paykit
+- `payment-status-callback.sample.json` — a saved example of the body PayKit
   posts to a calling kit's `callback_url`. This one is outbound: it is what
-  paykit sends, not what an `/api/v1/*` route answers.
+  PayKit sends, not what an `/api/v1/*` route answers.
 - `checkout-evidence.sample.json` — a saved example
   `GET /api/v1/checkout/{id}/evidence` response.
 - `merqo-metrics.contract.test.ts` — asserts `computePaykitMetrics`'s output

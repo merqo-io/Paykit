@@ -2,7 +2,7 @@
 
 ## Purpose
 
-SQL schema for the `paykit` schema in the shared Merqo Supabase project —
+SQL schema for the `paykit` schema in the shared merqo Supabase project —
 tables, RLS policies, RPCs, and grants, applied in order.
 
 ## Contents
@@ -13,18 +13,18 @@ tables, RLS policies, RPCs, and grants, applied in order.
 - `0004_vendor_feedback_backfill.sql` — backfills existing feedback rows into the cross-kit `merqo.vendor_feedback` convergence table.
 - `0005_paykit_vendor_prefs.sql` — `vendor_prefs` (`tour_seen_at`, the retired tour's state, now "already onboarded").
 - `0034_vendor_prefs_onboarding.sql` — `vendor_prefs.onboarding_dismissed_at` and `qr_previewed_at` for the Home setup checklist; no policy change.
-- `0006_paykit_admin.sql` — `admins` (allow-list) + `is_admin(uid)` + `admin_audit`, backing the Merqo-team `/admin` console's gate and audit trail.
+- `0006_paykit_admin.sql` — `admins` (allow-list) + `is_admin(uid)` + `admin_audit`, backing the merqo-team `/admin` console's gate and audit trail.
 - `0007_paykit_checkout_idempotency.sql` — unique constraint on `transactions (kit_slug, order_ref)`, so a retried `POST /api/v1/checkout` call can't create a duplicate pending transaction.
 - `0008_paykit_pricing.sql`, created the single-row `pricing` table; dropped by `0030`.
 - `0009_paykit_admin_audit_immutable.sql` — revokes `UPDATE`/`DELETE` on `admin_audit` from `service_role` (remaining schema privileges removed by `0019`) — the app only ever inserts, so this closes off tampering at the grant level, independent of RLS (which never binds `service_role`).
 - `0010_paykit_bookings.sql` — `bookings` (deposit-now/balance-later event-cart bookings), linking up to two `transactions` rows by id (`deposit_transaction_id`/`balance_transaction_id`). `sync_booking_status()` is an `after update of status on transactions` trigger that flips a linked booking to `deposit_paid`/`fully_paid` once its transaction(s) confirm, regardless of which path (dashboard or bearer-secret API) did the confirming. RLS mirrors `vendor_payment_config_own`; the two transaction-id columns are excluded from the vendor's own `INSERT`/`UPDATE` grant (same instinct as `plan` in 0001) since the policy only checks `vendor_id`, not that the linked transaction is actually this vendor's own.
 
 - `0011_paykit_payment_audit.sql` — `payment_audit`, an immutable (grant-level `UPDATE`/`DELETE` revoked from `service_role`, same treatment as `0009`) audit trail for the payment-lifecycle API (`checkout_created`/`claimed`/`confirmed`/`unclaimed`), attributed by `kit_slug` rather than a human `auth.users` actor — kept as its own table rather than widening `admin_audit`'s `admin_id not null` semantics, since the bearer-secret routes have no signed-in session.
-- `0012_paykit_rate_limit.sql` — `rate_limits` + `check_rate_limit()`, a DB-backed fixed-window limiter ported from qkit's own `0017_rate_limit.sql`/`0036_rate_limit_cleanup.sql` (index-backed probabilistic cleanup, not an unindexed `DELETE` on every call). `EXECUTE` was explicitly granted to `service_role`, but inherited PUBLIC execution remained until `0019`; the intended caller is the trusted server-to-server API.
+- `0012_paykit_rate_limit.sql` — `rate_limits` + `check_rate_limit()`, a DB-backed fixed-window limiter ported from QKit's own `0017_rate_limit.sql`/`0036_rate_limit_cleanup.sql` (index-backed probabilistic cleanup, not an unindexed `DELETE` on every call). `EXECUTE` was explicitly granted to `service_role`, but inherited PUBLIC execution remained until `0019`; the intended caller is the trusted server-to-server API.
 
 - `0013_paykit_kit_key_last_used.sql` — adds `kit_api_keys.last_used_at` (nullable, touched on every successful `verifyKitAuth` call) — see `docs/SECRET_ROTATION.md` for what it's for.
 - `0014_paykit_auth_failures.sql` — `auth_failures`, logging every failed `verifyKitAuth` call (`kit_slug` nullable — an unknown/malformed attempt has none — `reason`, `ip`, `created_at`). Same immutable-from-creation shape as `payment_audit`/`admin_audit`: no RLS policies (service-role only), and only `select`/`insert` ever granted (no `update`/`delete` to revoke later, unlike `0009`/`0011`'s after-the-fact tightening). Backs the admin Overview's Security stat block (`securityStats()` in `src/lib/admin-data.ts`).
-- `0015_legal_check_state.sql` — `legal_check_state`, a TTL cache (`email` PK, `checked_at`, `is_current`) for "is this vendor's terms/privacy acceptance current with merqo?" — paykit owns no acceptance record itself, so `src/lib/legal-gate.ts` calls merqo's `GET /api/merqo/legal-status` and caches the result here for 5 minutes, mirroring merqo's own `vendor_sync_state` throttle. Service-role only (RLS on, zero policies), same shape as `auth_failures`.
+- `0015_legal_check_state.sql` — `legal_check_state`, a TTL cache (`email` PK, `checked_at`, `is_current`) for "is this vendor's terms/privacy acceptance current with merqo?" — PayKit owns no acceptance record itself, so `src/lib/legal-gate.ts` calls merqo's `GET /api/merqo/legal-status` and caches the result here for 5 minutes, mirroring merqo's own `vendor_sync_state` throttle. Service-role only (RLS on, zero policies), same shape as `auth_failures`.
 
 - `0016_recover_booking_deposit.sql` — validates and atomically links deposit
   checkouts to their matching bookings, preserving recovery after a failed
@@ -39,12 +39,12 @@ tables, RLS policies, RPCs, and grants, applied in order.
 
 - `0020_refund_total_integrity.sql` — serializes refund accounting, caps cumulative refunds at the confirmed checkout amount, and preserves refund identity and attribution.
 - `0021_kit_api_keys_callback.sql` — adds nullable `kit_api_keys.callback_url`
-  and `callback_secret`: where paykit posts a payment-status callback for that
+  and `callback_secret`: where PayKit posts a payment-status callback for that
   kit's transactions, and the secret it presents there. Stored readable, unlike
-  `secret_hash`, because paykit has to send it; the table stays service-role
+  `secret_hash`, because PayKit has to send it; the table stays service-role
   only.
 - `0022_payment_evidence.sql` — the private storage bucket
-  `paykit-payment-proofs` (1 MB, JPEG/PNG/WebP; named apart from qkit's
+  `paykit-payment-proofs` (1 MB, JPEG/PNG/WebP; named apart from QKit's
   `payment-proofs` in the shared project), a read policy scoping objects to
   the vendor's own folder, and `payment_evidence`: one row per transaction
   and kind (`screenshot` today) with the file's path, its sha256 and a
@@ -53,7 +53,7 @@ tables, RLS policies, RPCs, and grants, applied in order.
 - `0023_transactions_expires_at.sql` — `transactions.expires_at`
   (nullable): when the calling kit gives up on the order. Backfills every
   unpaid `qkit` transaction to 30 minutes after its creation, the window
-  qkit already applies, so no stale row can match a later payment. It
+  QKit already applies, so no stale row can match a later payment. It
   gates automatic matching only; nothing reads it yet.
 - `0024_hosted_pay_page.sql` — `pay_token_hash` (a sha256 hex digest, never
   the token), `return_url` and `pay_title` on `transactions`, and
@@ -72,7 +72,7 @@ tables, RLS policies, RPCs, and grants, applied in order.
 - `0026_ops_events.sql`: `ops_events` (`vendor_id`, `kind`, `ref` and `code`
   of at most 64 characters, `created_at`), the failure log behind
   `vendor-activity`'s incidents. `kind` allows only `payment_callback_failed`,
-  the one kind paykit writes. No PII column. RLS on with no policy; the
+  the one kind PayKit writes. No PII column. RLS on with no policy; the
   service role may select and insert only. `purge_ops_events()` deletes rows
   older than 30 days and is scheduled daily as `paykit-ops-events-purge`
   through pg_cron where it is available (a NOTICE says when it is not).

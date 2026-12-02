@@ -14,7 +14,7 @@ for this project.
 - `faq/` � `FaqRoute`, the public `/faq` page: `@merqo/ui`'s shared
   `FaqPage` in this app's own `Nav` and `SiteFooter`, with nine rows in three
   groups and FAQPage JSON-LD. Linked from `Nav`.
-- `admin/`, Merqo-team internal admin console (`/admin`), gated by `requireAdmin()`, platform overview stats and a cross-vendor table with each vendor's plan (read-only).
+- `admin/`, merqo-team internal admin console (`/admin`), gated by `requireAdmin()`, platform overview stats and a cross-vendor table with each vendor's plan (read-only).
 - `api/` — the cross-kit `v1` payment API (`checkout`, `vendors`) plus internal `merqo/*` provisioning routes.
 - `apple-icon.tsx` — `AppleIcon` route handler; renders `brandIcon(180)` as a 180×180 PNG for iOS home-screen touch icons.
 - `auth/` — Supabase auth routes: `callback/` (OAuth code exchange) and `confirm/` (own-domain email links, verified on a button POST).
@@ -36,7 +36,7 @@ for this project.
 ## Connectivity
 
 `login/` is the vendor auth entry point; `dashboard/` is the authenticated
-vendor area. `admin/` is a separate, Merqo-team-only authenticated area
+vendor area. `admin/` is a separate, merqo-team-only authenticated area
 (session-gated the same way as `dashboard/`, but additionally requiring an
 `admins` table row). `api/` is the cross-kit payment surface (bearer-secret
 authenticated) plus merqo's admin-facing provisioning routes. `actions/`

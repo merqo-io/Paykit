@@ -3,7 +3,7 @@
 ## Purpose
 
 `GET /api/merqo/vendor-status?email=…` — merqo hub's own lookup of whether a
-vendor has an active paykit payment config and, if so, their plan
+vendor has an active PayKit payment config and, if so, their plan
 (`free`/`pro`). Bearer-secret gated (`bearerOk`, `MERQO_METRICS_SECRET`) —
 merqo hub is the only caller.
 

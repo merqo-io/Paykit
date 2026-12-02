@@ -4,7 +4,7 @@
 
 A yearly revenue record for a vendor's own bookkeeping — scoped and labeled
 as a **Revenue** figure, not a computed Profit/Loss or a Form-B-ready
-submission (paykit only sees inbound confirmed claims, never a vendor's
+submission (PayKit only sees inbound confirmed claims, never a vendor's
 own costs). Free for every vendor regardless of plan, same as `stats/` —
 a view over data (confirmed transactions, bookings) that's already free to
 see raw.
@@ -14,7 +14,7 @@ booking's `event_date`), not the date the payment was claimed or
 confirmed — a deposit collected in one month for an event delivered in a
 later one counts toward the later month, matching IRAS's own guidance that
 self-employed income is recorded on the date it's earned. A confirmed
-transaction with no linked booking (paykit also serves one-shot,
+transaction with no linked booking (PayKit also serves one-shot,
 non-booking checkouts) falls back to its own `created_at` date instead of
 being silently dropped.
 
@@ -39,7 +39,7 @@ being silently dropped.
   straight from this Server Component 500'd in production (invisible to
   `next build`/jsdom tests). Mirrors `admin/vendors/vendors-table.tsx`'s
   existing wrapper pattern; same bug class already fixed in the sibling
-  qkit repo (PRs #159/#160).
+  QKit repo (PRs #159/#160).
 - `download-csv-button.tsx` — `DownloadCsvButton({report})`, client:
   builds the CSV via `@/lib/earnings-csv`'s `earningsReportToCsv()`
   entirely client-side (the report data is already on the page, non-secret,
@@ -75,7 +75,7 @@ The shared package now preserves each module's own client/server directive.
 These wrappers retain local callback ownership and historical fix provenance;
 the package no longer applies a blanket client banner.
 
-Page chrome here (EmptyState) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (EmptyState) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

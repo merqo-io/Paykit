@@ -13,7 +13,7 @@ The public "Why merqo" page, linked from the landing `Nav` and `Footer`.
   kit's own `/about` page) — this page supplies only `Nav`/`SiteFooter` and a
   "See how PayKit works" CTA linking to `/#how`. Its typed
   `metadata.title` is "About", shown as "About | PayKit".
-- `page.dom.test.tsx` — covers the origin-story copy, the paykit-specific
+- `page.dom.test.tsx` — covers the origin-story copy, the PayKit-specific
   closing line, and the CTA link.
 
 ## Connectivity
