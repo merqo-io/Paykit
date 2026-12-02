@@ -1,11 +1,11 @@
-# paykit
+# PayKit
 
 The merqo family's shared payment engine. A vendor sets up their payment
 method once here — a generated PayNow QR, or their own BYO payment
 link/QR image — and any merqo kit can then request a checkout + track
-payment status for that vendor over paykit's HTTP API. paykit never
+payment status for that vendor over PayKit's HTTP API. PayKit never
 touches funds — it renders the checkout the customer pays through in
-their own bank/payment app, and a human confirms receipt. Only qkit may read a
+their own bank/payment app, and a human confirms receipt. Only QKit may read a
 vendor's config over `GET /api/v1/vendors/{vendor_id}/config` (bearer-secret
 authenticated); there is no write API, so payout details are set only in the
 dashboard — see
@@ -24,7 +24,7 @@ in the workspace root for why. Brand theme is "Banknote Engrave"
 of 2026-08-19 — see `globals.css`'s own header comment; `src/lib/brand-mark.ts`'s
 ImageResponse-generated favicon/apple-touch-icon carries the same rebrand.
 
-The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know who has paid.": an "Early access" badge, a hero with a switchable Waiting/Paid/Confirmed pay-card object, a three-step payment story on an iPhone and a vendor tablet (steps follow scroll on wide screens and are tapped through on narrow ones), an "After the payment" sample ledger and report, three FAQ rows linking to `/faq`, a closing "Join the waitlist" CTA, and no published price (pilot notice only, carried by the FAQ rather than a benefit tile). Sign-in and the dashboard stay reachable by direct URL. When signed in, the landing, About and FAQ nav shows a Dashboard link and the shared `LandingAccountNav` (Dashboard link and account menu with Sign out), named from the vendor profile's stall name. Landing surfaces (checkout card, FAQ rows) use one small `rounded-lg` radius and the landing has no glow or background wash, per the shared public page rules. `@merqo/ui` is pinned to merqo-ui commit 5a08fd87 (v0.68.0), whose `AppLinkProvider` is mounted once in the root layout so its client exports navigate client-side without a `LinkComponent` prop. The pin also supplies the `PricingLadder`, which the vendor plan page renders (the navigation plan chip is its `TierChip`) from merqo's public plan catalog (paykit stores no prices); the ladder hides the qkit-only Event Pass block. Money and time render through its `Money`, `Timestamp`, `formatMoney` and `formatDateTime` (S$ amounts, dates like "7 Nov 2026", all in Singapore time). The dashboard Home, Stats and Reports pages use its `StatTile` (`card`), `DataTable`, `EmptyState`, `ElevatedCard`, `Section` and link-mode `SegmentedControl`. The dashboard also uses its `ConfirmDialog` (inquiry delete), `CopyButton` (booking ID), `downloadCsv` (earnings CSV) and `AsyncSubmitButton` (refund) rather than local copies.
+The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know who has paid.": an "Early access" badge, a hero with a switchable Waiting/Paid/Confirmed pay-card object, a three-step payment story on an iPhone and a vendor tablet (steps follow scroll on wide screens and are tapped through on narrow ones), an "After the payment" sample ledger and report, three FAQ rows linking to `/faq`, a closing "Join the waitlist" CTA, and no published price (pilot notice only, carried by the FAQ rather than a benefit tile). Sign-in and the dashboard stay reachable by direct URL. When signed in, the landing, About and FAQ nav shows a Dashboard link and the shared `LandingAccountNav` (Dashboard link and account menu with Sign out), named from the vendor profile's stall name. Landing surfaces (checkout card, FAQ rows) use one small `rounded-lg` radius and the landing has no glow or background wash, per the shared public page rules. `@merqo/ui` is pinned to merqo-ui commit 670fdb6 (v0.70.0), whose `AppLinkProvider` is mounted once in the root layout so its client exports navigate client-side without a `LinkComponent` prop. The pin also supplies the `PricingLadder`, which the vendor plan page renders (the navigation plan chip is its `TierChip`) from merqo's public plan catalog (PayKit stores no prices); the ladder hides the qkit-only Event Pass block. Money and time render through its `Money`, `Timestamp`, `formatMoney` and `formatDateTime` (S$ amounts, dates like "7 Nov 2026", all in Singapore time). The dashboard Home, Stats and Reports pages use its `StatTile` (`card`), `DataTable`, `EmptyState`, `ElevatedCard`, `Section` and link-mode `SegmentedControl`. The dashboard also uses its `ConfirmDialog` (inquiry delete), `CopyButton` (booking ID), `downloadCsv` (earnings CSV) and `AsyncSubmitButton` (refund) rather than local copies.
 
 The hosted pay page (`/pay/{id}`) shows "Paying <business name>" above the amount (the vendor's payee name, falling back to their inquiry-form business name), reports claim and upload failures inline instead of in toasts, shows a plain retry notice when the payment cannot be loaded, and honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR (claimed and confirmed ones are unaffected), with a "Pay within N mins" line while it is open.
 
@@ -41,7 +41,7 @@ payment-lifecycle API (checkout/claim/confirm/unclaim) has its own
 counterpart, `payment_audit` (`src/lib/payment-audit.ts`), attributed by
 `kit_slug` rather than a human `auth.users` actor — see
 `src/app/api/v1/checkout/README.md`. Every v1 checkout route that takes a transaction id (status, claim, confirm, unclaim, evidence) is scoped to the calling kit: another kit's id answers `404`. The same surface is also rate-limited
-(`src/lib/rate-limit.ts`, ported from qkit's own DB-backed fixed-window
+(`src/lib/rate-limit.ts`, ported from QKit's own DB-backed fixed-window
 limiter, 60 requests/60s per `kit_slug`+IP), closing a real gap where a
 leaked or misbehaving kit secret could hammer any endpoint unbounded (the
 client IP comes only from proxy-set headers, so a caller cannot pick its own
@@ -72,7 +72,7 @@ In production, the Supabase auth cookie is scoped to `.merqo.io`
 one merqo kit signs you in on the rest. First-run onboarding is a "Get set up"
 checklist at the top of Home (titled "Home"; on phones the bottom bar's More tab is marked current on its sheet's pages) (`src/components/onboarding-checklist.tsx`,
 state from `src/lib/onboarding.ts`) instead of the old spotlight tour, which
-Paykit no longer mounts. The transaction status badge
+PayKit no longer mounts. The transaction status badge
 (`src/app/dashboard/transactions/transaction-status-badge.tsx`, built
 on `@merqo/ui`'s shared `StatusBadge` dot+pill shape) carries a persistent
 tap-to-open hint (`@merqo/ui`'s `InfoTooltip`, `trigger="tap"`) explaining
@@ -94,7 +94,7 @@ transaction for an order with `GET /api/v1/checkout?order_ref=`, a read-only
 lookup that returns the status, the owning `vendor_id` and the stored checkout
 view. A checkout may carry `expires_at`, the time the calling kit gives up on
 the order (migration `0023`, applied by hand); it is stored and returned, and
-nothing acts on it yet. The claim, unclaim and confirm routes share one pipeline (`runTransition` in `src/lib/payment-transition.ts`: auth, rate limit, id check, kit-scoped read). After a claim, unclaim or confirm commits, paykit posts a payment-status
+nothing acts on it yet. The claim, unclaim and confirm routes share one pipeline (`runTransition` in `src/lib/payment-transition.ts`: auth, rate limit, id check, kit-scoped read). After a claim, unclaim or confirm commits, PayKit posts a payment-status
 callback to the owning kit's `kit_api_keys.callback_url`, when one is set
 (`src/lib/payment-status-callback.ts`). It is a hint that the transaction changed, sent
 after the response and never awaited; the kit reads the status back with the
@@ -115,9 +115,9 @@ now delegate to the shared `@merqo/ui` package (pinned in `package.json`;
 kit-family consistency; `BackButton`, `ElevatedCard`, and the landing
 `Footer` joined the shared package 2026-09-16, each confirmed byte-for-byte
 or structurally identical to the other kits' copies before promoting;
-paykit keeps its own wordmark, nav links, tier badge, and feedback/support
+PayKit keeps its own wordmark, nav links, tier badge, and feedback/support
 wiring as thin adapters over the shared components; `/reset-password` wraps the shared `ResetPasswordForm`, and the terms-unavailable state on `/legal/accept` uses `AuthShell`). `/legal/terms` now
-renders only paykit's own Annex schedule
+renders only PayKit's own Annex schedule
 (`<LegalPage doc="terms" kit="paykit" />`), not every sibling kit's —
 previously every kit's `/legal/terms` page showed the full multi-kit annex
 since none passed kit context. `legal/accept/actions.ts`'s recorded
@@ -129,14 +129,14 @@ as a Client Component, `/admin/vendors` renders it through a `"use client"`
 `VendorsTable` wrapper (`src/app/admin/vendors/README.md`) so its `cell`/
 `getRowKey` function props never cross the Server → Client boundary directly. Below 640px the Payments, Bookings and Inquiries tables reflow into tap-to-expand phone list rows (`src/components/list/phone-row.tsx`) by CSS alone; the tables are unchanged from 640px up. The dashboard nav's
 account menu also passes `switchKits` via `@merqo/ui`'s `getSwitchKits("paykit")`
-helper (qkit/loopkit/stockkit, resolved to their real `<kit>.merqo.io`
+helper (qkit/loopkit/StockKit, resolved to their real `<kit>.merqo.io`
 domains as of v0.14.1 — v0.14.0 had pointed at each kit's `-sg.vercel.app`
 deployment host instead, a different domain from the shared-session
 cookie's `.merqo.io` scope) so a signed-in vendor can jump to another
 kit's dashboard via the shared SSO cookie — see `src/app/dashboard/README.md`. The admin console's
 Every `/dashboard`
 route shares one layout-level content-width container (`mx-auto w-full
-max-w-7xl` in `src/app/dashboard/layout.tsx`, matching qkit's canonical
+max-w-7xl` in `src/app/dashboard/layout.tsx`, matching QKit's canonical
 dashboard width) instead of each page setting its own, inconsistent width
 — pages needing a narrower reading width (forms, short card stacks) nest
 an inner `mx-auto max-w-*` div inside it. Dark mode (`globals.css`'s
@@ -150,9 +150,9 @@ them to the same color, two follow-ups that widened the gap further
 subtle at a glance, and security bumps of `next` to `16.3.4`,
 `browserslist` to `4.28.9`, and `vitest` to `4.1.11`.
 
-`getVendorSession` (`@/lib/vendor-session`) — paykit's single vendor-gate
+`getVendorSession` (`@/lib/vendor-session`) — PayKit's single vendor-gate
 entry point — also redirects a signed-in vendor with a stale terms/privacy
-acceptance to `/legal/accept` before any dashboard page renders. paykit
+acceptance to `/legal/accept` before any dashboard page renders. PayKit
 owns no acceptance record itself; merqo does. Legal-gate cache write
 failures are logged and ignored, so they never gate an accepted vendor
 (`src/app/legal/README.md`,

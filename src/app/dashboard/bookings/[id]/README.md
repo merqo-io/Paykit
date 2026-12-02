@@ -26,7 +26,7 @@ original display type. A displayed instruction is not payment verification.
   Its refund field appears when exactly one linked transaction is confirmed;
   otherwise refunds remain available from the transaction page.
 - `reschedule-booking-dialog.tsx` edits event and balance-due dates.
-- The booking ID row uses `booking-id-copy.tsx`, a client wrapper around `CopyButton` from `@merqo/ui` that toasts on clipboard failure, so vendors can copy the identifier for qkit booth linking.
+- The booking ID row uses `booking-id-copy.tsx`, a client wrapper around `CopyButton` from `@merqo/ui` that toasts on clipboard failure, so vendors can copy the identifier for QKit booth linking.
 - `print-booking-button.tsx` prints the summary; action controls are print-hidden.
 
 Cancelled bookings hide mutation controls. Every action revalidates its inputs
@@ -36,7 +36,7 @@ control eligibility, checkout kinds and legacy fallback.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Booking"`, which the root layout's `%s | paykit` template turns into "Booking | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Booking"`, which the root layout's `%s | paykit` template turns into "Booking | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
@@ -51,7 +51,7 @@ validated inline; free vendors see a short hint that refund tracking is on the
 Pro plan. The gating itself (RLS and server action checks) is unchanged. The
 page reads the plan with `readVendorPlan`.
 
-Page chrome here (PageHeader) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

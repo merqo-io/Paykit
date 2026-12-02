@@ -8,8 +8,8 @@ for this project.
 ## Contents
 
 - `actions/`, server actions shared across routes: auth, feedback, support messages.
-- `about/` — `AboutPage`, the public "Why Merqo" page: `@merqo/ui`'s
-  shared `AboutMerqo` (the qkit origin story), wrapped in this app's own
+- `about/` — `AboutPage`, the public "Why merqo" page: `@merqo/ui`'s
+  shared `AboutMerqo` (the QKit origin story), wrapped in this app's own
   `Nav` and `SiteFooter` with a link back to `/#how`. Linked from both.
 - `faq/` � `FaqRoute`, the public `/faq` page: `@merqo/ui`'s shared
   `FaqPage` in this app's own `Nav` and `SiteFooter`, with nine rows in three
@@ -20,17 +20,17 @@ for this project.
 - `auth/` — Supabase auth routes: `callback/` (OAuth code exchange) and `confirm/` (own-domain email links, verified on a button POST).
 - `dashboard/` — authenticated vendor area (payment config, transactions, reports, profile, plan).
 - `legal/` — public `/legal/terms` + `/legal/privacy` pages (rendered from `@merqo/ui`'s shared content) and the `/legal/accept` interstitial a signed-in vendor is bounced to when their accepted terms/privacy versions fall behind `@merqo/ui`'s `LEGAL_VERSIONS` — see `src/lib/legal-gate.ts` and its hook in `getVendorSession` (`@/lib/vendor-session`).
-- `error.tsx` — root-level error boundary (`"use client"`) rendering `@merqo/ui`'s `ErrorPage` for every route not covered by a more specific one (landing, login, auth, admin; `dashboard/` has its own `error.tsx` because it renders inside the dashboard shell). Keeps the paykit wordmark, a "Try again" (`reset()`) and a "Back to home" (`next/link`) action, logs the caught error to the console, and shows Next's digest as a "Reference: <digest>" line when it supplies one.
+- `error.tsx` — root-level error boundary (`"use client"`) rendering `@merqo/ui`'s `ErrorPage` for every route not covered by a more specific one (landing, login, auth, admin; `dashboard/` has its own `error.tsx` because it renders inside the dashboard shell). Keeps the PayKit wordmark, a "Try again" (`reset()`) and a "Back to home" (`next/link`) action, logs the caught error to the console, and shows Next's digest as a "Reference: <digest>" line when it supplies one.
 - `globals.css` — Tailwind v4 entry point: theme tokens, base layer, and custom utility classes; `@source` includes `node_modules/@merqo/ui/dist` so its components' Tailwind classes get compiled here too. It defines no load-time animation: public pages do not animate sections in on load. Color tokens are named "Banknote Engrave" in the file's own header comment (engraved teal-green primary, warm-grey secondary — was steel-blue until 2026-08-25, changed since it read too close to the primary's own hue) — the founder-approved cross-kit brand pick as of 2026-08-19. `--card`/`--popover` were fixed to differ from `--background` in both modes after the Banknote Engrave rebrand had accidentally collapsed them to the same value; two follow-ups widened the gap further (light mode, then dark mode again) after each pass still read as too subtle at a glance. `--success` (exposed as the Tailwind `success` colour) is the up state of `@merqo/ui`'s `DeltaPill` as of 0.54.0: the mint hue, darkened in light mode so its text keeps contrast on the tint.
 - `icon.tsx` — `Icon` route handler; renders `brandIcon(32)` as a 32×32 PNG favicon.
 - `layout.tsx` — `RootLayout`. Loads `Fraunces`/`Inter`/`JetBrains_Mono` via `next/font/google`, sets `metadata` (the landing tab title `paykit | Vendor payments` and the `%s | paykit` template every other page's own `metadata.title` fills), wraps children in `next-themes`' `ThemeProvider` (`attribute="class"`, system default) so `@merqo/ui`'s always-on account-menu Light/Dark/System control actually toggles the `.dark` class, then `TooltipProvider` (wrapping children in `AppLinks`) + `Toaster`.
-- `not-found.tsx` — branded 404 for any unknown route or `notFound()` call outside a more specific boundary, rendering `@merqo/ui`'s `NotFound` with the paykit wordmark, "Page not found" and a "Back to home" link; tab title "Page not found | paykit". `not-found.dom.test.tsx` covers it.
+- `not-found.tsx` — branded 404 for any unknown route or `notFound()` call outside a more specific boundary, rendering `@merqo/ui`'s `NotFound` with the PayKit wordmark, "Page not found" and a "Back to home" link; tab title "Page not found | PayKit". `not-found.dom.test.tsx` covers it.
 - `global-error.tsx` — renders `@merqo/ui`'s `GlobalError` when the root layout itself throws. It carries literal copies of the light tokens from `globals.css` because the stylesheet has not loaded; `global-error.dom.test.tsx` covers the retry.
 - `page-titles.test.ts` — imports each page's (or `login/layout.tsx`'s) `metadata` and checks its tab title, so a new page without one is noticed (the payments ledger at `/dashboard/transactions` is titled "Payments").
 - `login/` — combined sign-in/sign-up page, including the "Forgot password?" flow.
 - `reset-password/` — page where a vendor who followed a reset email chooses a new password.
 - `inquire/`: a vendor's public booking inquiry form, `/inquire/{public_id}`: no session, service role only. See its README.
-- `pay/` — the hosted pay page, `/pay/{id}?k=<token>`: one of paykit's two public, unauthenticated pages (with `inquire/`). See its README.
+- `pay/` — the hosted pay page, `/pay/{id}?k=<token>`: one of PayKit's two public, unauthenticated pages (with `inquire/`). See its README.
 - `page.tsx` — `Home` async server component, the marketing landing page. Composes `Nav`, `Hero` (switchable Waiting/Paid/Confirmed payment object), `PaymentStory` (iPhone and tablet `DeviceStory` of one order, three steps), `AfterPayment` (sample ledger and report), `LandingFaq` (three rows linking to `/faq`) and `LandingClosing` from `@/components/landing/`, `SiteFooter showSignIn` from `@/components/site-footer`, and shared `BackToTop`. Only reads the session, for the nav sign-in link or Dashboard link plus account menu (`landingNavUser`); the landing publishes no price. `src/app/page.dom.test.tsx` renders the real sections as a copy guard (no `$`, em dash or banned words, the pilot pricing line, the single "Early access" badge with no in-build or pilot claim, waitlist CTAs, the hero h1 "Get paid by PayNow. Know who has paid." and the footer).
 
 ## Connectivity
@@ -39,7 +39,7 @@ for this project.
 vendor area. `admin/` is a separate, Merqo-team-only authenticated area
 (session-gated the same way as `dashboard/`, but additionally requiring an
 `admins` table row). `api/` is the cross-kit payment surface (bearer-secret
-authenticated) plus Merqo's admin-facing provisioning routes. `actions/`
+authenticated) plus merqo's admin-facing provisioning routes. `actions/`
 holds server actions shared across routes rather than colocated with one
 page. `layout.tsx` is the ancestor of every route below; `page.tsx` (the
 landing page) is the only route directly under `app/` besides the special

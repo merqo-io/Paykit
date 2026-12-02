@@ -7,7 +7,7 @@ reports, plan display and account settings.
 
 `layout.tsx` obtains the vendor session, shared profile and plan, then composes
 `dashboard-nav.tsx`. The navigation adapter owns
-Paykit's routes, brand and tier display (labels from `tierLabel`), and adapts feedback/support results to
+PayKit's routes, brand and tier display (labels from `tierLabel`), and adapts feedback/support results to
 the shared account menu's rejecting-promise contract. Below 1024px the vendor
 navigates with a fixed bottom tab bar (Home, Payments with a badge counting
 payments waiting to confirm, Bookings, Reports, More); `layout.tsx` reads that
@@ -50,7 +50,7 @@ for page render/data failures; it offers "Try again" and a "Back to dashboard" l
 - `reports/` is the Reports page: an Overview tab (revenue chart from `stats/`)
   and an Earnings tab (yearly event-date revenue record and escaped CSV), both
   free. The old `stats/` and `reports/earnings/` URLs redirect to the matching tab.
-- `plan/` shows the current plan and points to the Merqo account; merqo owns pricing.
+- `plan/` shows the current plan and points to the merqo account; merqo owns pricing.
 - `profile/` saves shared stall name/social links and Supabase account metadata.
 - The account menu lists "Text size · 100%" under a "Preferences" label; it opens a preset submenu (75% to 200%, `textSizeKey="paykit:scale:dashboard"`), saved per browser.
 - `layout.tsx` labels the account menu with `accountLabel(user, stall_name)` from `@merqo/ui`: the stall name, else the auth name, else the email local part.
@@ -77,7 +77,7 @@ Each feature folder documents its own boundary and behavior coverage.
 
 The dashboard navigation uses the existing local `Wordmark`, preserving its typography and link destination.
 
-Page chrome here (PageHeader) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 
