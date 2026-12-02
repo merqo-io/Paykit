@@ -25,7 +25,7 @@ export default async function AboutPage() {
       <main>
         <AboutMerqo kitName="paykit">
           <Button asChild size="lg">
-            <Link href="/#how">See how paykit works</Link>
+            <Link href="/#how">See how PayKit works</Link>
           </Button>
         </AboutMerqo>
       </main>

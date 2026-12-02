@@ -3,7 +3,7 @@ import type { FaqGroup } from "@merqo/ui";
 import { PILOT_PRICING_LINE } from "@/components/landing/waitlist";
 
 export const FAQ_INTRO =
-  "paykit shows your customer a PayNow QR and keeps track of who has paid. It is deployed and in early access.";
+  "PayKit shows your customer a PayNow QR and keeps track of who has paid. It is deployed and in early access.";
 
 export const FAQ_GROUPS: FaqGroup[] = [
   {
@@ -11,8 +11,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
     heading: "How paying works",
     rows: [
       {
-        q: "Does paykit hold my money?",
-        a: "No. paykit only shows your PayNow QR (or your own payment link or QR) and tracks its status. Customers pay you directly, and paykit never holds your money.",
+        q: "Does PayKit hold my money?",
+        a: "No. PayKit only shows your PayNow QR (or your own payment link or QR) and tracks its status. Customers pay you directly, and PayKit never holds your money.",
       },
       {
         q: "How do I know a payment came through?",
@@ -24,7 +24,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "What if the money does not arrive?",
-        a: 'The order stays at "Marked paid" until you confirm it, so check your account first. paykit cannot start, approve or reverse a transfer.',
+        a: 'The order stays at "Marked paid" until you confirm it, so check your account first. PayKit cannot start, approve or reverse a transfer.',
       },
     ],
   },
@@ -41,8 +41,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
         a: "Your payee name plus your UEN or mobile number for PayNow. If you use another provider, paste your own payment link or QR instead.",
       },
       {
-        q: "Does paykit work with other Merqo kits?",
-        a: "qkit sends its orders to paykit to collect payment. Other kits are not connected to paykit yet.",
+        q: "Does PayKit work with other merqo kits?",
+        a: "QKit sends its orders to PayKit to collect payment. Other kits are not connected to PayKit yet.",
       },
     ],
   },
@@ -52,7 +52,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     rows: [
       { q: "What will it cost?", a: PILOT_PRICING_LINE },
       {
-        q: "What does paykit keep about a payment?",
+        q: "What does PayKit keep about a payment?",
         a: "Payment screenshots are kept with the order and are not deleted automatically. Your data is hosted in Singapore.",
       },
     ],

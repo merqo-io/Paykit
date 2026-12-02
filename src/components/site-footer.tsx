@@ -11,15 +11,15 @@ export function SiteFooter({ showSignIn = false }: { showSignIn?: boolean }) {
   return (
     <Footer
       kitName="paykit"
-      tagline="a Merqo kit"
-      copyright="© 2026 Merqo"
+      tagline="a merqo kit"
+      copyright="© 2026 merqo"
       layout="compact"
       showSignIn={showSignIn}
       faqHref="/faq"
       wordmark={
         <Link
           href="/"
-          aria-label="paykit home"
+          aria-label="PayKit home"
           className="transition-opacity hover:opacity-80"
         >
           <Wordmark className="text-xl" />

@@ -17,14 +17,14 @@ describe("inquiryAlertText", () => {
   it("names the client and the event date, with no link", () => {
     const text = inquiryAlertText("Jane Tan", "2026-12-12");
     expect(text).toBe(
-      "New paykit inquiry from Jane Tan, event 12 Dec 2026. Open Bookings in paykit to reply.",
+      "New PayKit inquiry from Jane Tan, event 12 Dec 2026. Open Bookings in PayKit to reply.",
     );
     expect(text).not.toMatch(/https?:/);
   });
 
   it("leaves the date out when none was given", () => {
     expect(inquiryAlertText("Jane Tan", "")).toBe(
-      "New paykit inquiry from Jane Tan. Open Bookings in paykit to reply.",
+      "New PayKit inquiry from Jane Tan. Open Bookings in PayKit to reply.",
     );
   });
 });
@@ -40,7 +40,7 @@ describe("sendInquiryAlert", () => {
     expect(JSON.parse(init.body)).toEqual({
       vendor_id: VENDOR,
       message:
-        "New paykit inquiry from Jane Tan. Open Bookings in paykit to reply.",
+        "New PayKit inquiry from Jane Tan. Open Bookings in PayKit to reply.",
     });
   });
 

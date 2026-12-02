@@ -30,7 +30,7 @@ export default async function ProfilePage() {
       <PageHeader
         responsive
         title="Profile"
-        description="Your business name and links are shared with every Merqo app you use. Everything else stays in paykit."
+        description="Your business name and links are shared with every merqo app you use. Everything else stays in PayKit."
         className="mb-0"
       />
 

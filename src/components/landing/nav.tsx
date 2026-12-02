@@ -20,7 +20,7 @@ export function Nav({ user }: { user?: NavUser | null }) {
           className="rounded-sm outline-none transition-opacity hover:opacity-80 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <Wordmark className="text-3xl" />
-          <span className="sr-only">paykit home</span>
+          <span className="sr-only">PayKit home</span>
         </Link>
       }
       end={

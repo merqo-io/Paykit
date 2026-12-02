@@ -137,7 +137,7 @@ export default async function BookingDetailPage({
             <BookingIdCopy bookingId={booking.id} />
           </div>
           <p className="text-xs text-muted-foreground">
-            Paste this into your qkit event&rsquo;s payment settings to show
+            Paste this into your QKit event&rsquo;s payment settings to show
             this booking&rsquo;s live deposit and balance status there.
           </p>
         </Section>

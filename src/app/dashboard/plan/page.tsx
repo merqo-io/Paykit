@@ -38,10 +38,10 @@ function describePlans(plan: string): Record<string, ReactNode> {
 function paidPlansLine(catalog: { plans: { name: string }[] } | null): string {
   const names = catalog?.plans.map((p) => p.name) ?? [];
   if (names.length === 0) {
-    return "Pro includes everything in paykit.";
+    return "Pro includes everything in PayKit.";
   }
-  if (names.length === 1) return `${names[0]} includes everything in paykit.`;
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} both include everything in paykit.`;
+  if (names.length === 1) return `${names[0]} includes everything in PayKit.`;
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} both include everything in PayKit.`;
 }
 
 function catalogInit(): RequestInit | undefined {
@@ -82,7 +82,7 @@ export default async function PlanPage() {
           href={accountHref}
           className="inline-block text-sm underline underline-offset-4"
         >
-          Change plan in your Merqo account
+          Change plan in your merqo account
         </a>
       </ElevatedCard>
 

@@ -215,7 +215,7 @@ mocked tests do not verify its database locking.
 ## Session and shared profile
 
 `vendor-session.ts` establishes the vendor session and current legal acceptance.
-`admin.ts` establishes team authorization. `legal-gate.ts` validates Merqo's
+`admin.ts` establishes team authorization. `legal-gate.ts` validates merqo's
 legal-status response and caches it briefly; lookup failures fail closed, but a
 cache write failure is logged and ignored. `legalStatus` tells a stale acceptance
 from a failed check (recent `is_current=false` row, 30 s clock skew allowed;
@@ -234,7 +234,7 @@ patches: omitted columns stay unchanged and empty social links clear links.
 plain inputs (payment config present, `qr_previewed_at`, a confirmed payment,
 `onboarding_dismissed_at`, `tour_seen_at`); `tour_seen_at` now only means
 "already onboarded under the retired tour". The confirm-payment step copy says
-paykit never holds your money. `tour-prefs.ts` holds the legacy
+PayKit never holds your money. `tour-prefs.ts` holds the legacy
 best-effort `tour_seen_at` stamp and has no caller.
 
 ## Storage and shared UI
@@ -246,10 +246,10 @@ External URLs and other vendors' objects are never deletion targets.
 Deferred QR uploads occur on Save; failed saves clean up unused uploads.
 Uncertain network outcomes are not proof that a metadata write did not commit.
 The config form uploads a QR image to `vendor-images`; `booth-images` stays in
-the cleanup's list for images uploaded earlier through qkit's booth form.
+the cleanup's list for images uploaded earlier through QKit's booth form.
 
 `return-to.ts` holds `familyReturnUrl`, which decides whether a `return_to`
-query value may be shown as a way back to another Merqo app: an https address
+query value may be shown as a way back to another merqo app: an https address
 on `merqo.io` or a subdomain of it, with no credentials and no port (plus
 http on localhost outside production). Anything else reads as no address.
 `pathWithReturnTo` rebuilds a page's own path with only a checked
@@ -270,7 +270,7 @@ session/service client separation; `payments/` explains checkout builders.
 
 ## Parent
 
-[paykit](../../README.md)
+[PayKit](../../README.md)
 
 `money.ts` converts form dollars into integer cents for booking/refund actions; their schemas validate range and finite values. It delegates to the shared `dollarsToCents` and returns `null` for blank, invalid or file values; the schemas coerce that to 0 and reject it with the same "Enter a valid ... amount." message.
 

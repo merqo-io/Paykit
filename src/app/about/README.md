@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The public "Why Merqo" page, linked from the landing `Nav` and `Footer`.
+The public "Why merqo" page, linked from the landing `Nav` and `Footer`.
 
 ## Contents
 
@@ -11,8 +11,8 @@ The public "Why Merqo" page, linked from the landing `Nav` and `Footer`.
   Dashboard and the account menu (with Sign out) or Sign in correctly. The story itself is `@merqo/ui`'s shared
   `AboutMerqo` component (one source, reused by merqo and every other
   kit's own `/about` page) — this page supplies only `Nav`/`SiteFooter` and a
-  "See how paykit works" CTA linking to `/#how`. Its typed
-  `metadata.title` is "About", shown as "About | paykit".
+  "See how PayKit works" CTA linking to `/#how`. Its typed
+  `metadata.title` is "About", shown as "About | PayKit".
 - `page.dom.test.tsx` — covers the origin-story copy, the paykit-specific
   closing line, and the CTA link.
 

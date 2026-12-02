@@ -30,7 +30,7 @@ export function Hero() {
             <p className="mt-6 max-w-[34em] text-[clamp(17px,1.6vw,20px)] leading-[1.55] text-muted-foreground">
               Set up your PayNow once. Every order gets a QR your customer scans
               in their own bank app. You see the payment in your account,
-              confirm it, and paykit keeps the record.
+              confirm it, and PayKit keeps the record.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button
@@ -50,10 +50,10 @@ export function Hero() {
               </Button>
             </div>
             <ElevatedCard className="mt-10 max-w-[34em] p-4">
-              <p className="text-sm font-semibold">Wired into qkit checkout</p>
+              <p className="text-sm font-semibold">Wired into QKit checkout</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                A customer orders in qkit, paykit renders the PayNow QR, and the
-                vendor confirms here. paykit never holds your money.
+                A customer orders in QKit, PayKit renders the PayNow QR, and the
+                vendor confirms here. PayKit never holds your money.
               </p>
             </ElevatedCard>
           </div>

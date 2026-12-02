@@ -57,17 +57,17 @@ before calling `saveConfigAction`, swapping the preview URL in the form data
 for the public URL. An upload failure stops the save; an upload or save
 failure deletes what uploaded (`removeUnsavedImages`). Covered by
 `payment-config-form.qr.dom.test.tsx`, which also pins the bucket:
-`vendor-images`, the one paykit's own pages use. A payment QR is never
+`vendor-images`, the one PayKit's own pages use. A payment QR is never
 uploaded to a calling kit's bucket from here.
 
 ## Way back to the calling app
 
-Another Merqo app can link here as `/dashboard/config?return_to=<address>`
-(qkit's booth form does). `page.tsx` passes the value through
+Another merqo app can link here as `/dashboard/config?return_to=<address>`
+(QKit's booth form does). `page.tsx` passes the value through
 `familyReturnUrl` (`src/lib/return-to.ts`) and hands the form either the
 checked address or null. After a successful save the form shows "Back to
 your booth" as a primary button to it, beside the saved message. Nothing is
-shown before a save, after a failed one, or for an address outside the Merqo
+shown before a save, after a failed one, or for an address outside the merqo
 family, and the page never redirects by itself. A vendor who is not signed in
 is sent to `/login?next=<this page with its checked return_to>`
 (`pathWithReturnTo` and `loginRedirectPath` in `src/lib/return-to.ts`, called
@@ -91,7 +91,7 @@ The BYO payment-QR upload's resize step now calls `@merqo/ui`'s `resizeToWebp` (
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Payment setup"`, which the root layout's `%s | paykit` template turns into "Payment setup | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Payment setup"`, which the root layout's `%s | paykit` template turns into "Payment setup | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
@@ -103,7 +103,7 @@ The config read lists its columns (`CONFIG_COLUMNS`).
 
 The save action's fallback validation error reads "Check the highlighted fields and try again".
 
-Page chrome here (PageHeader) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

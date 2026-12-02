@@ -23,14 +23,14 @@ Paykit-specific client adapters and presentation. Shared controls live in
   `PageHeader`: title, description, optional sub-tabs, `max-w-5xl` (list) or
   `max-w-2xl` (form) width, and a single action element that sits beside the
   title from `lg` and is anchored above the tab bar below it.
-- `site-footer.tsx` — `SiteFooter({ showSignIn })`, paykit's copy of the
+- `site-footer.tsx` — `SiteFooter({ showSignIn })`, PayKit's copy of the
   family footer: `@merqo/ui`'s `Footer` with `layout="compact"` (same as
-  qkit), the paykit wordmark (linking to `/`), the tagline "a Merqo kit", the
-  copyright "© 2026 Merqo" and `kitName`. It renders the wordmark, tagline,
+  QKit), the PayKit wordmark (linking to `/`), the tagline "a merqo kit", the
+  copyright "© 2026 merqo" and `kitName`. It renders the wordmark, tagline,
   copyright line, an `/about` link, a `/faq` link (the shared `Footer`'s `faqHref`),
   Terms/Privacy and, with `showSignIn`, a
   `Vendor sign in →` link. The landing page and `/about` pass `showSignIn`;
-  the dashboard leaves it off. Same shape as printkit's `site-footer.tsx`.
+  the dashboard leaves it off. Same shape as PrintKit's `site-footer.tsx`.
   `site-footer.dom.test.tsx` covers both forms.
 - `landing/` contains the marketing sections, brand and shared-shell adapters.
   `BackToTop` is imported from the shared package; no local copy remains.
@@ -44,7 +44,7 @@ feedback, support, tooltip and section copies have been removed.
 
 The avatar/QR upload backend remains in `lib/image-upload-adapter.ts` because
 Storage buckets and object paths are application-specific. Shared UI tests cover
-mechanisms; adapter tests cover Paykit's props, routes and action behavior.
+mechanisms; adapter tests cover PayKit's props, routes and action behavior.
 
 ## Parent
 

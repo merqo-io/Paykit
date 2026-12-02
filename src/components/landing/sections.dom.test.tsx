@@ -16,10 +16,10 @@ it("shows exactly three FAQ rows and links to the full FAQ", () => {
 it("opens a FAQ row by its summary", async () => {
   render(<LandingFaq />);
   const row = screen
-    .getByText("Does paykit hold my money?")
+    .getByText("Does PayKit hold my money?")
     .closest("details") as HTMLDetailsElement;
   expect(row.open).toBe(false);
-  await userEvent.click(screen.getByText("Does paykit hold my money?"));
+  await userEvent.click(screen.getByText("Does PayKit hold my money?"));
   expect(row.open).toBe(true);
 });
 

@@ -184,7 +184,7 @@ export function ProfileForm({
       <Section
         icon={<Store className="size-5" />}
         title="Business"
-        description="Shared with every Merqo app you use."
+        description="Shared with every merqo app you use."
       >
         <div className="space-y-2">
           <Label htmlFor="business-name" className={FORM_LABEL_CLASS}>
@@ -223,7 +223,7 @@ export function ProfileForm({
               Links
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Shown to your customers in other Merqo apps.
+              Shown to your customers in other merqo apps.
             </p>
           </div>
           <SocialLinksFields
