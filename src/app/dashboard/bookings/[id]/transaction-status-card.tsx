@@ -2,7 +2,7 @@ import { checkoutKind } from "@/lib/checkout-kind";
 import Image from "next/image";
 import { Badge, cn } from "@merqo/ui/primitives";
 
-import { Money } from "@merqo/ui";
+import { ElevatedCard, Money } from "@merqo/ui";
 import type { Transaction, TxStatus } from "@/lib/types";
 
 // Same treatment as `dashboard/transactions/transaction-table.tsx` — `claimed`
@@ -24,7 +24,7 @@ export function TransactionStatusCard({
   qrMarkup: string | null;
 }) {
   return (
-    <div className="rounded-xl border p-4">
+    <ElevatedCard className="p-4">
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
@@ -53,7 +53,7 @@ export function TransactionStatusCard({
           />
         </>
       )}
-    </div>
+    </ElevatedCard>
   );
 }
 

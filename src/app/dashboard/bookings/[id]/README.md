@@ -66,3 +66,5 @@ Money and times here come from `@merqo/ui` (`Money`, `formatMoney`, `Timestamp`,
 Signed-out and stale-terms vendors come back here after sign-in or terms acceptance: the page passes its own path and query to `getVendorSession` as `returnTo`.
 
 The cancel and reschedule dialogs show their inline error through the shared `FormError`.
+
+The Customer, Amounts and Booking ID blocks are `@merqo/ui` `ElevatedCard`s with a `Section` each, and `transaction-status-card.tsx` is an `ElevatedCard` too.

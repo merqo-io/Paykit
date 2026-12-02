@@ -8,7 +8,6 @@ import {
   Timestamp,
   type DataTableColumn,
 } from "@merqo/ui";
-import { PhoneList, PhoneRow } from "@/components/list/phone-row";
 import { ProofDialog } from "./proof-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { TransactionStatusBadge } from "./transaction-status-badge";
@@ -19,19 +18,33 @@ import type { Transaction } from "@/lib/types";
 // Server → Client boundary into `@merqo/ui`'s `DataTable` directly from a
 // page. Same shape as `admin/vendors/vendors-table.tsx`.
 const BASE_COLUMNS: DataTableColumn<Transaction>[] = [
-  { header: "Kit", cell: (tx) => tx.kit_slug },
+  {
+    header: "Kit",
+    className: "hidden sm:table-cell",
+    cell: (tx) => tx.kit_slug,
+  },
   { header: "Reference", cell: (tx) => tx.order_ref },
   {
     header: "Amount",
     align: "end",
-    cell: (tx) => <Money cents={tx.amount_cents} />,
+    // Status folds under the amount on phones so the row fits ~335px.
+    cell: (tx) => (
+      <div className="flex flex-col items-end gap-1">
+        <Money cents={tx.amount_cents} />
+        <span className="sm:hidden">
+          <TransactionStatusBadge status={tx.status} />
+        </span>
+      </div>
+    ),
   },
   {
     header: "Status",
+    className: "hidden sm:table-cell",
     cell: (tx) => <TransactionStatusBadge status={tx.status} />,
   },
   {
     header: "Created",
+    className: "hidden sm:table-cell",
     cell: (tx) => <Timestamp value={tx.created_at} variant="date" />,
   },
 ];
@@ -44,6 +57,7 @@ function canRefund(tx: Transaction, isPro: boolean) {
 
 const REFUND_COLUMN: DataTableColumn<Transaction> = {
   header: "Refund",
+  className: "hidden sm:table-cell",
   cell: (tx) =>
     canRefund(tx, true) ? <RefundDialog transactionId={tx.id} /> : null,
 };
@@ -53,8 +67,27 @@ function proofColumn(
 ): DataTableColumn<Transaction> {
   return {
     header: "Proof",
+    className: "hidden sm:table-cell",
     cell: (tx) =>
       proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null,
+  };
+}
+
+// Phones get one stacked Actions cell instead of separate Proof and Refund
+// columns, which together overflow a 390px viewport and clip Refund.
+function actionsColumn(
+  proofIds: ReadonlySet<string>,
+  isPro: boolean,
+): DataTableColumn<Transaction> {
+  return {
+    header: "Actions",
+    className: "sm:hidden",
+    cell: (tx) => (
+      <div className="flex flex-col items-start gap-2">
+        {proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null}
+        {canRefund(tx, isPro) ? <RefundDialog transactionId={tx.id} /> : null}
+      </div>
+    ),
   };
 }
 
@@ -97,42 +130,15 @@ export function TransactionTable({
     ...BASE_COLUMNS,
     ...(withProof.size > 0 ? [proofColumn(withProof)] : []),
     ...(isPro ? [REFUND_COLUMN] : []),
+    ...(withProof.size > 0 || isPro ? [actionsColumn(withProof, isPro)] : []),
   ];
   return (
-    <>
-      <PhoneList label="Payments">
-        {transactions.map((tx) => (
-          <PhoneRow
-            key={tx.id}
-            title={<Money cents={tx.amount_cents} />}
-            badge={<TransactionStatusBadge status={tx.status} />}
-            secondary={
-              <>
-                <span>{tx.kit_slug}</span>
-                <Timestamp value={tx.created_at} variant="date" />
-              </>
-            }
-          >
-            <p>
-              <span className="text-muted-foreground">Reference </span>
-              {tx.order_ref}
-            </p>
-            {withProof.has(tx.id) ? (
-              <ProofDialog transactionId={tx.id} />
-            ) : null}
-            {canRefund(tx, isPro) ? (
-              <RefundDialog transactionId={tx.id} />
-            ) : null}
-          </PhoneRow>
-        ))}
-      </PhoneList>
-      <div className="hidden min-w-0 overflow-x-auto sm:block">
-        <DataTable
-          rows={transactions}
-          columns={columns}
-          getRowKey={(tx) => tx.id}
-        />
-      </div>
-    </>
+    <div className="min-w-0 overflow-x-auto">
+      <DataTable
+        rows={transactions}
+        columns={columns}
+        getRowKey={(tx) => tx.id}
+      />
+    </div>
   );
 }

@@ -3,7 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getVendorSession } from "@/lib/vendor-session";
 import { getInquiry } from "@/lib/inquiry-inbox";
-import { PageHeader, formatDate, formatDateTime } from "@merqo/ui";
+import {
+  ElevatedCard,
+  PageHeader,
+  formatDate,
+  formatDateTime,
+} from "@merqo/ui";
 import { CustomerPhone } from "../../customer-phone";
 import { InquiryStatusBadge, TermsSnapshot } from "../../inquiry-badges";
 import { NewBookingDialog } from "../../new-booking-dialog";
@@ -37,7 +42,7 @@ export default async function InquiryDetailPage({
         action={<InquiryStatusBadge status={inquiry.status} />}
       />
 
-      <div className="rounded-xl border p-4 text-sm">
+      <ElevatedCard className="p-6 text-sm">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
           <dt className="text-muted-foreground">Phone</dt>
           <dd>
@@ -53,7 +58,7 @@ export default async function InquiryDetailPage({
           </dd>
         </dl>
         <p className="mt-4 whitespace-pre-wrap">{inquiry.message}</p>
-      </div>
+      </ElevatedCard>
 
       <div className="flex flex-wrap items-center gap-3">
         {inquiry.booking_id ? (

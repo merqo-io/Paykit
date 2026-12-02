@@ -52,7 +52,7 @@ for page render/data failures; it offers "Try again" and a "Back to dashboard" l
   free. The old `stats/` and `reports/earnings/` URLs redirect to the matching tab.
 - `plan/` shows the current plan and points to the Merqo account; merqo owns pricing.
 - `profile/` saves shared stall name/social links and Supabase account metadata.
-- The account menu carries the shared "Text size" row (`textSizeKey="paykit:scale:dashboard"`), saved per browser.
+- The account menu lists "Text size · 100%" under a "Preferences" label; it opens a preset submenu (75% to 200%, `textSizeKey="paykit:scale:dashboard"`), saved per browser.
 - `layout.tsx` labels the account menu with `accountLabel(user, stall_name)` from `@merqo/ui`: the stall name, else the auth name, else the email local part.
 
 `page.tsx` (Home, titled "Home") renders the "Get set up" checklist above the summary, from
@@ -105,5 +105,4 @@ Gotchas:
 - `DataTable` has no row-level link, so make one cell's link a 44px target (`inline-flex min-h-11 items-center`) and hide low-value columns on phones with a column `className` of `hidden sm:table-cell`.
 - `SegmentedControl` link mode needs `LinkComponent={Link}` (from `next/link`) for client-side navigation, and `selected` on the active option sets `aria-current="page"`.
 - `ElevatedCard` has no padding of its own; add `p-6` (or similar) on the card.
-- `src/app/admin/page.tsx` still uses the deprecated `StatCard`; move it to `StatTile card` in slice 4.
 - `@merqo/ui` has no bottom tab bar, More sheet or side rail export. Its `DashboardNav` only offers `mobileNav="menu" | "none"` (a burger menu), so the phone tab bar and desktop rail stay local in `src/components/nav`.

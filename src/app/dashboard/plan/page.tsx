@@ -6,8 +6,13 @@ import { freeListCutoff, FREE_LIST_DAYS, isPaidPlan } from "@/lib/free-limits";
 import { resolvePlanView } from "@/lib/plan-view";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
 import { merqoBaseUrl } from "@merqo/ui/kit-api";
-import { PricingLadder, fetchPlanCatalog } from "@merqo/ui";
-import { PageHeader } from "@merqo/ui";
+import {
+  ElevatedCard,
+  PageHeader,
+  PricingLadder,
+  Section,
+  fetchPlanCatalog,
+} from "@merqo/ui";
 
 export const metadata: Metadata = {
   title: "Plan",
@@ -66,7 +71,7 @@ export default async function PlanPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader responsive title="Plan" className="mb-0" />
 
-      <section className="space-y-2">
+      <ElevatedCard as="section" className="space-y-2 p-6">
         <p className="text-lg font-semibold">
           You are on {view.plan === "pro" ? "Pro" : "Free"}
         </p>
@@ -79,11 +84,10 @@ export default async function PlanPage() {
         >
           Change plan in your Merqo account
         </a>
-      </section>
+      </ElevatedCard>
 
       {paid ? null : (
-        <section className="space-y-2">
-          <h2 className="text-sm font-medium">What paid plans add</h2>
+        <Section title="What paid plans add" className="space-y-2">
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             <li>
               Full payment history with search. Free keeps the last{" "}
@@ -101,7 +105,7 @@ export default async function PlanPage() {
               hidden on Free.
             </p>
           ) : null}
-        </section>
+        </Section>
       )}
 
       {catalog && paid && !currentListed ? (
