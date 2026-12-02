@@ -181,7 +181,7 @@ signed in, a vendor's plan comes from merqo, which owns pricing and pushes
 each vendor's entitlement to `POST /api/merqo/entitlement`; paykit caches it
 in `paykit.vendor_entitlements` and gates Pro features on the cache (paid and
 unexpired, or an event pass running). The dashboard's Plan page shows the
-current plan, links to the Merqo account (`/dashboard`, where each kit's plan card lives) and, for Free, lists what paid plans add. The dashboard home shows the SGD amount waiting to be confirmed, today's and this month's confirmed amounts, and the five most recent payments. A Merqo-team-only admin console
+current plan, links to the Merqo account (`/dashboard`, where each kit's plan card lives) and, for Free, lists what paid plans add. The dashboard home shows the SGD amount waiting to be confirmed, today's and this month's confirmed amounts, and the five most recent payments. Its amount tiles are the shared `StatTile` (`card`), not the deprecated `StatCard`. A Merqo-team-only admin console
 (`/admin`, gated by an `admins` allow-list) shows platform-wide stats and a
 read-only per-vendor plan column. Free sees the last 30 days of payments (search, status and date filters and
 pagination on the payments list are Pro; Free sees a note counting
