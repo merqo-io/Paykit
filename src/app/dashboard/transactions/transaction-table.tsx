@@ -27,10 +27,19 @@ const BASE_COLUMNS: DataTableColumn<Transaction>[] = [
   {
     header: "Amount",
     align: "end",
-    cell: (tx) => <Money cents={tx.amount_cents} />,
+    // Status folds under the amount on phones so the row fits ~335px.
+    cell: (tx) => (
+      <div className="flex flex-col items-end gap-1">
+        <Money cents={tx.amount_cents} />
+        <span className="sm:hidden">
+          <TransactionStatusBadge status={tx.status} />
+        </span>
+      </div>
+    ),
   },
   {
     header: "Status",
+    className: "hidden sm:table-cell",
     cell: (tx) => <TransactionStatusBadge status={tx.status} />,
   },
   {
@@ -48,6 +57,7 @@ function canRefund(tx: Transaction, isPro: boolean) {
 
 const REFUND_COLUMN: DataTableColumn<Transaction> = {
   header: "Refund",
+  className: "hidden sm:table-cell",
   cell: (tx) =>
     canRefund(tx, true) ? <RefundDialog transactionId={tx.id} /> : null,
 };
@@ -57,8 +67,27 @@ function proofColumn(
 ): DataTableColumn<Transaction> {
   return {
     header: "Proof",
+    className: "hidden sm:table-cell",
     cell: (tx) =>
       proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null,
+  };
+}
+
+// Phones get one stacked Actions cell instead of separate Proof and Refund
+// columns, which together overflow a 390px viewport and clip Refund.
+function actionsColumn(
+  proofIds: ReadonlySet<string>,
+  isPro: boolean,
+): DataTableColumn<Transaction> {
+  return {
+    header: "Actions",
+    className: "sm:hidden",
+    cell: (tx) => (
+      <div className="flex flex-col items-start gap-2">
+        {proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null}
+        {canRefund(tx, isPro) ? <RefundDialog transactionId={tx.id} /> : null}
+      </div>
+    ),
   };
 }
 
@@ -101,6 +130,7 @@ export function TransactionTable({
     ...BASE_COLUMNS,
     ...(withProof.size > 0 ? [proofColumn(withProof)] : []),
     ...(isPro ? [REFUND_COLUMN] : []),
+    ...(withProof.size > 0 || isPro ? [actionsColumn(withProof, isPro)] : []),
   ];
   return (
     <div className="min-w-0 overflow-x-auto">

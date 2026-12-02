@@ -77,7 +77,7 @@ Paykit no longer mounts. The transaction status badge
 on `@merqo/ui`'s shared `StatusBadge` dot+pill shape) carries a persistent
 tap-to-open hint (`@merqo/ui`'s `InfoTooltip`, `trigger="tap"`) explaining
 what the "Marked paid" (`claimed`) and "Received" (`confirmed`) labels mean,
-so that distinction is always available (the Payments ledger also offers a "View screenshot" dialog on rows with a stored payment proof, `src/app/dashboard/transactions/proof-dialog.tsx`) — tap, not the
+so that distinction is always available (the Payments ledger also offers a "View screenshot" dialog on rows with a stored payment proof (on phones, with Refund in one Actions cell), `src/app/dashboard/transactions/proof-dialog.tsx`) — tap, not the
 component's hover default, since a native hover hint has no touch equivalent
 and most vendors check this on a
 phone. The landing nav's signed-in menu

@@ -36,7 +36,7 @@ describe("TransactionTable proof", () => {
       within(screen.getByRole("table")).getAllByRole("button", {
         name: "View screenshot",
       }),
-    ).toHaveLength(1);
+    ).toHaveLength(2); // desktop Proof column + phone Actions cell
   });
 
   it("has no Proof column when no row has a screenshot", () => {
@@ -54,7 +54,7 @@ describe("TransactionTable", () => {
     expect(table.getByText("qkit")).toBeInTheDocument();
     expect(table.getByText("A-001")).toBeInTheDocument();
     expect(table.getByText("S$4.50")).toBeInTheDocument();
-    expect(table.getByText("Received")).toBeInTheDocument();
+    expect(table.getAllByText("Received")[0]).toBeInTheDocument();
   });
 
   it("hides the Kit and Created columns on phones only", () => {
@@ -90,12 +90,44 @@ describe("TransactionTable", () => {
   it("shows the Refund column and button for a Pro vendor's confirmed transaction", () => {
     render(<TransactionTable transactions={[TX]} isPro={true} />);
     expect(
-      within(screen.getByRole("table")).getByRole("button", {
+      within(screen.getByRole("table")).getAllByRole("button", {
         name: /refund/i,
       }),
-    ).toBeInTheDocument();
+    ).toHaveLength(2);
     expect(
       screen.getByRole("columnheader", { name: /refund/i }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps Refund and Proof reachable on phones via one Actions cell", () => {
+    render(
+      <TransactionTable transactions={[TX]} isPro={true} proofIds={["tx1"]} />,
+    );
+    for (const name of ["Status", "Proof", "Refund"]) {
+      expect(screen.getByRole("columnheader", { name })).toHaveClass(
+        "hidden",
+        "sm:table-cell",
+      );
+    }
+    const actions = screen.getByRole("columnheader", { name: "Actions" });
+    expect(actions).toHaveClass("sm:hidden");
+    const cell = screen
+      .getAllByRole("cell")
+      .find((c) => c.className.includes("sm:hidden"));
+    expect(
+      within(cell as HTMLElement).getByRole("button", { name: /refund/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(cell as HTMLElement).getByRole("button", {
+        name: "View screenshot",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("adds no Actions column for a Free vendor without proofs", () => {
+    render(<TransactionTable transactions={[TX]} isPro={false} />);
+    expect(
+      screen.queryByRole("columnheader", { name: "Actions" }),
+    ).not.toBeInTheDocument();
   });
 });
