@@ -13,7 +13,7 @@ const H2 =
 // The three objections a vendor raises first: the money, the proof and the
 // first-time setup. The rest stay on /faq.
 const LANDING_FAQ_QUESTIONS = [
-  "Does paykit hold my money?",
+  "Does PayKit hold my money?",
   "How do I know a payment came through?",
   "Do I need a business bank account?",
 ];
@@ -65,7 +65,7 @@ export function LandingClosing() {
               </Button>
             </div>
             <p className="mt-6 text-muted-foreground">
-              The money goes straight to your own account. paykit never holds
+              The money goes straight to your own account. PayKit never holds
               your money.
             </p>
           </div>

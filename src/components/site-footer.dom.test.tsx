@@ -7,12 +7,12 @@ describe("SiteFooter", () => {
   it("renders the wordmark, tagline, copyright line, and sign-in link matching qkit's single-row layout", () => {
     render(<SiteFooter showSignIn />);
 
-    expect(screen.getByRole("link", { name: "paykit home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "PayKit home" })).toHaveAttribute(
       "href",
       "/",
     );
-    expect(screen.getByText("a Merqo kit")).toBeInTheDocument();
-    expect(screen.getByText("© 2026 Merqo")).toBeInTheDocument();
+    expect(screen.getByText("a merqo kit")).toBeInTheDocument();
+    expect(screen.getByText("© 2026 merqo")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Vendor sign in →" }),
     ).toHaveAttribute("href", "/login");

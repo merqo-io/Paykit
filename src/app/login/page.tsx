@@ -170,8 +170,8 @@ function LoginScreen() {
       title={isSignin ? "Welcome back" : "Create your account"}
       subtitle={
         isSignin
-          ? "Sign in to your paykit dashboard."
-          : "Set up a paykit account in seconds."
+          ? "Sign in to your PayKit dashboard."
+          : "Set up a PayKit account in seconds."
       }
     >
       {!isSignin && (

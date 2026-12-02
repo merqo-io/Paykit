@@ -82,7 +82,7 @@ beforeEach(() => {
 });
 
 describe("PlanPage", () => {
-  it("shows the Free plan, the Merqo account pointer and the catalog prices from merqo", async () => {
+  it("shows the Free plan, the merqo account pointer and the catalog prices from merqo", async () => {
     readVendorPlanMock.mockResolvedValue("free");
     txCountThisMonthMock.mockResolvedValue(3);
     fetchPlanCatalogMock.mockResolvedValue(catalog);
@@ -92,7 +92,7 @@ describe("PlanPage", () => {
     expect(screen.getByText("You are on Free")).toBeInTheDocument();
     expect(screen.getByText("3 transactions this month")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Change plan in your Merqo account" }),
+      screen.getByRole("link", { name: "Change plan in your merqo account" }),
     ).toHaveAttribute(
       "href",
       expect.stringMatching(/^https?:\/\/.+\/dashboard$/),
@@ -277,7 +277,7 @@ describe("PlanPage", () => {
 
     expect(
       screen.getByText(
-        "Pro Plan and All-Access both include everything in paykit.",
+        "Pro Plan and All-Access both include everything in PayKit.",
       ),
     ).toBeInTheDocument();
   });
@@ -290,7 +290,7 @@ describe("PlanPage", () => {
     render(await PlanPage());
 
     expect(
-      screen.getByText("All-Access includes everything in paykit."),
+      screen.getByText("All-Access includes everything in PayKit."),
     ).toBeInTheDocument();
   });
 
@@ -301,7 +301,7 @@ describe("PlanPage", () => {
     render(await PlanPage());
 
     expect(
-      screen.getByText("Pro includes everything in paykit."),
+      screen.getByText("Pro includes everything in PayKit."),
     ).toBeInTheDocument();
   });
 });

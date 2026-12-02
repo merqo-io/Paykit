@@ -17,7 +17,7 @@ export function CheckoutCard() {
   return (
     <figure
       className="flex w-full flex-col items-center gap-5 rounded-3xl bg-muted/50 px-4 py-8 sm:px-8"
-      aria-label="Sample paykit pay page"
+      aria-label="Sample PayKit pay page"
     >
       <PhoneFrame
         label="Sample pay page on a customer's phone"

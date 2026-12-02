@@ -26,7 +26,7 @@ const STEPS: DeviceStoryStep[] = [
     tab: "Scan",
     who: "Customer",
     heading: "They scan your QR and pay in their bank app.",
-    body: "A qkit order opens a paykit pay page with your PayNow QR. The money goes straight from their bank to yours.",
+    body: "A QKit order opens a PayKit pay page with your PayNow QR. The money goes straight from their bank to yours.",
     try: "Tap I've paid on the phone once you have paid.",
   },
   {

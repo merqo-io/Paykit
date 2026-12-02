@@ -63,10 +63,9 @@ sign-in/dashboard link.
 - `BackToTop` — shared scroll-to-top control imported from `@merqo/ui`.
 - `wordmark.dom.test.tsx` — text, mint accent and caller size override.
 - `wordmark.tsx` — `Wordmark`: thin wrapper over the shared `Wordmark` shell
-  from `@merqo/ui` (weight, tracking, size); supplies the "Pay**kit**" letters, mint accent on "Pay"
-  (distinct from qkit's ember / loopkit's gold) — visual mark only, prose
-  stays lowercase "paykit" per
-  `Merqo Business/docs/business/2026-07-15-kit-brand-naming-convention.md`.
+  from `@merqo/ui` (weight, tracking, size); supplies the "PayKit" letters, mint accent on "Pay"
+  (distinct from QKit's ember / LoopKit's gold). Kit names are PascalCase in
+  prose too, per the owner's 12-02 brand casing decision.
 
 ## Surfaces
 

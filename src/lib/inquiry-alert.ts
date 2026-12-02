@@ -7,7 +7,7 @@ export function inquiryAlertText(
   eventDate: string | undefined,
 ): string {
   const when = eventDate ? `, event ${formatDate(eventDate)}` : "";
-  return `New paykit inquiry from ${customerName}${when}. Open Bookings in paykit to reply.`;
+  return `New PayKit inquiry from ${customerName}${when}. Open Bookings in PayKit to reply.`;
 }
 
 /**

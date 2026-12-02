@@ -5,7 +5,7 @@ import { Hero } from "./hero";
 
 it("shows the qkit to paykit relationship without vendor-count claims", () => {
   const { container } = render(<Hero />);
-  expect(container.textContent).toContain("qkit");
+  expect(container.textContent).toContain("QKit");
   expect(container.textContent).not.toMatch(/trusted by/i);
   expect(container.textContent).not.toMatch(/\d vendors/i);
 });
