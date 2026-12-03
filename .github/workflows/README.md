@@ -7,6 +7,11 @@ coverage gate, build, e2e public smoke, mutation, db migrations + RLS, changelog
 README-freshness gate, comment-hygiene gate) and `security.yml` (gitleaks
 secret scan, dependency audit).
 
+Every job sets `timeout-minutes` (10 by default, 30 for CodeQL, 60 for mutation)
+so a hung runner fails fast. `ci.yml` and `security.yml` use a workflow-level
+`concurrency` group per PR that cancels superseded runs on `pull_request` events
+only, never on pushes or the weekly schedule.
+
 ## Contents
 
 - `ci.yml` — triggers on push to `main` and on every PR. Jobs: `test`
