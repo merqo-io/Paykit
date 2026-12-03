@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On phones the Payments table now shows Status under the amount and puts Proof and Refund in one Actions cell, so Refund is reachable at 390px without scrolling.
 - The dashboard README names `StatTile` for the Home status captions instead of the deprecated `StatCard`. Documentation only.
 - Living docs now use the same brand display casing (PascalCase kit names, lowercase merqo). Documentation only.
+- AGENTS.md and DESIGN.md use the same brand display casing. Documentation only.
 
 ## [0.12.0] - 2026-12-02
 

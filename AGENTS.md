@@ -1,6 +1,6 @@
 <!-- templateCentral: nextjs@7.2.2 (Supabase variant — shared project, schema per kit) -->
 
-# AGENTS.md — paykit
+# AGENTS.md — PayKit
 
 > STOP — This project diverges from the stock templateCentral Next.js stack on
 > the data layer only. Auth/DB/realtime are **Supabase** (`@supabase/ssr`), not
@@ -8,23 +8,23 @@
 > an app repository layer. Runtime matches tc: Next 16, route protection in
 > `src/proxy.ts`, and `cookies()`/`headers()`/`params`/`searchParams` are async.
 
-## What paykit is
+## What PayKit is
 
-The Merqo family's shared vendor payment engine. A standalone kit; owns the
+The merqo family's shared vendor payment engine. A standalone kit; owns the
 `paykit` schema in the shared Supabase project; any other kit requests a
-PayNow QR + tracks payment status over paykit's bearer-secret HTTP API
-(`/api/v1/*`). paykit never touches funds — it renders a QR the customer
+PayNow QR + tracks payment status over PayKit's bearer-secret HTTP API
+(`/api/v1/*`). PayKit never touches funds — it renders a QR the customer
 scans in their own bank app and tracks a status a human confirms. merqo
-calls paykit's admin-facing `/api/merqo/vendor-provision` and
-`/api/merqo/vendor-status` routes (shipped 2026-07-28). The qkit→paykit
-checkout cutover started 2026-08-11: qkit was minted a `kit_api_keys`
-bearer secret. paykit reads a vendor's PayNow config for qkit through the
-read-only, qkit-only `GET /api/v1/vendors/{vendor_id}/config`; vendors set
-those details in paykit's own dashboard (the earlier `POST` write route was
+calls PayKit's admin-facing `/api/merqo/vendor-provision` and
+`/api/merqo/vendor-status` routes (shipped 2026-07-28). The QKit→PayKit
+checkout cutover started 2026-08-11: QKit was minted a `kit_api_keys`
+bearer secret. PayKit reads a vendor's PayNow config for QKit through the
+read-only, QKit-only `GET /api/v1/vendors/{vendor_id}/config`; vendors set
+those details in PayKit's own dashboard (the earlier `POST` write route was
 removed in `paykit #301`). **Cutover complete (verified 2026-08-15):**
-qkit's checkout flow itself (`booths.payment`, `claimPayment`/`confirmPayment`) now
+QKit's checkout flow itself (`booths.payment`, `claimPayment`/`confirmPayment`) now
 calls `POST /api/v1/checkout` and the claim/confirm/unclaim endpoints —
-shipped in `qkit #66`/`#70`; qkit's local PayNow builder is no longer what's
+shipped in `qkit #66`/`#70`; QKit's local PayNow builder is no longer what's
 live for real checkouts. Checkout now also routes through a pluggable
 `PaymentProvider` seam (`src/lib/payments/provider.ts`, `paykit #48`) —
 today's EMVCo builder is the only ("direct") provider, selected by
@@ -83,7 +83,7 @@ Tables, constraints and RLS detail: [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md). 
 - Every `/api/v1/*` route verifies the caller's bearer secret via
   `verifyKitAuth` before touching the database — never trust an unauthenticated
   `vendor_id` in a request body.
-- paykit never touches funds. Do not add a payment-provider SDK, a webhook
+- PayKit never touches funds. Do not add a payment-provider SDK, a webhook
   that moves money, or a real auto-verify integration.
 - After editing the schema, update both `supabase/migrations/` and
   the matching file in `src/lib/db-types/`.
@@ -138,7 +138,7 @@ Full reference (hooks, permissions, git hooks, CI gates): [`docs/meta/ai-harness
 
 ## Project notes
 
-Seeding history, design/plan pointers and the qkit cutover notes: [`docs/meta/templatecentral-adoption-log.md`](docs/meta/templatecentral-adoption-log.md#project-specific-notes).
+Seeding history, design/plan pointers and the QKit cutover notes: [`docs/meta/templatecentral-adoption-log.md`](docs/meta/templatecentral-adoption-log.md#project-specific-notes).
 
 <!-- [[post-harness]] — reserved for trace capture and meta-harness integration -->
 
