@@ -3,14 +3,14 @@
 ## Purpose
 
 `GET /api/v1/bookings/{booking_id}` — a calling kit reads one booking's live
-deposit/balance status (e.g. qkit showing paykit's booking status inline on
+deposit/balance status (e.g. QKit showing PayKit's booking status inline on
 its own booth dashboard). Bearer-secret authenticated (`verifyKitAuth`),
 service-role. Read-only — never touches funds, never verifies a payment,
 just reports the same status `sync_booking_status()` already keeps correct.
-Only the qkit key may read it (`QKIT_READER_KITS`): `paykit.bookings` has no
+Only the QKit key may read it (`QKIT_READER_KITS`): `paykit.bookings` has no
 kit column, so any other kit's valid key gets 403 and the denied kit_slug and
 booking_id are logged. The id is validated as a UUID (400) before the kit
-check, so the log line never holds an unvalidated value. qkit is trusted server-to-server via its bearer
+check, so the log line never holds an unvalidated value. QKit is trusted server-to-server via its bearer
 secret, not asked to prove which vendor owns the booking.
 
 ## Contents

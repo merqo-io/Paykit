@@ -27,7 +27,7 @@ sign-in/dashboard link.
   waitlist/Dashboard state switch, and that the account menu opens by touch
   and offers Sign out.
 - `hero.tsx` - headline, lede, waitlist CTA, an "Early access" badge with a
-  line that paykit never holds your money (the only readiness statement on the
+  line that PayKit never holds your money (the only readiness statement on the
   page) and the payment object. No stat row.
 - `waitlist.ts` - `WAITLIST_URL` (every signup CTA) and `PILOT_PRICING_LINE`
   (the only pricing statement on public pages).
@@ -39,7 +39,7 @@ sign-in/dashboard link.
   `VendorScreen` (three Orders rows, the story order highlighted). The QR
   encodes `https://paykit.merqo.io/faq`, never a PayNow payload.
 - `payment-story.tsx` - `PaymentStory` (`#how`), one order told on two screens through `@merqo/ui`'s `DeviceStory`: the customer's iPhone (`PhoneFrame`, realistic, Safari bar) and the vendor's `TabletFrame`. One stage (0 to 2) drives both; scrolling a step, tapping a step and the two on-screen buttons all set it.
-- `after-payment.tsx` - `AfterPayment` (`#after`), the part of paykit that is
+- `after-payment.tsx` - `AfterPayment` (`#after`), the part of PayKit that is
   not the QR: a searchable sample ledger (same columns and status labels as
   `dashboard/transactions`), a report block (Total revenue, Payments, Avg /
   day tiles and a bar chart by day, all derived from one set of sample days
@@ -63,10 +63,9 @@ sign-in/dashboard link.
 - `BackToTop` — shared scroll-to-top control imported from `@merqo/ui`.
 - `wordmark.dom.test.tsx` — text, mint accent and caller size override.
 - `wordmark.tsx` — `Wordmark`: thin wrapper over the shared `Wordmark` shell
-  from `@merqo/ui` (weight, tracking, size); supplies the "Pay**kit**" letters, mint accent on "Pay"
-  (distinct from qkit's ember / loopkit's gold) — visual mark only, prose
-  stays lowercase "paykit" per
-  `Merqo Business/docs/business/2026-07-15-kit-brand-naming-convention.md`.
+  from `@merqo/ui` (weight, tracking, size); supplies the "PayKit" letters, mint accent on "Pay"
+  (distinct from QKit's ember / LoopKit's gold). Kit names are PascalCase in
+  prose too, per the owner's 12-02 brand casing decision.
 
 ## Surfaces
 

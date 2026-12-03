@@ -89,7 +89,7 @@ function Ledger() {
           <tbody className="divide-y divide-border">
             {rows.map((r) => (
               <tr key={r.ref}>
-                <td className="hidden px-3 py-2.5 sm:table-cell">qkit</td>
+                <td className="hidden px-3 py-2.5 sm:table-cell">QKit</td>
                 <td className="px-3 py-2.5 font-mono">{r.ref}</td>
                 <td className="px-3 py-2.5 text-right font-mono">{r.amount}</td>
                 <td className="px-3 py-2.5">
@@ -176,7 +176,7 @@ export function AfterPayment() {
           After the payment, a record.
         </h2>
         <p className="mt-4 text-sm text-muted-foreground">
-          Sample data, drawn from the screens paykit gives a vendor.
+          Sample data, drawn from the screens PayKit gives a vendor.
         </p>
         <div className="mt-10 space-y-12">
           <div className="grid gap-6 min-[960px]:grid-cols-[1.3fr_1fr] min-[960px]:gap-14">
@@ -188,7 +188,7 @@ export function AfterPayment() {
               />
               <Point
                 title="Refunds are recorded, not paid."
-                body="Refund tracking is on paid plans. You refund from your own bank, and paykit keeps the note."
+                body="Refund tracking is on paid plans. You refund from your own bank, and PayKit keeps the note."
               />
             </div>
           </div>

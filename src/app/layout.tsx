@@ -30,7 +30,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "paykit | Vendor payments", template: "%s | paykit" },
+  title: { default: "PayKit | Vendor payments", template: "%s | PayKit" },
   description: "A shared payment setup for merqo vendors.",
 };
 

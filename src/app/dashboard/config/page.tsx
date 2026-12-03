@@ -29,7 +29,7 @@ export default async function ConfigPage({
       <PageHeader
         responsive
         title="Payment setup"
-        description="Set this up once. It's reused by every kit that uses paykit for you."
+        description="Set this up once. It's reused by every kit that uses PayKit for you."
       />
       <PaymentConfigForm
         initial={config}

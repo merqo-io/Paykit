@@ -3,20 +3,20 @@
 ## Purpose
 
 The public legal-document pages and the acceptance interstitial. Content lives
-in `@merqo/ui` (one source, shared by merqo and every kit); paykit only routes
+in `@merqo/ui` (one source, shared by merqo and every kit); PayKit only routes
 to it and, on `accept/`, records the vendor's acceptance with merqo.
 
 ## Contents
 
 - `legal-page-client.tsx` — `LegalPageClient`, a `"use client"` wrapper that
-  renders `@merqo/ui`'s `LegalPage` with paykit's `Wordmark` and `next/link`.
+  renders `@merqo/ui`'s `LegalPage` with PayKit's `Wordmark` and `next/link`.
   It exists because the published `LegalPage` bundle loses the `"use client"`
   boundary of the `LegalDocument` inside it (a Back button with an
   `onClick`), which fails prerender when `LegalPage` runs in a Server
   Component. Delete it once the package fixes that.
 - `terms/page.tsx` — `TermsPage`, a Server Component rendering
   `<LegalPageClient doc="terms" kit="paykit" />` (see `legal-page-client.tsx`)
-  with the paykit wordmark (the component brings its own prose container, so there's no
+  with the PayKit wordmark (the component brings its own prose container, so there's no
   local layout).
 - `privacy/page.tsx` — `PrivacyPage`, the same for `<LegalPageClient doc="privacy" />`.
 - `accept/page.tsx` — `LegalAcceptPage`. The interstitial
@@ -46,10 +46,10 @@ to it and, on `accept/`, records the vendor's acceptance with merqo.
 
 ## Connectivity
 
-paykit owns no acceptance record — merqo does (`merqo.legal_acceptances`). The
+PayKit owns no acceptance record — merqo does (`merqo.legal_acceptances`). The
 gate that sends vendors here lives in `@/lib/legal-gate`
 (`requireCurrentLegalAcceptance`), wired into `getVendorSession`
-(`@/lib/vendor-session`) — paykit's single vendor-gate entry point, called by
+(`@/lib/vendor-session`) — PayKit's single vendor-gate entry point, called by
 every dashboard page/action. `terms/` and `privacy/` are also linked from the
 landing footer (`@merqo/ui`'s `LegalFooterLinks` in
 `src/components/site-footer.tsx`).

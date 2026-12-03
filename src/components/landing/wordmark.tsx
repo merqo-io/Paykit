@@ -1,11 +1,8 @@
 import { Wordmark as WordmarkShell } from "@merqo/ui";
 
-/** PayKit wordmark. PascalCase compound (Apple's -Kit-style precedent,
- *  matching qkit/loopkit's logo-mark convention) with a mint-green accent
- *  on "Pay" — a clean money association, distinct from qkit's ember and
- *  loopkit's gold. This is the visual mark only; every other surface
- *  (titles, prose, docs, slugs) stays lowercase "paykit" per
- *  docs/business/2026-07-15-kit-brand-naming-convention.md. */
+/** PayKit wordmark: PascalCase compound with a mint-green accent on "Pay",
+ *  distinct from QKit's ember and LoopKit's gold. Kit names are PascalCase
+ *  in all prose too; slugs and identifiers stay lowercase. */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <WordmarkShell className={className}>

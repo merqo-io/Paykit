@@ -55,7 +55,7 @@ describe("DashboardNav", () => {
   it("links the wordmark to the dashboard home", () => {
     render(<DashboardNav {...baseProps} />);
     expect(
-      screen.getByRole("link", { name: "paykit dashboard home" }),
+      screen.getByRole("link", { name: "PayKit dashboard home" }),
     ).toHaveAttribute("href", "/dashboard");
   });
 
@@ -199,15 +199,15 @@ describe("DashboardNav", () => {
     await user.click(screen.getByRole("button", { name: /account menu/i }));
     await user.click(screen.getByText(/switch products/i));
 
-    const qkit = await screen.findByRole("menuitem", { name: "qkit" });
+    const qkit = await screen.findByRole("menuitem", { name: "QKit" });
     expect(qkit).toHaveAttribute("href", "https://qkit.merqo.io");
-    const loopkit = await screen.findByRole("menuitem", { name: "loopkit" });
+    const loopkit = await screen.findByRole("menuitem", { name: "LoopKit" });
     expect(loopkit).toHaveAttribute("href", "https://loopkit.merqo.io");
-    const stockkit = await screen.findByRole("menuitem", { name: "stockkit" });
+    const stockkit = await screen.findByRole("menuitem", { name: "StockKit" });
     expect(stockkit).toHaveAttribute("href", "https://stockkit.merqo.io");
     // paykit doesn't link to itself.
     expect(
-      screen.queryByRole("menuitem", { name: "paykit" }),
+      screen.queryByRole("menuitem", { name: "PayKit" }),
     ).not.toBeInTheDocument();
   });
 

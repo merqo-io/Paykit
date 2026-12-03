@@ -58,4 +58,4 @@ recorded in `.claude/harness.json`.
 
 ## Parent
 
-[paykit](../README.md)
+[PayKit](../README.md)

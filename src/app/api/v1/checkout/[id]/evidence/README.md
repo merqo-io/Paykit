@@ -1,6 +1,6 @@
 # `GET /api/v1/checkout/{id}/evidence`
 
-What paykit holds as evidence for one transaction. Today that is the payment
+What PayKit holds as evidence for one transaction. Today that is the payment
 screenshot a calling kit attached to the claim (`../claim`).
 
 ```

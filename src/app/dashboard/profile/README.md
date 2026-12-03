@@ -26,7 +26,7 @@ behavior.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Profile"`, which the root layout's `%s | paykit` template turns into "Profile | paykit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Profile"`, which the root layout's `%s | paykit` template turns into "Profile | PayKit". `src/app/page-titles.test.ts` checks it.
 
 ## Parent
 
@@ -36,7 +36,7 @@ behavior.
 
 The Links group is described by its inline error (`aria-describedby`); `SocialLinksFields` inputs are owned by `@merqo/ui`, so the error is tied to the group rather than each input.
 
-Page chrome here (PageHeader) comes from `@merqo/ui`; paykit keeps no local copy.
+Page chrome here (PageHeader) comes from `@merqo/ui`; PayKit keeps no local copy.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 

@@ -43,7 +43,7 @@ describe("HomePage copy guardrails", () => {
         name: "Get paid by PayNow. Know who has paid.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Sample paykit pay page")).toBeInTheDocument();
+    expect(screen.getByLabelText("Sample PayKit pay page")).toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
   });
 

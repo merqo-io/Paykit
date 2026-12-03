@@ -2,10 +2,10 @@
 
 ## Purpose
 
-`GET /api/v1/vendors/{vendor_id}/config` — qkit reads a vendor's full payment
+`GET /api/v1/vendors/{vendor_id}/config` — QKit reads a vendor's full payment
 config so it can pre-fill its own edit form on re-open. Bearer-secret
 authenticated (`verifyKitAuth`), service-role. There is no write handler: a
-vendor sets payout details only in paykit's own dashboard
+vendor sets payout details only in PayKit's own dashboard
 (`/dashboard/config`), so a leaked kit key cannot redirect payments.
 
 ## Contents

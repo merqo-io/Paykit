@@ -3,7 +3,7 @@
 ## Purpose
 
 `GET /api/merqo/vendor-activity?email=…` — merqo hub's per-vendor detail
-lookup, backing `/admin/vendors/[email]`'s paykit card. Bearer-secret gated
+lookup, backing `/admin/vendors/[email]`'s PayKit card. Bearer-secret gated
 (`bearerOk`, `MERQO_METRICS_SECRET`, the same secret `/api/merqo/metrics`
 already uses) — merqo hub is the only caller. See
 `docs/business/2026-08-26-cross-kit-vendor-activity-design.md` for the
