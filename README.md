@@ -411,3 +411,5 @@ The landing phone mockups use rem font sizes, so the dashboard text-size adjuste
 The bookings list, inquiries and their detail pages use the shared `@merqo/ui` `Section`, `ElevatedCard` and `EmptyState` (see `CHANGELOG.md`).
 
 The payments table, payment setup, plan and admin pages use more shared `@merqo/ui` components (stat tiles, sections, cards, data tables); see `CHANGELOG.md`.
+
+AGENTS.md and DESIGN.md follow the same convention: kit names in PascalCase (QKit, PayKit, PrintKit), merqo in lowercase; code, paths and identifiers keep their literal form.
