@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A refunded payment now shows "Refunded" (or "Partly refunded") on the Payments page straight after recording the refund, and a fully refunded row no longer offers Refund.
+- Sign-up shows "New sign-ups are closed right now" when Supabase has sign-ups disabled, instead of a generic error.
+
 ## [0.13.0] - 2026-12-04
 
 ### Fixed
