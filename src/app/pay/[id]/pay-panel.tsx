@@ -91,7 +91,7 @@ function ImageQr({ url }: { url: string }) {
     return (
       <p
         role="alert"
-        className="mx-auto max-w-xs text-center text-sm text-muted-foreground"
+        className="mx-auto max-w-xs text-center text-base text-muted-foreground"
       >
         Could not load the payment QR. Check your connection and refresh, or ask
         the seller to show their QR.
@@ -122,8 +122,8 @@ function ProofSummary({ proof }: { proof: Proof }) {
         />
       )}
       <div className="min-w-0 text-left">
-        <p className="text-sm font-semibold">Screenshot attached</p>
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="text-base font-semibold">Screenshot attached</p>
+        <p className="truncate text-sm text-muted-foreground">
           {proof.file.name}
         </p>
       </div>
@@ -160,7 +160,7 @@ function ProofUpload({
         htmlFor="payment-proof"
         className={cn(
           buttonVariants({ variant: highlighted ? "default" : "outline" }),
-          "h-12 w-full cursor-pointer rounded-lg peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring",
+          "h-12 w-full cursor-pointer rounded-lg text-base peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring",
         )}
       >
         <ImageUp className="size-4" aria-hidden />
@@ -260,7 +260,7 @@ function PayWithin({
     Math.ceil((Date.parse(expiresAt) - now) / 60_000),
   );
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-base text-muted-foreground">
       Pay within {minutes} {minutes === 1 ? "min" : "mins"}
     </p>
   );
@@ -288,17 +288,17 @@ function AmountBlock({
           {heading}
         </h1>
         {title && (
-          <p className="break-words text-sm text-muted-foreground">{title}</p>
+          <p className="break-words text-base text-muted-foreground">{title}</p>
         )}
       </header>
 
       <div className="space-y-1 text-center">
         {sellerName && (
-          <p className="break-words text-lg font-semibold">
+          <p className="break-words text-xl font-semibold">
             Paying {sellerName}
           </p>
         )}
-        <p className="font-mono text-3xl font-bold">
+        <p className="font-mono text-4xl font-bold">
           <Money cents={amountCents} />
         </p>
         <PayWithin expiresAt={expiresAt} now={now} />
@@ -432,7 +432,7 @@ export function PayPanel({
   const attachIsNext = view.type !== "link" && !proof;
 
   return (
-    <section className="space-y-5 px-6 py-5">
+    <section className="space-y-5 py-2">
       <AmountBlock
         heading={headingFor(view)}
         title={title}
@@ -452,7 +452,7 @@ export function PayPanel({
           </div>
           <Button
             variant="outline"
-            className="mx-auto flex h-12 w-fit items-center gap-2 rounded-lg"
+            className="mx-auto flex h-12 w-fit items-center gap-2 rounded-lg text-base"
             disabled={saving}
             onClick={saveQrImage}
           >
@@ -460,7 +460,7 @@ export function PayPanel({
             Save QR image
           </Button>
           {saveError && <InlineError message={saveError} />}
-          <p className="mx-auto max-w-xs text-center text-xs text-muted-foreground">
+          <p className="mx-auto max-w-xs text-center text-sm text-muted-foreground">
             On this phone? Save the QR, then open your banking app and scan it
             from your photos.
           </p>
@@ -471,7 +471,7 @@ export function PayPanel({
         <Button
           asChild
           variant={payIsNext ? "default" : "outline"}
-          className="h-12 w-full rounded-lg"
+          className="h-12 w-full rounded-lg text-base"
         >
           <a href={view.url} target="_blank" rel="noopener noreferrer">
             {view.label}
@@ -492,14 +492,14 @@ export function PayPanel({
       <div className="space-y-2">
         <Button
           variant={proof ? "default" : "outline"}
-          className="h-12 w-full rounded-lg"
+          className="h-12 w-full rounded-lg text-base"
           disabled={busy}
           onClick={submit}
         >
           I&apos;ve paid
         </Button>
         {claimError && <InlineError message={claimError} />}
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="text-center text-sm text-muted-foreground">
           The seller checks your screenshot, then you go back to your order.
         </p>
       </div>
