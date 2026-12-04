@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-04
+
 ### Fixed
 
 - The hosted pay page (`/pay/[id]`) and its notices use 16px body text and larger spacing on 390px phones.
