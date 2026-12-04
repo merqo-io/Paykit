@@ -86,8 +86,9 @@ provide authorization.
   for the 30-day transaction list, `freeRevenueWindow()` (Singapore midnight
   bounds for today and yesterday) `sumFreeRevenue()` (the Singapore calendar date of a timestamp comes from the shared `sgDayKey`)
   that reports and earnings also use to bucket days and months.
-- `pay-token.ts` — the hosted pay page's token: `mintPayToken()` (32 random
-  bytes as 43 base64url characters, with the sha256 hex to store),
+- `pay-token.ts` — the hosted pay page's token: `derivePayToken(transactionId)`
+  (HMAC-SHA256 of the id under `PAY_TOKEN_SECRET`, as 43 base64url characters,
+  with the sha256 hex to store; the same id always gives the same token),
   `hashPayToken`, `payTokenMatches(token, storedHash)` (constant time; false
   for no stored hash), `payTokenSchema` (the shape check) and `payTokenKey`
   (a prefix of the hash, used in rate-limit keys so the token itself is never
