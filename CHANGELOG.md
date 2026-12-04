@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The hosted pay page (`/pay/[id]`) and its notices use 16px body text and larger spacing on 390px phones.
 - Brand display casing: kit names read QKit and PayKit in visible copy, the umbrella brand is lowercase merqo (footer "© 2026 merqo"), and `@merqo/ui` is repinned to v0.70.0.
 - On phones the Payments table now shows Status under the amount and puts Proof and Refund in one Actions cell, so Refund is reachable at 390px without scrolling.
 - The dashboard README names `StatTile` for the Home status captions instead of the deprecated `StatCard`. Documentation only.
