@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - A refunded payment now shows "Refunded" (or "Partly refunded") on the Payments page straight after recording the refund, and a fully refunded row no longer offers Refund.
 - Sign-up shows "New sign-ups are closed right now" when Supabase has sign-ups disabled, instead of a generic error.
+- A repeated create-checkout for the same order returns the same hosted pay link instead of invalidating the earlier one, so the customer's first redirect no longer lands on "This payment link is not valid". Requires the new `PAY_TOKEN_SECRET` server env var. Rotating it revokes every issued link.
 
 ## [0.13.0] - 2026-12-04
 

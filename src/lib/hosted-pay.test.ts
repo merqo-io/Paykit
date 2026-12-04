@@ -4,13 +4,13 @@ import {
   isWellFormedHostedRef,
   loadHostedPayment,
 } from "@/lib/hosted-pay";
-import { mintPayToken, payTokenKey } from "@/lib/pay-token";
+import { derivePayToken, payTokenKey } from "@/lib/pay-token";
 
 const TX_ID = "22222222-2222-2222-8222-222222222222";
 const OTHER_ID = "33333333-3333-3333-8333-333333333333";
 const VENDOR_ID = "11111111-1111-1111-8111-111111111111";
 
-const { token, hash } = mintPayToken();
+const { token, hash } = derivePayToken("tx-1");
 
 const ROW = {
   id: TX_ID,
@@ -191,7 +191,7 @@ describe("loadHostedPayment", () => {
   });
 
   it("answers not_found for another transaction's token", async () => {
-    const other = mintPayToken().token;
+    const other = derivePayToken("tx-other").token;
     expect(await loadHostedPayment(supabase, TX_ID, other)).toEqual({
       ok: false,
       reason: "not_found",
