@@ -1,7 +1,6 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
-const TOKEN_BYTES = 32;
 const HASH_SHAPE = /^[0-9a-f]{64}$/;
 
 /** 32 random bytes as base64url: 43 characters, no padding. */
@@ -13,11 +12,21 @@ export function hashPayToken(token: string): string {
 }
 
 /**
- * A new pay token and the hash to store for it. The token goes into the
- * customer's link once and is not kept anywhere on paykit's side.
+ * The pay token of a transaction and the hash to store for it. Derived from a
+ * server secret so a replayed checkout can rebuild the same link; only the
+ * hash is stored. Throws when PAY_TOKEN_SECRET is unset.
  */
-export function mintPayToken(): { token: string; hash: string } {
-  const token = randomBytes(TOKEN_BYTES).toString("base64url");
+export function derivePayToken(transactionId: string): {
+  token: string;
+  hash: string;
+} {
+  const secret = process.env.PAY_TOKEN_SECRET;
+  if (!secret) {
+    throw new Error("Missing required environment variable: PAY_TOKEN_SECRET");
+  }
+  const token = createHmac("sha256", secret)
+    .update(transactionId, "utf8")
+    .digest("base64url");
   return { token, hash: hashPayToken(token) };
 }
 

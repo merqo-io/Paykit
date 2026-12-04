@@ -4,7 +4,8 @@ import { FALLBACK_LINK_LABEL } from "@/lib/checkout-lookup";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getProvider } from "@/lib/payments/provider";
 import { recordPaymentAudit } from "@/lib/payment-audit";
-import { mintPayToken } from "@/lib/pay-token";
+import { randomUUID } from "node:crypto";
+import { derivePayToken } from "@/lib/pay-token";
 import type { TxStatus, VendorPaymentConfig } from "@/lib/types";
 import { CONFIG_COLUMNS } from "@/lib/columns";
 
@@ -41,7 +42,7 @@ export type CheckoutResult =
   | { ok: false; status: number; error: string };
 
 const TX_COLUMNS =
-  "id, status, qr_payload, vendor_id, amount_cents, checkout_kind, checkout_label";
+  "id, status, qr_payload, vendor_id, amount_cents, checkout_kind, checkout_label, pay_token_hash, return_url, pay_title";
 
 function replayConflict(
   existing: {
@@ -98,11 +99,7 @@ function hostedColumnsFor(
   };
 }
 
-/**
- * Points an existing transaction's pay page at a newly minted token. The
- * token it replaces stops opening the page. False when the write did not
- * land on exactly one row.
- */
+/** Rewrites the pay page columns of an existing transaction. False when the write did not land on exactly one row. */
 async function replacePayToken(
   supabase: ServiceClient,
   transactionId: string,
@@ -127,13 +124,14 @@ type ReplayInput = {
   amountCents: number;
   payloadValue: string;
   kind: "qr" | "link" | "image";
-  hostedColumns: HostedColumns | null;
+  hostedPay: HostedPayInput | undefined;
 };
 
 /**
  * The transaction a repeated create-checkout refers to, once it is shown to
- * be the same checkout. Its pay token is replaced when the caller asked for
- * the hosted pay page.
+ * be the same checkout. The pay page columns are rewritten only when they
+ * differ from what the caller now asks for, so an unchanged replay keeps the
+ * link it already issued.
  */
 async function replayExisting(supabase: ServiceClient, input: ReplayInput) {
   const { data: existing, error: existingError } = await supabase
@@ -151,12 +149,16 @@ async function replayExisting(supabase: ServiceClient, input: ReplayInput) {
   }
   const conflict = replayConflict(existing, input);
   if (conflict) return conflict;
-  if (
-    input.hostedColumns &&
-    !(await replacePayToken(supabase, existing.id, input.hostedColumns))
-  )
+  if (!input.hostedPay) return { ok: true as const, tx: existing };
+  const { token, hash } = derivePayToken(existing.id);
+  const wanted = hostedColumnsFor(input.hostedPay, hash)!;
+  const unchanged =
+    existing.pay_token_hash === wanted.pay_token_hash &&
+    existing.return_url === wanted.return_url &&
+    existing.pay_title === wanted.pay_title;
+  if (!unchanged && !(await replacePayToken(supabase, existing.id, wanted)))
     return CREATE_FAILED;
-  return { ok: true as const, tx: existing };
+  return { ok: true as const, tx: existing, payToken: token };
 }
 
 async function buildView(
@@ -202,15 +204,20 @@ type StoreInput = {
   expiresAt?: string | null;
   view: CheckoutView;
   payloadValue: string;
-  hostedColumns: HostedColumns | null;
+  hostedPay: HostedPayInput | undefined;
 };
 
 /** Inserts the transaction, or on an idempotent retry re-reads the one the first call created. */
 async function storeTransaction(supabase: ServiceClient, input: StoreInput) {
   const { vendorId, kitSlug, orderRef, amountCents, expiresAt, view } = input;
+  // The id is chosen here so the pay token can be derived before the insert.
+  const id = randomUUID();
+  const issued = input.hostedPay ? derivePayToken(id) : null;
+  const hostedColumns = hostedColumnsFor(input.hostedPay, issued?.hash);
   const { data: inserted, error: insertError } = await supabase
     .from("transactions")
     .insert({
+      id,
       vendor_id: vendorId,
       kit_slug: kitSlug,
       order_ref: orderRef,
@@ -219,7 +226,7 @@ async function storeTransaction(supabase: ServiceClient, input: StoreInput) {
       checkout_kind: view.type,
       checkout_label: view.type === "link" ? view.label : null,
       ...(expiresAt ? { expires_at: new Date(expiresAt).toISOString() } : {}),
-      ...input.hostedColumns,
+      ...hostedColumns,
     })
     .select(TX_COLUMNS)
     .single();
@@ -234,16 +241,26 @@ async function storeTransaction(supabase: ServiceClient, input: StoreInput) {
       amountCents,
       payloadValue: input.payloadValue,
       kind: view.type,
-      hostedColumns: input.hostedColumns,
+      hostedPay: input.hostedPay,
     });
     if (!replayed.ok) return replayed;
-    return { ok: true as const, tx: replayed.tx, isFreshInsert: false };
+    return {
+      ok: true as const,
+      tx: replayed.tx,
+      isFreshInsert: false,
+      payToken: replayed.payToken,
+    };
   }
   if (insertError || !inserted) {
     console.error("createCheckout: insert failed", insertError?.message);
     return CREATE_FAILED;
   }
-  return { ok: true as const, tx: inserted, isFreshInsert: true };
+  return {
+    ok: true as const,
+    tx: inserted,
+    isFreshInsert: true,
+    payToken: issued?.token,
+  };
 }
 
 /**
@@ -253,10 +270,10 @@ async function storeTransaction(supabase: ServiceClient, input: StoreInput) {
  * (vendor session, `kitSlug: "paykit"`) — one insert path so idempotency and
  * error handling stay in one place.
  *
- * With `hostedPay` a pay token is minted and its hash stored with the return
- * address and title. A replay mints a new one and replaces the stored hash,
- * since the first token cannot be read back: the previous pay link stops
- * working. Without `hostedPay` nothing about a pay page is written or changed.
+ * With `hostedPay` a pay token is derived from the transaction id and its
+ * hash stored with the return address and title. A replay derives the same
+ * token again, so the pay link stays the same; a row stored with an older
+ * random token is moved to the derived one once. Without `hostedPay` nothing about a pay page is written or changed.
  */
 export async function createCheckout({
   vendorId,
@@ -277,9 +294,6 @@ export async function createCheckout({
   // (additive-only migration), meaning generalized. See the design spec.
   const payloadValue = view.type === "qr" ? view.payload : view.url;
 
-  const minted = hostedPay ? mintPayToken() : null;
-  const hostedColumns = hostedColumnsFor(hostedPay, minted?.hash);
-
   const stored = await storeTransaction(supabase, {
     vendorId,
     kitSlug,
@@ -288,10 +302,10 @@ export async function createCheckout({
     expiresAt,
     view,
     payloadValue,
-    hostedColumns,
+    hostedPay,
   });
   if (!stored.ok) return stored;
-  const { tx, isFreshInsert } = stored;
+  const { tx, isFreshInsert, payToken } = stored;
 
   if (isFreshInsert) {
     await recordPaymentAudit(supabase, {
@@ -301,7 +315,7 @@ export async function createCheckout({
     });
   }
 
-  return checkoutResponse(view, tx, isFreshInsert, minted?.token);
+  return checkoutResponse(view, tx, isFreshInsert, payToken);
 }
 
 const TX_STATUSES: readonly string[] = ["pending", "claimed", "confirmed"];

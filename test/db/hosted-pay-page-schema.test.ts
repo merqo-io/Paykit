@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { hashPayToken, mintPayToken } from "@/lib/pay-token";
+import { hashPayToken, derivePayToken } from "@/lib/pay-token";
 import { PAY_TITLE_MAX } from "@/lib/api-schemas";
 import { RETURN_URL_MAX } from "@/lib/return-url";
 
@@ -31,7 +31,7 @@ describe("0024_hosted_pay_page.sql", () => {
   });
 
   it("accepts the hash the app writes", () => {
-    const { token, hash } = mintPayToken();
+    const { token, hash } = derivePayToken("tx-1");
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
     expect(hashPayToken(token)).toBe(hash);
   });

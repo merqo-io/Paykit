@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A repeated create-checkout for the same order returns the same hosted pay link instead of invalidating the earlier one, so the customer's first redirect no longer lands on "This payment link is not valid". Requires the new `PAY_TOKEN_SECRET` server env var.
+
 ## [0.13.0] - 2026-12-04
 
 ### Fixed
