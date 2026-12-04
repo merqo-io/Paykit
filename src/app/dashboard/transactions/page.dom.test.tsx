@@ -30,6 +30,9 @@ vi.mock("@/lib/transactions", () => ({
   queryTransactions: queryTransactionsMock,
   countTransactionsBefore: countBeforeMock,
 }));
+vi.mock("./refunded-totals", () => ({
+  refundedCentsByTransaction: vi.fn().mockResolvedValue({}),
+}));
 vi.mock("@/lib/ledger-proof", () => ({
   transactionIdsWithProof: vi.fn().mockResolvedValue(new Set()),
 }));
