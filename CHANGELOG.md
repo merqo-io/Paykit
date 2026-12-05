@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- The 404 page description uses 16px text on 390px phones (shared UI bump).
+- The 404 page description, error-page retry button and digest text use readable sizes on 390px phones (shared UI bump).
 
 ### Changed
 
