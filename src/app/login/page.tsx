@@ -23,8 +23,6 @@ const OAUTH_ERROR_MESSAGE = "Could not sign in with Google. Try again.";
 const LINK_ERROR_MESSAGE =
   "That link is invalid or has expired. Request a new one.";
 const CONNECT_ERROR_MESSAGE = "Could not connect. Try again.";
-const SIGNUP_DISABLED_MESSAGE =
-  "New sign-ups are closed right now. Contact support if you need an account.";
 
 export default function LoginPage() {
   return (
@@ -95,8 +93,6 @@ function LoginScreen() {
           emailRedirectTo: callbackUrl(),
         },
       });
-      // The shared authErrorMessage has no rule for signup_disabled.
-      if (error?.code === "signup_disabled") return SIGNUP_DISABLED_MESSAGE;
       if (error) return authErrorMessage(error, "signup");
       if (!result.session) {
         setShowInitialError(false);

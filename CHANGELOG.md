@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The 404 page description uses 16px text on 390px phones (shared UI bump).
+
+### Changed
+
+- Bumped `@merqo/ui` to pick up the shared `signup_disabled` sign-up message; the local copy of that mapping is removed.
+
 ## [0.13.1] - 2026-12-05
 
 ### Fixed
