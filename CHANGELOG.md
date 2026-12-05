@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-05
+
 ### Fixed
 
 - A refunded payment now shows "Refunded" (or "Partly refunded") on the Payments page straight after recording the refund, and a fully refunded row no longer offers Refund.
