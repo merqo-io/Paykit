@@ -27,7 +27,7 @@ password happens on `/reset-password`.
     `supabase.auth.resetPasswordForEmail`. The shared form asks for the
     email first, a failed call shows a plain sentence, and success toasts.
     Every callback maps Supabase errors through the shared
-    `authErrorMessage` (sign-up also maps `signup_disabled` locally to "New sign-ups are closed right now", since the shared rules lack it) and returns the final copy; a thrown failure shows
+    `authErrorMessage` (which covers `signup_disabled`) and returns the final copy; a thrown failure shows
     "Could not connect. Try again.". `mapError` is the identity because the
     form only passes it a string, which would lose the HTTP status the
     rate-limit rule matches. The reset link lands on `/auth/callback`, which
