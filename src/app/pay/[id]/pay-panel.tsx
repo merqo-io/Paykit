@@ -123,7 +123,7 @@ function ProofSummary({ proof }: { proof: Proof }) {
       )}
       <div className="min-w-0 text-left">
         <p className="text-base font-semibold">Screenshot attached</p>
-        <p className="truncate text-sm text-muted-foreground">
+        <p className="truncate text-base text-muted-foreground">
           {proof.file.name}
         </p>
       </div>
@@ -460,7 +460,7 @@ export function PayPanel({
             Save QR image
           </Button>
           {saveError && <InlineError message={saveError} />}
-          <p className="mx-auto max-w-xs text-center text-sm text-muted-foreground">
+          <p className="mx-auto max-w-xs text-center text-base text-muted-foreground">
             On this phone? Save the QR, then open your banking app and scan it
             from your photos.
           </p>
@@ -499,7 +499,7 @@ export function PayPanel({
           I&apos;ve paid
         </Button>
         {claimError && <InlineError message={claimError} />}
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-base text-muted-foreground">
           The seller checks your screenshot, then you go back to your order.
         </p>
       </div>
