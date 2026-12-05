@@ -131,3 +131,43 @@ describe("TransactionTable", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("TransactionTable refunds", () => {
+  const refundButtons = () =>
+    within(screen.getByRole("table")).queryAllByRole("button", {
+      name: "Refund",
+    });
+
+  it("offers Refund on a confirmed row with no refunds", () => {
+    render(<TransactionTable transactions={[TX]} isPro />);
+    expect(refundButtons().length).toBeGreaterThan(0);
+  });
+
+  it("shows Refunded and drops the Refund button once fully refunded", () => {
+    render(
+      <TransactionTable
+        transactions={[TX]}
+        isPro
+        refundedCents={{ tx1: 450 }}
+      />,
+    );
+    expect(refundButtons()).toHaveLength(0);
+    expect(
+      within(screen.getByRole("table")).getAllByText("Refunded").length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("keeps Refund on a partly refunded row", () => {
+    render(
+      <TransactionTable
+        transactions={[TX]}
+        isPro
+        refundedCents={{ tx1: 100 }}
+      />,
+    );
+    expect(refundButtons().length).toBeGreaterThan(0);
+    expect(
+      within(screen.getByRole("table")).getAllByText("Partly refunded").length,
+    ).toBeGreaterThan(0);
+  });
+});

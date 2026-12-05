@@ -125,6 +125,31 @@ describe("LoginPage", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("shows the closed sign-ups message when signUp fails with signup_disabled", async () => {
+    signUpMock.mockResolvedValue({
+      data: { session: null },
+      error: {
+        code: "signup_disabled",
+        status: 422,
+        message: "Signups not allowed",
+      },
+    });
+    const user = userEvent.setup();
+
+    render(<LoginPage />);
+
+    await user.click(
+      screen.getByRole("button", { name: /create an account/i }),
+    );
+    await user.type(screen.getByLabelText(/email/i), "new@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "New sign-ups are closed right now. Contact support if you need an account.",
+    );
+  });
+
   it("redirects to the dashboard when signUp returns a session", async () => {
     const push = vi.fn();
     const refresh = vi.fn();

@@ -13,6 +13,7 @@ import {
 import { countTransactionsBefore, queryTransactions } from "@/lib/transactions";
 import { transactionIdsWithProof } from "@/lib/ledger-proof";
 import { PageShell } from "@/components/page-shell";
+import { refundedCentsByTransaction } from "./refunded-totals";
 import { TransactionTable } from "./transaction-table";
 import { TransactionFilters } from "./transaction-filters";
 import { ListError } from "@/components/list/list-error";
@@ -73,6 +74,11 @@ export default async function TransactionsPage({
     result.rows.map((tx) => tx.id),
   );
 
+  const refundedCents = await refundedCentsByTransaction(
+    supabase,
+    result.rows.map((tx) => tx.id),
+  );
+
   const pageCount = Math.max(
     1,
     Math.ceil(result.total / TRANSACTIONS_PAGE_SIZE),
@@ -110,6 +116,7 @@ export default async function TransactionsPage({
             transactions={result.rows}
             isPro={isPaid}
             proofIds={[...proofIds]}
+            refundedCents={refundedCents}
             filtered={filtered}
           />
           <UrlPager

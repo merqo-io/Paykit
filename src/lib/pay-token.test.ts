@@ -1,15 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   hashPayToken,
-  mintPayToken,
+  derivePayToken,
   payTokenKey,
   payTokenMatches,
   payTokenSchema,
 } from "@/lib/pay-token";
 
-describe("mintPayToken", () => {
-  it("mints 43 base64url characters and a 64 hex hash of them", () => {
-    const { token, hash } = mintPayToken();
+describe("derivePayToken", () => {
+  it("derives 43 base64url characters and a 64 hex hash of them", () => {
+    const { token, hash } = derivePayToken("tx-1");
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(payTokenSchema.safeParse(token).success).toBe(true);
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
@@ -17,11 +17,22 @@ describe("mintPayToken", () => {
     expect(hash).not.toContain(token);
   });
 
-  it("mints a different token every time", () => {
-    const seen = new Set(
-      Array.from({ length: 50 }, () => mintPayToken().token),
-    );
-    expect(seen.size).toBe(50);
+  it("derives the same token for a transaction and another for another", () => {
+    expect(derivePayToken("tx-1")).toEqual(derivePayToken("tx-1"));
+    expect(derivePayToken("tx-1").token).not.toBe(derivePayToken("tx-2").token);
+  });
+
+  it("derives another token under another secret", () => {
+    const before = derivePayToken("tx-1").token;
+    vi.stubEnv("PAY_TOKEN_SECRET", "another-secret");
+    expect(derivePayToken("tx-1").token).not.toBe(before);
+    vi.unstubAllEnvs();
+  });
+
+  it("throws when PAY_TOKEN_SECRET is unset", () => {
+    vi.stubEnv("PAY_TOKEN_SECRET", "");
+    expect(() => derivePayToken("tx-1")).toThrow(/PAY_TOKEN_SECRET/);
+    vi.unstubAllEnvs();
   });
 });
 
@@ -39,7 +50,7 @@ describe("payTokenSchema", () => {
 });
 
 describe("payTokenMatches", () => {
-  const { token, hash } = mintPayToken();
+  const { token, hash } = derivePayToken("tx-1");
 
   it("accepts the token the hash was made from", () => {
     expect(payTokenMatches(token, hash)).toBe(true);
@@ -51,7 +62,7 @@ describe("payTokenMatches", () => {
   });
 
   it("refuses another transaction's token", () => {
-    expect(payTokenMatches(mintPayToken().token, hash)).toBe(false);
+    expect(payTokenMatches(derivePayToken("tx-2").token, hash)).toBe(false);
   });
 
   it.each([
@@ -68,7 +79,7 @@ describe("payTokenMatches", () => {
 
 describe("payTokenKey", () => {
   it("is 16 hex characters, stable for a token, and not the token", () => {
-    const { token } = mintPayToken();
+    const { token } = derivePayToken("tx-1");
     const key = payTokenKey(token);
     expect(key).toMatch(/^[0-9a-f]{16}$/);
     expect(payTokenKey(token)).toBe(key);

@@ -349,11 +349,12 @@ describe("createCheckout for the hosted pay page", () => {
 
   it("stores the hash of the token it returns, with the address and title", async () => {
     const { createCheckout } = await import("./checkout");
-    const { hashPayToken } = await import("./pay-token");
+    const { hashPayToken, derivePayToken } = await import("./pay-token");
     const result = await createCheckout({ ...INPUT, hostedPay: HOSTED });
     if (!result.ok || !result.payToken) throw new Error("expected a token");
     expect(result.status).toBe("pending");
     const inserted = transactionInsert.mock.calls[0]![0];
+    expect(result.payToken).toBe(derivePayToken(inserted.id as string).token);
     expect(inserted).toMatchObject({
       pay_token_hash: hashPayToken(result.payToken),
       return_url: HOSTED.returnUrl,
@@ -374,23 +375,83 @@ describe("createCheckout for the hosted pay page", () => {
     });
   });
 
-  it("replaces the stored hash on a replay and reports the status the row holds", async () => {
-    replay();
+  it("returns the same token on a replay without writing", async () => {
     const { createCheckout } = await import("./checkout");
-    const { hashPayToken } = await import("./pay-token");
+    const { derivePayToken } = await import("./pay-token");
+    const { token, hash } = derivePayToken("tx1");
+    replay({
+      ...EXISTING,
+      pay_token_hash: hash,
+      return_url: HOSTED.returnUrl,
+      pay_title: HOSTED.title,
+    });
     const first = await createCheckout({ ...INPUT, hostedPay: HOSTED });
     const second = await createCheckout({ ...INPUT, hostedPay: HOSTED });
     if (!first.ok || !second.ok) throw new Error("expected two checkouts");
-    if (!first.payToken || !second.payToken) throw new Error("no token");
-    expect(first.payToken).not.toBe(second.payToken);
+    expect(first.payToken).toBe(token);
+    expect(second.payToken).toBe(token);
     expect(second.status).toBe("claimed");
+    expect(transactionUpdate).not.toHaveBeenCalled();
+    expect(auditInsert).not.toHaveBeenCalled();
+  });
+
+  it("moves a row with an older random hash to the derived token once", async () => {
+    replay({
+      ...EXISTING,
+      pay_token_hash: "a".repeat(64),
+      return_url: HOSTED.returnUrl,
+      pay_title: HOSTED.title,
+    });
+    hostedUpdateSelect.mockResolvedValue({
+      data: [{ id: "tx1" }],
+      error: null,
+    });
+    const { createCheckout } = await import("./checkout");
+    const { derivePayToken } = await import("./pay-token");
+    const { token, hash } = derivePayToken("tx1");
+    const result = await createCheckout({ ...INPUT, hostedPay: HOSTED });
+    if (!result.ok) throw new Error("expected a checkout");
+    expect(result.payToken).toBe(token);
+    expect(transactionUpdate).toHaveBeenCalledTimes(1);
     expect(transactionUpdate).toHaveBeenLastCalledWith({
-      pay_token_hash: hashPayToken(second.payToken),
+      pay_token_hash: hash,
       return_url: HOSTED.returnUrl,
       pay_title: HOSTED.title,
     });
     expect(hostedUpdateEq).toHaveBeenLastCalledWith("id", "tx1");
-    expect(auditInsert).not.toHaveBeenCalled();
+  });
+
+  it("updates the return address of a replay that changed it, keeping the token", async () => {
+    const { derivePayToken } = await import("./pay-token");
+    const { token, hash } = derivePayToken("tx1");
+    replay({
+      ...EXISTING,
+      pay_token_hash: hash,
+      return_url: "https://qkit.merqo.io/old",
+      pay_title: HOSTED.title,
+    });
+    hostedUpdateSelect.mockResolvedValue({
+      data: [{ id: "tx1" }],
+      error: null,
+    });
+    const { createCheckout } = await import("./checkout");
+    const result = await createCheckout({ ...INPUT, hostedPay: HOSTED });
+    if (!result.ok) throw new Error("expected a checkout");
+    expect(result.payToken).toBe(token);
+    expect(transactionUpdate).toHaveBeenLastCalledWith({
+      pay_token_hash: hash,
+      return_url: HOSTED.returnUrl,
+      pay_title: HOSTED.title,
+    });
+  });
+
+  it("fails clearly when PAY_TOKEN_SECRET is unset", async () => {
+    vi.stubEnv("PAY_TOKEN_SECRET", "");
+    const { createCheckout } = await import("./checkout");
+    await expect(
+      createCheckout({ ...INPUT, hostedPay: HOSTED }),
+    ).rejects.toThrow(/PAY_TOKEN_SECRET/);
+    vi.unstubAllEnvs();
   });
 
   it.each([

@@ -51,16 +51,51 @@ const BASE_COLUMNS: DataTableColumn<Transaction>[] = [
 
 // Refunds are Pro-only, so the column exists or it doesn't — an empty cell
 // would still widen the table for a Free vendor.
-function canRefund(tx: Transaction, isPro: boolean) {
-  return isPro && tx.status === "confirmed";
+function canRefund(
+  tx: Transaction,
+  isPro: boolean,
+  refundedCents: Record<string, number>,
+) {
+  return (
+    isPro &&
+    tx.status === "confirmed" &&
+    (refundedCents[tx.id] ?? 0) < tx.amount_cents
+  );
 }
 
-const REFUND_COLUMN: DataTableColumn<Transaction> = {
-  header: "Refund",
-  className: "hidden sm:table-cell",
-  cell: (tx) =>
-    canRefund(tx, true) ? <RefundDialog transactionId={tx.id} /> : null,
-};
+// A refund is its own row, so the transaction status stays "confirmed".
+function RefundedNote({
+  tx,
+  refundedCents,
+}: {
+  tx: Transaction;
+  refundedCents: Record<string, number>;
+}) {
+  const cents = refundedCents[tx.id] ?? 0;
+  if (cents === 0) return null;
+  return (
+    <span className="text-xs text-muted-foreground">
+      {cents >= tx.amount_cents ? "Refunded" : "Partly refunded"}
+    </span>
+  );
+}
+
+function refundColumn(
+  refundedCents: Record<string, number>,
+): DataTableColumn<Transaction> {
+  return {
+    header: "Refund",
+    className: "hidden sm:table-cell",
+    cell: (tx) => (
+      <div className="flex flex-col items-start gap-1">
+        <RefundedNote tx={tx} refundedCents={refundedCents} />
+        {canRefund(tx, true, refundedCents) ? (
+          <RefundDialog transactionId={tx.id} />
+        ) : null}
+      </div>
+    ),
+  };
+}
 
 function proofColumn(
   proofIds: ReadonlySet<string>,
@@ -78,6 +113,7 @@ function proofColumn(
 function actionsColumn(
   proofIds: ReadonlySet<string>,
   isPro: boolean,
+  refundedCents: Record<string, number>,
 ): DataTableColumn<Transaction> {
   return {
     header: "Actions",
@@ -85,7 +121,10 @@ function actionsColumn(
     cell: (tx) => (
       <div className="flex flex-col items-start gap-2">
         {proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null}
-        {canRefund(tx, isPro) ? <RefundDialog transactionId={tx.id} /> : null}
+        {isPro ? <RefundedNote tx={tx} refundedCents={refundedCents} /> : null}
+        {canRefund(tx, isPro, refundedCents) ? (
+          <RefundDialog transactionId={tx.id} />
+        ) : null}
       </div>
     ),
   };
@@ -95,12 +134,15 @@ export function TransactionTable({
   transactions,
   isPro,
   proofIds = [],
+  refundedCents = {},
   filtered = false,
 }: {
   transactions: Transaction[];
   isPro: boolean;
   /** Ids of rows that have a stored payment screenshot. */
   proofIds?: string[];
+  /** Total refunded cents per transaction id. */
+  refundedCents?: Record<string, number>;
   /** True when search or filters narrow the list, so empty means "no match". */
   filtered?: boolean;
 }) {
@@ -129,8 +171,10 @@ export function TransactionTable({
   const columns = [
     ...BASE_COLUMNS,
     ...(withProof.size > 0 ? [proofColumn(withProof)] : []),
-    ...(isPro ? [REFUND_COLUMN] : []),
-    ...(withProof.size > 0 || isPro ? [actionsColumn(withProof, isPro)] : []),
+    ...(isPro ? [refundColumn(refundedCents)] : []),
+    ...(withProof.size > 0 || isPro
+      ? [actionsColumn(withProof, isPro, refundedCents)]
+      : []),
   ];
   return (
     <div className="min-w-0 overflow-x-auto">

@@ -85,6 +85,7 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   action — it only validates shape/UX. Also appends an `admin_audit` row
   (`recordAudit()`, imported from `lib/admin-audit.ts`) so a vendor's own
   refund is reconstructable later, not just admin-console actions.
+- `refunded-totals.ts` — `refundedCentsByTransaction` sums the vendor's `refunds` rows per transaction id for the page. A refund is its own row and never changes `transactions.status`, so the table reads these totals to show "Refunded" / "Partly refunded" and to hide Refund once the amount is fully refunded; `refunded-totals.test.ts` covers it.
 - `actions.test.ts` — unit coverage for `issueRefundAction`.
 - `page.dom.test.tsx` — awaits `TransactionsPage()` directly and renders
   the result (same pattern as `dashboard/layout.dom.test.tsx`), with
