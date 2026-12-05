@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The shared Privacy Policy gains an "Order receipts by email" section and lists Resend as a sub-processor (shared UI bump to v0.73.2); vendors are asked to accept the 2026-12-06 version on next sign-in.
+
 ### Fixed
 
 - The 404 page description, error-page retry button and digest text use readable sizes on 390px phones (shared UI bump).
