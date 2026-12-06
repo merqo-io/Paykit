@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A phone-first confirm page at `/dashboard/confirm/<transactionId>` (and a lookup by `?kit=&order_ref=`) to accept or decline a payment with its screenshot, and a counter page at `/dashboard/counter/<transactionId>` with a full-width PayNow QR and "Mark paid". Both notify the originating app and honour a valid `return_to`.
+
 ### Changed
 
 - The shared Privacy Policy gains an "Order receipts by email" section and lists Resend as a sub-processor (shared UI bump to v0.73.2); vendors are asked to accept the 2026-12-06 version on next sign-in.

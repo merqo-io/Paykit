@@ -11,13 +11,8 @@ import {
   DialogTitle,
 } from "@merqo/ui/primitives";
 
+import { amountHint } from "@/lib/amount-hint";
 import { loadPaymentProofAction, type ProofState } from "./actions";
-
-function amountHint(match: boolean | null): string | null {
-  if (match === true) return "Amount found in screenshot";
-  if (match === false) return "Amount not found";
-  return null;
-}
 
 export function ProofDialog({ transactionId }: { transactionId: string }) {
   const [open, setOpen] = useState(false);

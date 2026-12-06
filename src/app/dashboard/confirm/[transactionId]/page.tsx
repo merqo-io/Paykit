@@ -1,0 +1,117 @@
+import type { Metadata } from "next";
+import { ElevatedCard, Money } from "@merqo/ui";
+import { getVendorSession } from "@/lib/vendor-session";
+import { pathWithSearch, familyReturnUrl } from "@/lib/return-to";
+import { requireOwnTransaction } from "@/lib/vendor-transaction";
+import { loadVendorProof } from "@/lib/ledger-proof";
+import { amountHint } from "@/lib/amount-hint";
+// eslint-disable-next-line no-restricted-imports -- signing the private proof URL needs the service role; ownership is checked first
+import { createServiceClient } from "@/lib/supabase/server";
+import type { Transaction } from "@/lib/types";
+import { PageShell } from "@/components/page-shell";
+import { TransactionStatusBadge } from "../../transactions/transaction-status-badge";
+import { ResolveButtons } from "../resolve-buttons";
+
+export const metadata: Metadata = { title: "Confirm payment" };
+
+type VendorSupabase = Awaited<ReturnType<typeof getVendorSession>>["supabase"];
+
+async function ProofSection({
+  tx,
+  supabase,
+  vendorId,
+}: {
+  tx: Transaction;
+  supabase: VendorSupabase;
+  vendorId: string;
+}) {
+  const proof =
+    tx.status === "pending"
+      ? null
+      : await loadVendorProof(
+          supabase,
+          await createServiceClient(),
+          vendorId,
+          tx.id,
+        );
+  const evidence = proof?.status === "ok" ? proof.evidence : null;
+  const hint = evidence ? amountHint(evidence.signals.amount_match) : null;
+  const duplicate = evidence?.signals.duplicate_of;
+
+  return (
+    <>
+      {evidence?.proof_url && (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed storage URL, not optimisable by next/image
+        <img
+          src={evidence.proof_url}
+          alt="Customer payment screenshot"
+          referrerPolicy="no-referrer"
+          className="max-h-[50vh] w-full rounded-md border border-border object-contain"
+        />
+      )}
+      {tx.status === "claimed" && !evidence?.proof_url && (
+        <p className="text-center text-sm text-muted-foreground">
+          No screenshot. Check your bank before you accept.
+        </p>
+      )}
+      {(hint || duplicate) && (
+        <div className="space-y-1 text-center text-sm">
+          {hint && <p>{hint}</p>}
+          {duplicate && (
+            <p className="text-destructive">
+              Same screenshot as another payment: {duplicate.order_ref}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+export default async function ConfirmPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ transactionId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ transactionId }, rawSearch] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const { supabase, user } = await getVendorSession(
+    pathWithSearch(`/dashboard/confirm/${transactionId}`, rawSearch),
+  );
+  const tx = await requireOwnTransaction(supabase, user.id, transactionId);
+  const returnTo = familyReturnUrl(rawSearch.return_to) ?? undefined;
+
+  return (
+    <PageShell title="Confirm payment" width="form">
+      <ElevatedCard as="section" className="space-y-5 p-5">
+        <div className="space-y-1 text-center">
+          <p className="text-4xl font-semibold">
+            <Money cents={tx.amount_cents} />
+          </p>
+          <p className="text-muted-foreground">Order {tx.order_ref}</p>
+          <div className="flex justify-center">
+            <TransactionStatusBadge status={tx.status} />
+          </div>
+        </div>
+
+        <ProofSection tx={tx} supabase={supabase} vendorId={user.id} />
+
+        {tx.status === "confirmed" ? (
+          <p role="status" className="text-center text-lg font-medium">
+            Payment accepted.
+          </p>
+        ) : (
+          <ResolveButtons
+            transactionId={tx.id}
+            canDecline={tx.status === "claimed"}
+            returnTo={returnTo}
+          />
+        )}
+      </ElevatedCard>
+    </PageShell>
+  );
+}
