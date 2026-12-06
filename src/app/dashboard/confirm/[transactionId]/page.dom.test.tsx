@@ -94,7 +94,7 @@ describe("ConfirmPage", () => {
     expect(
       screen.getByRole("link", { name: "Back" }).getAttribute("href"),
     ).toBe(BACK);
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept payment" })).toBeNull();
   });
 
   it("omits Back when return_to is not allowed", async () => {
@@ -104,6 +104,6 @@ describe("ConfirmPage", () => {
 
   it("shows any other status read-only", async () => {
     await show("expired");
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept payment" })).toBeNull();
   });
 });

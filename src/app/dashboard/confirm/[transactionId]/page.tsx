@@ -15,27 +15,35 @@ import { ResolveButtons } from "../resolve-buttons";
 
 export const metadata: Metadata = { title: "Confirm payment" };
 
-type VendorSupabase = Awaited<ReturnType<typeof getVendorSession>>["supabase"];
+type Evidence = NonNullable<
+  Extract<
+    Awaited<ReturnType<typeof loadVendorProof>>,
+    { status: "ok" }
+  >["evidence"]
+>;
 
-async function ProofSection({
+async function loadEvidence(
+  tx: Transaction,
+  supabase: Awaited<ReturnType<typeof getVendorSession>>["supabase"],
+  vendorId: string,
+): Promise<Evidence | null> {
+  if (tx.status === "pending") return null;
+  const proof = await loadVendorProof(
+    supabase,
+    await createServiceClient(),
+    vendorId,
+    tx.id,
+  );
+  return proof.status === "ok" ? proof.evidence : null;
+}
+
+function ProofSection({
   tx,
-  supabase,
-  vendorId,
+  evidence,
 }: {
   tx: Transaction;
-  supabase: VendorSupabase;
-  vendorId: string;
+  evidence: Evidence | null;
 }) {
-  const proof =
-    tx.status === "pending"
-      ? null
-      : await loadVendorProof(
-          supabase,
-          await createServiceClient(),
-          vendorId,
-          tx.id,
-        );
-  const evidence = proof?.status === "ok" ? proof.evidence : null;
   const hint = evidence ? amountHint(evidence.signals.amount_match) : null;
   const duplicate = evidence?.signals.duplicate_of;
 
@@ -69,6 +77,8 @@ async function ProofSection({
   );
 }
 
+const KNOWN_STATUSES = new Set(["pending", "claimed", "confirmed"]);
+
 export default async function ConfirmPage({
   params,
   searchParams,
@@ -84,6 +94,7 @@ export default async function ConfirmPage({
     pathWithSearch(`/dashboard/confirm/${transactionId}`, rawSearch),
   );
   const tx = await requireOwnTransaction(supabase, user.id, transactionId);
+  const evidence = await loadEvidence(tx, supabase, user.id);
   const returnTo = familyReturnUrl(rawSearch.return_to) ?? undefined;
 
   return (
@@ -95,11 +106,17 @@ export default async function ConfirmPage({
           </p>
           <p className="text-muted-foreground">Order {tx.order_ref}</p>
           <div className="flex justify-center">
-            <TransactionStatusBadge status={tx.status} />
+            {KNOWN_STATUSES.has(tx.status) ? (
+              <TransactionStatusBadge status={tx.status} />
+            ) : (
+              <span className="text-muted-foreground capitalize">
+                {tx.status}
+              </span>
+            )}
           </div>
         </div>
 
-        <ProofSection tx={tx} supabase={supabase} vendorId={user.id} />
+        <ProofSection tx={tx} evidence={evidence} />
 
         {tx.status === "confirmed" && (
           <DoneNotice message="Payment accepted." backTo={returnTo} />

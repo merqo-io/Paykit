@@ -3,8 +3,15 @@ import { Component, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const { actionMock } = vi.hoisted(() => ({ actionMock: vi.fn() }));
-vi.mock("./actions", () => ({ resolvePaymentAction: actionMock }));
+// A vi.fn that rejects leaves an unhandled derived promise, so the redirect case uses a plain function.
+const { actionMock, plain } = vi.hoisted(() => ({
+  actionMock: vi.fn(),
+  plain: { fn: null as null | (() => Promise<never>) },
+}));
+vi.mock("./actions", () => ({
+  resolvePaymentAction: (...args: unknown[]) =>
+    plain.fn ? plain.fn() : actionMock(...args),
+}));
 
 import { ResolveButtons } from "./resolve-buttons";
 
@@ -25,7 +32,10 @@ class Boundary extends Component<
   }
 }
 
-beforeEach(() => actionMock.mockReset());
+beforeEach(() => {
+  actionMock.mockReset();
+  plain.fn = null;
+});
 
 describe("ResolveButtons", () => {
   it("shows Accept only, or Accept and Decline, as told", () => {
@@ -82,7 +92,9 @@ describe("ResolveButtons", () => {
     const redirectError = Object.assign(new Error("NEXT_REDIRECT"), {
       digest: "NEXT_REDIRECT;replace;https://qkit.merqo.io/x;307;",
     });
-    actionMock.mockRejectedValue(redirectError);
+    plain.fn = async () => {
+      throw redirectError;
+    };
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(
       <Boundary>
