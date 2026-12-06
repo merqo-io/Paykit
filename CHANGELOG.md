@@ -4,13 +4,11 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.14.0] - 2026-12-06
+## [0.15.0] - 2026-12-06
 
-### Changed
+### Added
 
-- The automatic screenshot amount check now runs only for Pro and Event Pass vendors. Free vendors still claim and confirm as before and see no amount hint on proof.
-
-## [Unreleased]
+- A phone-first confirm page at `/dashboard/confirm/<transactionId>` (and a lookup by `?kit=&order_ref=`) to accept or decline a payment with its screenshot, and a counter page at `/dashboard/counter/<transactionId>` with a full-width PayNow QR and "Mark paid". Both notify the originating app and honour a valid `return_to`.
 
 ### Changed
 
@@ -23,6 +21,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Bumped `@merqo/ui` to pick up the shared `signup_disabled` sign-up message; the local copy of that mapping is removed.
+
+## [0.14.0] - 2026-12-06
+
+### Changed
+
+- The automatic screenshot amount check now runs only for Pro and Event Pass vendors. Free vendors still claim and confirm as before and see no amount hint on proof.
 
 ## [0.13.1] - 2026-12-05
 
