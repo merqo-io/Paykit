@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { Money } from "@merqo/ui";
 import type { TxStatus } from "@/lib/types";
+import { DoneNotice } from "../confirm/done-notice";
 import { ResolveButtons } from "../confirm/resolve-buttons";
 import { counterStatusAction } from "./actions";
 
@@ -27,10 +28,16 @@ export function CounterView({
   const [status, setStatus] = useState<TxStatus>(initialStatus);
 
   useEffect(() => {
-    if (status === "confirmed") return;
+    if (status !== "pending" && status !== "claimed") return;
     const timer = setInterval(async () => {
-      const next = await counterStatusAction(transactionId);
-      if (next) setStatus(next);
+      if (document.visibilityState !== "visible") return;
+      try {
+        const next = await counterStatusAction(transactionId);
+        if (next) setStatus(next);
+        else clearInterval(timer);
+      } catch {
+        clearInterval(timer);
+      }
     }, POLL_MS);
     return () => clearInterval(timer);
   }, [status, transactionId]);
@@ -48,11 +55,10 @@ export function CounterView({
           viewBox="0 0 256 256"
         />
       </div>
-      {status === "confirmed" ? (
-        <p role="status" className="text-xl font-medium">
-          Payment received.
-        </p>
-      ) : (
+      {status === "confirmed" && (
+        <DoneNotice message="Payment received." backTo={returnTo} />
+      )}
+      {(status === "pending" || status === "claimed") && (
         <div className="w-full space-y-3">
           <p role="status" className="text-center text-muted-foreground">
             {status === "claimed"

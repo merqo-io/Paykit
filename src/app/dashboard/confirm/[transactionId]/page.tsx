@@ -10,6 +10,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import type { Transaction } from "@/lib/types";
 import { PageShell } from "@/components/page-shell";
 import { TransactionStatusBadge } from "../../transactions/transaction-status-badge";
+import { DoneNotice } from "../done-notice";
 import { ResolveButtons } from "../resolve-buttons";
 
 export const metadata: Metadata = { title: "Confirm payment" };
@@ -100,11 +101,10 @@ export default async function ConfirmPage({
 
         <ProofSection tx={tx} supabase={supabase} vendorId={user.id} />
 
-        {tx.status === "confirmed" ? (
-          <p role="status" className="text-center text-lg font-medium">
-            Payment accepted.
-          </p>
-        ) : (
+        {tx.status === "confirmed" && (
+          <DoneNotice message="Payment accepted." backTo={returnTo} />
+        )}
+        {(tx.status === "pending" || tx.status === "claimed") && (
           <ResolveButtons
             transactionId={tx.id}
             canDecline={tx.status === "claimed"}

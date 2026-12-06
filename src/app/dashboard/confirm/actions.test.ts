@@ -75,4 +75,16 @@ describe("resolvePaymentAction", () => {
     expect(out.status).toBe("error");
     expect(applyMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["not_allowed", "This payment changed. Reload to see its status."],
+    ["unavailable", "Could not save. Try again."],
+  ])("maps %s to a plain error", async (status, message) => {
+    applyMock.mockResolvedValue({ status });
+    expect(await resolvePaymentAction(TX_ID, "confirm")).toEqual({
+      status: "error",
+      message,
+    });
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
 });

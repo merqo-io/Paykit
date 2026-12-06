@@ -4,8 +4,8 @@ import type {
   createServiceClient,
 } from "@/lib/supabase/server";
 import { TRANSACTION_COLUMNS } from "@/lib/columns";
-import { recordPaymentAudit } from "@/lib/payment-audit";
-import { schedulePaymentStatusCallback } from "@/lib/payment-status-callback";
+import { applyGuardedTransition } from "@/lib/guarded-transition";
+import { confirmTransition, unclaimTransition } from "@/lib/tx-state";
 import type { Transaction, TxStatus } from "@/lib/types";
 
 type VendorClient = Awaited<ReturnType<typeof createServerClient>>;
@@ -19,7 +19,9 @@ export type VendorTransitionResult =
 
 const RULES = {
   confirm: {
+    transition: confirmTransition,
     from: ["pending", "claimed"] as TxStatus[],
+    target: "confirmed" as const,
     patch: () => ({
       status: "confirmed" as const,
       confirmed_at: new Date().toISOString(),
@@ -27,7 +29,9 @@ const RULES = {
     audit: "confirmed" as const,
   },
   decline: {
+    transition: unclaimTransition,
     from: ["claimed"] as TxStatus[],
+    target: "pending" as const,
     patch: () => ({ status: "pending" as const, claimed_at: null }),
     audit: "unclaimed" as const,
   },
@@ -37,7 +41,9 @@ const RULES = {
  * Confirms or declines one of the vendor's own transactions from the
  * dashboard, with the same status moves, audit rows and kit callback as the
  * kit API routes. Ownership is read through the vendor's RLS-scoped client
- * first because the guarded update runs as the service role.
+ * first because the guarded update runs as the service role. Unlike the kit
+ * routes, a status the move cannot start from (e.g. expired) is `not_allowed`
+ * rather than a 200 no-op, so the vendor is never told it was accepted.
  */
 export async function applyVendorDecision(
   db: { vendor: VendorClient; service: ServiceClient },
@@ -58,33 +64,28 @@ export async function applyVendorDecision(
   if (!current) return { status: "not_found" };
 
   const rule = RULES[decision];
-  const from: readonly string[] = rule.from;
-  if (decision === "confirm" && current.status === "confirmed")
-    return { status: "ok", row: current };
-  if (!from.includes(current.status)) return { status: "not_allowed" };
-
-  const { data: updated, error: updateError } = await db.service
-    .from("transactions")
-    .update(rule.patch())
-    .eq("id", transactionId)
-    .eq("vendor_id", vendorId)
-    .in("status", [...rule.from])
-    .select(TRANSACTION_COLUMNS)
-    .maybeSingle();
-  if (updateError) {
-    console.error("vendor decision: update failed", updateError.message);
-    return { status: "unavailable" };
+  const { changed } = rule.transition(current.status);
+  if (!changed) {
+    return current.status === rule.target
+      ? { status: "ok", row: current }
+      : { status: "not_allowed" };
   }
-  // A concurrent write moved the row first, so this decision no longer applies.
-  if (!updated) return { status: "not_allowed" };
 
-  await recordPaymentAudit(db.service, {
-    transactionId,
-    kitSlug: updated.kit_slug,
-    action: rule.audit,
+  const result = await applyGuardedTransition(db.service, {
+    id: transactionId,
+    scope: { column: "vendor_id", value: vendorId },
+    from: rule.from,
+    patch: rule.patch(),
+    audit: rule.audit,
     detail: { by: "vendor_dashboard" },
   });
-  schedulePaymentStatusCallback(updated);
+  if (result.outcome === "unavailable") return { status: "unavailable" };
+  if (result.outcome === "lost") {
+    if (!result.row) return { status: "not_found" };
+    return result.row.status === rule.target
+      ? { status: "ok", row: result.row }
+      : { status: "not_allowed" };
+  }
   revalidatePath("/dashboard", "layout");
-  return { status: "ok", row: updated };
+  return { status: "ok", row: result.row };
 }

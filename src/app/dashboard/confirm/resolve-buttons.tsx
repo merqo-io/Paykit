@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { FormError } from "@merqo/ui";
 import { Button } from "@merqo/ui/primitives";
 import { resolvePaymentAction, type ResolveState } from "./actions";
+import { DoneNotice } from "./done-notice";
 
 export function ResolveButtons({
   transactionId,
@@ -27,11 +28,14 @@ export function ResolveButtons({
 
   if (state?.status === "done") {
     return (
-      <p role="status" className="text-center text-lg font-medium">
-        {state.outcome === "confirmed"
-          ? "Payment accepted."
-          : "Payment declined. The customer can try again."}
-      </p>
+      <DoneNotice
+        message={
+          state.outcome === "confirmed"
+            ? "Payment accepted."
+            : "Payment declined. The customer can try again."
+        }
+        backTo={returnTo}
+      />
     );
   }
 

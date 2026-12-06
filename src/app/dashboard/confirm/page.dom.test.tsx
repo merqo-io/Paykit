@@ -83,4 +83,16 @@ describe("ConfirmLookupPage", () => {
     await run({});
     expect(screen.getByLabelText("Order reference")).toBeTruthy();
   });
+
+  it("does not query for an over-long kit or order reference", async () => {
+    const { client, eqs } = supabase({ id: TX_ID });
+    sessionMock.mockResolvedValue({ supabase: client, user: { id: "v1" } });
+    await run({ kit: "k".repeat(33), order_ref: "A-1" });
+    await run({ kit: "qkit", order_ref: "o".repeat(129) });
+    expect(eqs).toEqual([]);
+    expect(redirectMock).not.toHaveBeenCalled();
+    expect(
+      screen.getAllByText("No payment found for that order.").length,
+    ).toBeGreaterThan(0);
+  });
 });

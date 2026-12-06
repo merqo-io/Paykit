@@ -12,8 +12,31 @@ import { PageShell } from "@/components/page-shell";
 
 export const metadata: Metadata = { title: "Find a payment" };
 
+const MAX_KIT = 32;
+const MAX_ORDER_REF = 128;
+
 const first = (v: string | string[] | undefined) =>
   (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+
+type VendorSupabase = Awaited<ReturnType<typeof getVendorSession>>["supabase"];
+
+async function findOwnTransactionId(
+  supabase: VendorSupabase,
+  vendorId: string,
+  kit: string,
+  orderRef: string,
+): Promise<string | null> {
+  if (kit.length > MAX_KIT || orderRef.length > MAX_ORDER_REF) return null;
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("id")
+    .eq("vendor_id", vendorId)
+    .eq("kit_slug", kit)
+    .eq("order_ref", orderRef)
+    .maybeSingle();
+  if (error) console.error("confirm lookup: read failed", error.message);
+  return data?.id ?? null;
+}
 
 export default async function ConfirmLookupPage({
   searchParams,
@@ -30,17 +53,8 @@ export default async function ConfirmLookupPage({
 
   let notFound = false;
   if (kit && orderRef) {
-    const { data, error } = await supabase
-      .from("transactions")
-      .select("id")
-      .eq("vendor_id", user.id)
-      .eq("kit_slug", kit)
-      .eq("order_ref", orderRef)
-      .maybeSingle();
-    if (error) console.error("confirm lookup: read failed", error.message);
-    if (data) {
-      redirect(pathWithReturnTo(`/dashboard/confirm/${data.id}`, returnTo));
-    }
+    const id = await findOwnTransactionId(supabase, user.id, kit, orderRef);
+    if (id) redirect(pathWithReturnTo(`/dashboard/confirm/${id}`, returnTo));
     notFound = true;
   }
 
@@ -54,7 +68,13 @@ export default async function ConfirmLookupPage({
         {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
         <div className="space-y-2">
           <Label htmlFor="kit">App</Label>
-          <Input id="kit" name="kit" defaultValue={kit || "qkit"} required />
+          <Input
+            id="kit"
+            name="kit"
+            defaultValue={kit || "qkit"}
+            maxLength={MAX_KIT}
+            required
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="order_ref">Order reference</Label>
@@ -62,6 +82,7 @@ export default async function ConfirmLookupPage({
             id="order_ref"
             name="order_ref"
             defaultValue={orderRef}
+            maxLength={MAX_ORDER_REF}
             required
           />
         </div>
