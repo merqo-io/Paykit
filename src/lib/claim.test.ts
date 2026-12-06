@@ -1,16 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { storeMock, amountCheckMock, callbackMock } = vi.hoisted(() => ({
-  storeMock: vi.fn(),
-  amountCheckMock: vi.fn(),
-  callbackMock: vi.fn(),
-}));
+const { storeMock, amountCheckMock, callbackMock, planMock } = vi.hoisted(
+  () => ({
+    planMock: vi.fn(),
+    storeMock: vi.fn(),
+    amountCheckMock: vi.fn(),
+    callbackMock: vi.fn(),
+  }),
+);
 
 vi.mock("@/lib/payment-evidence", () => ({
   storeScreenshotEvidence: storeMock,
 }));
 vi.mock("@/lib/proof-amount-check", () => ({
   scheduleProofAmountCheck: amountCheckMock,
+}));
+vi.mock("@/lib/vendor-entitlement", () => ({
+  readVendorPlan: planMock,
 }));
 vi.mock("@/lib/payment-status-callback", () => ({
   schedulePaymentStatusCallback: callbackMock,
@@ -83,6 +89,7 @@ const AUDIT = { kitSlug: "qkit" };
 beforeEach(() => {
   storeMock.mockReset().mockResolvedValue(true);
   amountCheckMock.mockReset();
+  planMock.mockReset().mockResolvedValue("pro");
   callbackMock.mockReset();
   updateMock.mockClear();
   eqCalls.length = 0;
@@ -143,6 +150,23 @@ describe("claimTransaction", () => {
     await claimTransaction(supabase, ROW, PROOF, AUDIT);
     expect(order).toEqual(["store", "claim"]);
     expect(amountCheckMock).toHaveBeenCalledWith(supabase, ROW, PROOF);
+  });
+
+  it.each([["free"], [null]])(
+    "skips the amount check and still claims when the plan is %s",
+    async (plan) => {
+      planMock.mockResolvedValue(plan);
+      const outcome = await claimTransaction(supabase, ROW, PROOF, AUDIT);
+      expect(outcome).toEqual({ ok: true, row: CLAIMED });
+      expect(amountCheckMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("skips the amount check and still claims when the plan lookup throws", async () => {
+    planMock.mockRejectedValue(new Error("down"));
+    const outcome = await claimTransaction(supabase, ROW, PROOF, AUDIT);
+    expect(outcome).toEqual({ ok: true, row: CLAIMED });
+    expect(amountCheckMock).not.toHaveBeenCalled();
   });
 
   it("claims nothing when the screenshot cannot be stored", async () => {
