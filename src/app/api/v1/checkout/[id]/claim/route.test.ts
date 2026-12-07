@@ -309,10 +309,14 @@ describe("payment-status callback on claim", () => {
   });
 });
 
-const { storeEvidenceMock, scheduleAmountCheckMock } = vi.hoisted(() => ({
-  storeEvidenceMock: vi.fn(),
-  scheduleAmountCheckMock: vi.fn(),
-}));
+const { storeEvidenceMock, scheduleAmountCheckMock, planMock } = vi.hoisted(
+  () => ({
+    storeEvidenceMock: vi.fn(),
+    scheduleAmountCheckMock: vi.fn(),
+    planMock: vi.fn(),
+  }),
+);
+vi.mock("@/lib/vendor-entitlement", () => ({ readVendorPlan: planMock }));
 vi.mock("@/lib/payment-evidence", () => ({
   storeScreenshotEvidence: storeEvidenceMock,
 }));
@@ -322,6 +326,7 @@ vi.mock("@/lib/proof-amount-check", () => ({
 beforeEach(() => {
   storeEvidenceMock.mockReset().mockResolvedValue(true);
   scheduleAmountCheckMock.mockReset();
+  planMock.mockReset().mockResolvedValue("pro");
 });
 
 describe("payment proof on claim", () => {
@@ -378,6 +383,13 @@ describe("payment proof on claim", () => {
     expect(storeEvidenceMock.mock.invocationCallOrder[0]).toBeLessThan(
       scheduleAmountCheckMock.mock.invocationCallOrder[0],
     );
+  });
+
+  it("schedules no amount check for a Free vendor", async () => {
+    planMock.mockResolvedValue("free");
+    const res = await POST(proofReq(), ctx());
+    expect(res.status).toBe(200);
+    expect(scheduleAmountCheckMock).not.toHaveBeenCalled();
   });
 
   it("schedules no amount check for a claim with no screenshot", async () => {

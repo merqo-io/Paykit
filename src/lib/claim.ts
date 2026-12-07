@@ -4,6 +4,8 @@ import { recordPaymentAudit } from "@/lib/payment-audit";
 import { schedulePaymentStatusCallback } from "@/lib/payment-status-callback";
 import { storeScreenshotEvidence } from "@/lib/payment-evidence";
 import { scheduleProofAmountCheck } from "@/lib/proof-amount-check";
+import { isPaidPlan } from "@/lib/free-limits";
+import { readVendorPlan } from "@/lib/vendor-entitlement";
 import type { ProofFile } from "@/lib/proof-file";
 import type { Json, Transaction } from "@/lib/types";
 import { TRANSACTION_COLUMNS } from "@/lib/columns";
@@ -76,9 +78,13 @@ export async function claimTransaction(
         status: 503,
         error: "Could not store the payment proof",
       };
+    // The automatic amount check is a Pro benefit; an unreadable plan counts as Free.
+    const plan = await readVendorPlan(supabase, current.vendor_id).catch(
+      () => null,
+    );
     // Reading the amount out of the screenshot takes a second or more, so
     // it runs once the response has gone out and never decides the claim.
-    scheduleProofAmountCheck(supabase, current, proof);
+    if (isPaidPlan(plan)) scheduleProofAmountCheck(supabase, current, proof);
   }
 
   const { status, changed } = claimTransition(current.status);

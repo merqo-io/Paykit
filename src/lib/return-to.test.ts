@@ -23,6 +23,11 @@ describe("familyReturnUrl", () => {
       "https://qkit.merqo.io/dashboard/booths/new?mode=event",
       "https://qkit.merqo.io/dashboard/booths/new?mode=event",
     ],
+    [
+      "the staging qkit host",
+      "https://qkit-staging.merqo.io/dashboard/orders",
+      "https://qkit-staging.merqo.io/dashboard/orders",
+    ],
     ["the apex host", "https://merqo.io/x", "https://merqo.io/x"],
     ["a mixed-case host", "https://QKIT.Merqo.IO/x", "https://qkit.merqo.io/x"],
     [

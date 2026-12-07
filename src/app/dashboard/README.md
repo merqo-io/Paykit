@@ -50,6 +50,8 @@ for page render/data failures; it offers "Try again" and a "Back to dashboard" l
 - `reports/` is the Reports page: an Overview tab (revenue chart from `stats/`)
   and an Earnings tab (yearly event-date revenue record and escaped CSV), both
   free. The old `stats/` and `reports/earnings/` URLs redirect to the matching tab.
+- `confirm/` is where a vendor accepts or declines a payment (Free). `/dashboard/confirm?kit=<slug>&order_ref=<ref>` finds the vendor's own transaction and redirects to `/dashboard/confirm/<transactionId>`; with no query it shows a lookup form. Both take an optional `return_to`.
+- `counter/` shows `/dashboard/counter/<transactionId>`: a full-width PayNow QR with the amount, live status and a "Mark paid" button for walk-up orders.
 - `plan/` shows the current plan and points to the merqo account; merqo owns pricing.
 - `profile/` saves shared stall name/social links and Supabase account metadata.
 - The account menu lists "Text size · 100%" under a "Preferences" label; it opens a preset submenu (75% to 200%, `textSizeKey="paykit:scale:dashboard"`), saved per browser.

@@ -3,11 +3,11 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { verifyKitAuth } from "@/lib/kit-auth";
 import { toStatusResponse, uuidSchema } from "@/lib/api-schemas";
+import type { PaymentAuditAction } from "@/lib/payment-audit";
 import {
-  recordPaymentAudit,
-  type PaymentAuditAction,
-} from "@/lib/payment-audit";
-import { schedulePaymentStatusCallback } from "@/lib/payment-status-callback";
+  applyGuardedTransition,
+  type GuardedPatch,
+} from "@/lib/guarded-transition";
 import {
   clientIp,
   PER_ROUTE_LIMIT,
@@ -104,48 +104,32 @@ export async function runTransition<B>(
   return response;
 }
 
-type Patch = { status: TxStatus } & Partial<
-  Pick<Transaction, "confirmed_at" | "claimed_at">
->;
-
 /** Builds an `apply` that moves the row with a guarded update and re-reads it when a concurrent write wins. */
 export function conditionalTransition(opts: {
   transition: (current: TxStatus) => { status: TxStatus; changed: boolean };
   from: readonly TxStatus[];
-  patch: (next: TxStatus) => Patch;
+  patch: (next: TxStatus) => GuardedPatch;
   audit: PaymentAuditAction;
 }): (ctx: TransitionContext<undefined>) => Promise<Response> {
   return async ({ supabase, kitSlug, id, current }) => {
     const { status, changed } = opts.transition(current.status as TxStatus);
     if (!changed) return NextResponse.json(toStatusResponse(current));
 
-    const { data: updated, error: updateError } = await supabase
-      .from("transactions")
-      .update(opts.patch(status))
-      .eq("id", id)
-      .eq("kit_slug", kitSlug)
-      .in("status", [...opts.from])
-      .select(TRANSACTION_COLUMNS)
-      .single();
-    if (updateError || !updated) {
-      const { data: recheck, error: recheckError } = await supabase
-        .from("transactions")
-        .select(TRANSACTION_COLUMNS)
-        .eq("id", id)
-        .eq("kit_slug", kitSlug)
-        .maybeSingle();
-      if (recheckError || (recheck && recheck.status === current.status))
-        return fail("Upstream unavailable", 503);
-      if (!recheck) return fail("Not found", 404);
-      return NextResponse.json(toStatusResponse(recheck));
-    }
-
-    await recordPaymentAudit(supabase, {
-      transactionId: id,
-      kitSlug,
-      action: opts.audit,
+    const result = await applyGuardedTransition(supabase, {
+      id,
+      scope: { column: "kit_slug", value: kitSlug },
+      from: opts.from,
+      patch: opts.patch(status),
+      audit: opts.audit,
     });
-    schedulePaymentStatusCallback(updated);
-    return NextResponse.json(toStatusResponse(updated));
+    if (result.outcome === "applied")
+      return NextResponse.json(toStatusResponse(result.row));
+    if (
+      result.outcome === "unavailable" ||
+      result.row?.status === current.status
+    )
+      return fail("Upstream unavailable", 503);
+    if (!result.row) return fail("Not found", 404);
+    return NextResponse.json(toStatusResponse(result.row));
   };
 }

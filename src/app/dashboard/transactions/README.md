@@ -50,8 +50,9 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   button (all plans) that calls `loadPaymentProofAction` when the dialog opens
   and shows the customer's payment screenshot, an amount hint ("Amount found
   in screenshot" / "Amount not found"; nothing when the check is unknown) and
-  "Same screenshot as another payment: <ref>" on a duplicate. The signed link
-  is never stored.
+  "Same screenshot as another payment: <ref>" on a duplicate (the hint text
+  comes from `amountHint` in `src/lib/amount-hint.ts`, shared with the confirm
+  page). The signed link is never stored.
 - `refund-dialog.tsx` — Pro-only dialog (submit is `AsyncSubmitButton` from
   `@merqo/ui`): calls `issueRefundAction` to file a
   refund against a `confirmed` transaction (bookkeeping only — no real
