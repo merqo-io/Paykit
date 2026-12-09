@@ -56,3 +56,14 @@ describe("SiteFooter in the dashboard", () => {
     );
   });
 });
+
+describe("SiteFooter reserveBackToTop", () => {
+  it("reserves space for BackToTop only when asked", () => {
+    const plain = render(<SiteFooter />);
+    const reserve = '[class*="max-sm:pb-14"]';
+    expect(plain.container.querySelector(reserve)).toBeNull();
+    plain.unmount();
+    const reserved = render(<SiteFooter reserveBackToTop />);
+    expect(reserved.container.querySelector(reserve)).not.toBeNull();
+  });
+});
