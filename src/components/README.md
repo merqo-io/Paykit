@@ -23,7 +23,7 @@ PayKit-specific client adapters and presentation. Shared controls live in
   `PageHeader`: title, description, optional sub-tabs, `max-w-5xl` (list) or
   `max-w-2xl` (form) width, and a single action element that sits beside the
   title from `lg` and is anchored above the tab bar below it.
-- `site-footer.tsx` — `SiteFooter({ showSignIn })`, PayKit's copy of the
+- `site-footer.tsx` — `SiteFooter({ showSignIn, reserveBackToTop })`, PayKit's copy of the
   family footer: `@merqo/ui`'s `Footer` with `layout="compact"` (same as
   QKit), the PayKit wordmark (linking to `/`), the tagline "a merqo kit", the
   copyright "© 2026 merqo" and `kitName`. It renders the wordmark, tagline,
@@ -31,7 +31,8 @@ PayKit-specific client adapters and presentation. Shared controls live in
   Terms/Privacy and, with `showSignIn`, a
   `Vendor sign in →` link. The landing page and `/about` pass `showSignIn`;
   the dashboard leaves it off. Same shape as PrintKit's `site-footer.tsx`.
-  `site-footer.dom.test.tsx` covers both forms.
+  `reserveBackToTop` is passed only by pages that render `BackToTop` (the
+  landing). `site-footer.dom.test.tsx` covers both forms.
 - `landing/` contains the marketing sections, brand and shared-shell adapters.
   `BackToTop` is imported from the shared package; no local copy remains.
 - `ui/` contains shadcn primitives. Regenerate them through the CLI rather than
