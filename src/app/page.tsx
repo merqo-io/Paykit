@@ -25,7 +25,7 @@ export default async function HomePage() {
         <LandingFaq />
         <LandingClosing />
       </main>
-      <SiteFooter showSignIn />
+      <SiteFooter showSignIn reserveBackToTop />
       <BackToTop />
     </>
   );
