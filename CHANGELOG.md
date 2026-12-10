@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Moved `@merqo/ui` to v0.74.1. `DialogContent` and `AlertDialogContent` default to a `minmax(0,1fr)` grid column, so a wide child can no longer widen a dialog.
 - Moved `@merqo/ui` to v0.74.0. Its `Footer` no longer reserves bottom space for `BackToTop` unless asked, so footers on phones are shorter. `SiteFooter` gains a `reserveBackToTop` prop, passed only by the landing page, the one page that renders `BackToTop`.
 
 ## [0.15.0] - 2026-12-06
