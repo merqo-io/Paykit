@@ -50,9 +50,9 @@ function ImageQr({ url }: { url: string }) {
   );
 }
 
-export // One numbered step of the three. The number is decoration for sighted
+// One numbered step of the three. The number is decoration for sighted
 // customers; a screen reader hears "Step 2, done:" from the hidden text.
-function Step({
+export function Step({
   n,
   title,
   done = false,
