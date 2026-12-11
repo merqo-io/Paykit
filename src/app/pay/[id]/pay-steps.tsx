@@ -77,7 +77,7 @@ export function Step({
         >
           {done ? <Check className="size-4" /> : n}
         </span>
-        <span className="sr-only">{`Step ${n}${done ? ", done" : ""}: `}</span>
+        <span className="sr-only">{`Step ${n}${done ? ", done" : ""}:`}</span>{" "}
         {title}
       </h2>
       {children}
