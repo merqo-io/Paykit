@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@merqo/ui/primitives";
 
-import { amountHint } from "@/lib/amount-hint";
+import { amountHint, amountHintTone } from "@/lib/amount-hint";
 import { loadPaymentProofAction, type ProofState } from "./actions";
 
 export function ProofDialog({ transactionId }: { transactionId: string }) {
@@ -32,6 +32,9 @@ export function ProofDialog({ transactionId }: { transactionId: string }) {
 
   const evidence = state?.status === "ok" ? state.evidence : null;
   const hint = evidence ? amountHint(evidence.signals.amount_match) : null;
+  const hintTone = evidence
+    ? amountHintTone(evidence.signals.amount_match)
+    : null;
   const duplicate = evidence?.signals.duplicate_of;
 
   return (
@@ -65,7 +68,7 @@ export function ProofDialog({ transactionId }: { transactionId: string }) {
           )}
           {evidence && (
             <div className="space-y-1 text-sm">
-              {hint && <p>{hint}</p>}
+              {hint && <p className={hintTone ?? undefined}>{hint}</p>}
               {duplicate && (
                 <p className="text-destructive">
                   Same screenshot as another payment: {duplicate.order_ref}

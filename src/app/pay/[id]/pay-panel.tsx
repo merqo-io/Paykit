@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import QRCode from "react-qr-code";
-import { Download, ImageUp } from "lucide-react";
+import { Check, Download, ImageUp } from "lucide-react";
 import {
   FormError,
   Money,
@@ -110,6 +117,41 @@ function ImageQr({ url }: { url: string }) {
   );
 }
 
+// One numbered step of the three. The number is decoration for sighted
+// customers; a screen reader hears "Step 2, done:" from the hidden text.
+function Step({
+  n,
+  title,
+  done = false,
+  children,
+}: {
+  n: number;
+  title: string;
+  done?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li className="space-y-3">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full border text-base",
+            done
+              ? "border-success bg-success text-background"
+              : "border-border text-muted-foreground",
+          )}
+        >
+          {done ? <Check className="size-4" /> : n}
+        </span>
+        <span className="sr-only">{`Step ${n}${done ? ", done" : ""}: `}</span>
+        {title}
+      </h2>
+      {children}
+    </li>
+  );
+}
+
 function ProofSummary({ proof }: { proof: Proof }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-2">
@@ -135,11 +177,13 @@ function ProofUpload({
   proof,
   photoError,
   highlighted,
+  inputRef,
   onChange,
 }: {
   proof: Proof | null;
   photoError: string | null;
   highlighted: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
@@ -148,6 +192,7 @@ function ProofUpload({
           label, so the phone offers the photo library as well as the
           camera: a payment made on this phone is a saved screenshot. */}
       <input
+        ref={inputRef}
         id="payment-proof"
         type="file"
         accept="image/*"
@@ -333,6 +378,7 @@ export function PayPanel({
   const [recorded, setRecorded] = useState(false);
   const [refused, setRefused] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
+  const proofInputRef = useRef<HTMLInputElement>(null);
   const proofRef = useRef<Proof | null>(null);
 
   function replaceProof(next: Proof | null) {
@@ -399,6 +445,9 @@ export function PayPanel({
   function submit() {
     if (!proof) {
       setPhotoError("A payment screenshot is required.");
+      // Takes the customer back to the step they skipped, which may be off
+      // screen on a small phone, and reads the error out with it.
+      proofInputRef.current?.focus();
       return;
     }
     setClaimError(null);
@@ -432,7 +481,7 @@ export function PayPanel({
   const attachIsNext = view.type !== "link" && !proof;
 
   return (
-    <section className="space-y-5 py-2">
+    <section className="space-y-6 py-2">
       <AmountBlock
         heading={headingFor(view)}
         title={title}
@@ -442,67 +491,82 @@ export function PayPanel({
         now={now}
       />
 
-      {view.type === "qr" && (
-        <>
-          <div
-            ref={qrWrapperRef}
-            className="mx-auto w-fit rounded-2xl border border-border bg-white p-4"
-          >
-            <QRCode value={view.payload} size={220} />
+      <ol className="space-y-6">
+        <Step n={1} title="Pay">
+          {view.type === "qr" && (
+            <>
+              <div
+                ref={qrWrapperRef}
+                className="mx-auto w-fit rounded-2xl border border-border bg-white p-4"
+              >
+                <QRCode
+                  value={view.payload}
+                  size={220}
+                  title="PayNow QR code"
+                />
+              </div>
+              <Button
+                variant="outline"
+                className="mx-auto flex h-12 w-fit items-center gap-2 rounded-lg text-base"
+                disabled={saving}
+                aria-busy={saving || undefined}
+                onClick={saveQrImage}
+              >
+                <Download className="size-4" aria-hidden />
+                {saving ? "Saving…" : "Save QR image"}
+              </Button>
+              {saveError && <InlineError message={saveError} />}
+              <p className="mx-auto max-w-xs text-center text-base text-muted-foreground">
+                On this phone? Save the QR, then open your banking app and scan
+                it from your photos.
+              </p>
+            </>
+          )}
+          {view.type === "image" && <ImageQr url={view.url} />}
+          {view.type === "link" && (
+            <Button
+              asChild
+              variant={payIsNext ? "default" : "outline"}
+              className="h-12 w-full rounded-lg text-base"
+            >
+              <a href={view.url} target="_blank" rel="noopener noreferrer">
+                {view.label}
+              </a>
+            </Button>
+          )}
+        </Step>
+
+        <Step n={2} title="Add your payment screenshot" done={proof !== null}>
+          <div className="space-y-2">
+            {proof && <ProofSummary proof={proof} />}
+            <ProofUpload
+              proof={proof}
+              photoError={photoError}
+              highlighted={attachIsNext}
+              inputRef={proofInputRef}
+              onChange={onFileSelected}
+            />
           </div>
-          <Button
-            variant="outline"
-            className="mx-auto flex h-12 w-fit items-center gap-2 rounded-lg text-base"
-            disabled={saving}
-            onClick={saveQrImage}
-          >
-            <Download className="size-4" aria-hidden />
-            Save QR image
-          </Button>
-          {saveError && <InlineError message={saveError} />}
-          <p className="mx-auto max-w-xs text-center text-base text-muted-foreground">
-            On this phone? Save the QR, then open your banking app and scan it
-            from your photos.
-          </p>
-        </>
-      )}
-      {view.type === "image" && <ImageQr url={view.url} />}
-      {view.type === "link" && (
-        <Button
-          asChild
-          variant={payIsNext ? "default" : "outline"}
-          className="h-12 w-full rounded-lg text-base"
-        >
-          <a href={view.url} target="_blank" rel="noopener noreferrer">
-            {view.label}
-          </a>
-        </Button>
-      )}
+        </Step>
 
-      <div className="space-y-2">
-        {proof && <ProofSummary proof={proof} />}
-        <ProofUpload
-          proof={proof}
-          photoError={photoError}
-          highlighted={attachIsNext}
-          onChange={onFileSelected}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Button
-          variant={proof ? "default" : "outline"}
-          className="h-12 w-full rounded-lg text-base"
-          disabled={busy}
-          onClick={submit}
-        >
-          I&apos;ve paid
-        </Button>
-        {claimError && <InlineError message={claimError} />}
-        <p className="text-center text-base text-muted-foreground">
-          The seller checks your screenshot, then you go back to your order.
-        </p>
-      </div>
+        <Step n={3} title="Tell the seller">
+          <div className="space-y-2">
+            <Button
+              variant={proof ? "default" : "outline"}
+              className="h-12 w-full rounded-lg text-base"
+              disabled={busy}
+              aria-busy={busy || undefined}
+              onClick={submit}
+            >
+              {busy ? "Sending…" : "I've paid"}
+            </Button>
+            {claimError && <InlineError message={claimError} />}
+            <p className="text-center text-base text-muted-foreground">
+              The seller checks your screenshot, then you go back to your order.
+            </p>
+          </div>
+        </Step>
+      </ol>
     </section>
   );
 }

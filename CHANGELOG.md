@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The hosted pay page shows its three steps as numbered headings (Pay, Add your payment screenshot, Tell the seller), ticks the screenshot step once one is attached, says "Sending…" or "Saving…" while a tap is working, and moves focus back to the upload control when "I've paid" is tapped with no screenshot.
+- The counter page shows a customer's claim in the warning tone with a "Check screenshot" link to the confirm page, reminds the vendor to mark paid only once the money shows in their bank, and says "Updates stopped" with a Refresh button when status polling stops.
+- The confirm page and screenshot dialog colour the amount check (success when found, warning when not), and the done state after accepting a payment shows a success tick.
+
 - Moved `@merqo/ui` to v0.74.1. `DialogContent` and `AlertDialogContent` default to a `minmax(0,1fr)` grid column, so a wide child can no longer widen a dialog.
 - Moved `@merqo/ui` to v0.74.0. Its `Footer` no longer reserves bottom space for `BackToTop` unless asked, so footers on phones are shorter. `SiteFooter` gains a `reserveBackToTop` prop, passed only by the landing page, the one page that renders `BackToTop`.
 
