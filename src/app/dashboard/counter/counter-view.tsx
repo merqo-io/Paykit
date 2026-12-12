@@ -1,14 +1,74 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import QRCode from "react-qr-code";
 import { Money } from "@merqo/ui";
+import { Button } from "@merqo/ui/primitives";
 import type { TxStatus } from "@/lib/types";
 import { DoneNotice } from "../confirm/done-notice";
 import { ResolveButtons } from "../confirm/resolve-buttons";
 import { counterStatusAction } from "./actions";
 
 const POLL_MS = 3000;
+
+// What the vendor reads under the QR while the order is open. A claim is
+// the moment that needs them, so it gets the warning tone and a way to the
+// screenshot; waiting stays quiet.
+function OpenStatus({
+  status,
+  confirmHref,
+}: {
+  status: "pending" | "claimed";
+  confirmHref?: string;
+}) {
+  if (status === "claimed") {
+    return (
+      <div
+        role="status"
+        className="space-y-3 rounded-lg border border-warning/40 bg-warning/12 p-4 text-center"
+      >
+        <p className="text-lg font-semibold text-warning">
+          Customer says they paid.
+        </p>
+        <p className="text-base">
+          Check their screenshot or your bank before you mark it paid.
+        </p>
+        {confirmHref && (
+          <Button asChild variant="outline" size="lg" className="h-12 w-full">
+            <Link href={confirmHref}>Check screenshot</Link>
+          </Button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="space-y-1 text-center">
+      <p className="text-lg text-muted-foreground">Waiting for payment.</p>
+      <p className="text-base text-muted-foreground">
+        Mark it paid only once the money shows in your bank.
+      </p>
+    </div>
+  );
+}
+
+function UpdatesStopped() {
+  return (
+    <div
+      role="alert"
+      className="flex w-full items-center justify-between gap-3 rounded-lg border border-border p-3"
+    >
+      <p className="text-base">Updates stopped. Refresh to see the latest.</p>
+      <Button
+        variant="outline"
+        className="h-11 shrink-0"
+        onClick={() => window.location.reload()}
+      >
+        Refresh
+      </Button>
+    </div>
+  );
+}
 
 export function CounterView({
   transactionId,
@@ -17,6 +77,7 @@ export function CounterView({
   orderRef,
   initialStatus,
   returnTo,
+  confirmHref,
 }: {
   transactionId: string;
   payload: string;
@@ -24,8 +85,10 @@ export function CounterView({
   orderRef: string;
   initialStatus: TxStatus;
   returnTo?: string;
+  confirmHref?: string;
 }) {
   const [status, setStatus] = useState<TxStatus>(initialStatus);
+  const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
     if (status !== "pending" && status !== "claimed") return;
@@ -34,9 +97,13 @@ export function CounterView({
       try {
         const next = await counterStatusAction(transactionId);
         if (next) setStatus(next);
-        else clearInterval(timer);
+        else {
+          clearInterval(timer);
+          setStalled(true);
+        }
       } catch {
         clearInterval(timer);
+        setStalled(true);
       }
     }, POLL_MS);
     return () => clearInterval(timer);
@@ -53,6 +120,7 @@ export function CounterView({
           value={payload}
           className="h-auto w-full"
           viewBox="0 0 256 256"
+          title={`PayNow QR for order ${orderRef}`}
         />
       </div>
       {status === "confirmed" && (
@@ -60,11 +128,8 @@ export function CounterView({
       )}
       {(status === "pending" || status === "claimed") && (
         <div className="w-full space-y-3">
-          <p role="status" className="text-center text-muted-foreground">
-            {status === "claimed"
-              ? "Customer says they paid."
-              : "Waiting for payment."}
-          </p>
+          {stalled && <UpdatesStopped />}
+          <OpenStatus status={status} confirmHref={confirmHref} />
           <ResolveButtons
             transactionId={transactionId}
             canDecline={false}

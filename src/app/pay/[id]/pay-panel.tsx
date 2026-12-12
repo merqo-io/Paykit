@@ -1,16 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import QRCode from "react-qr-code";
-import { Download, ImageUp } from "lucide-react";
-import {
-  FormError,
-  Money,
-  resizeToWebp,
-  useAsyncAction,
-  usePolling,
-} from "@merqo/ui";
-import { Button, buttonVariants, cn } from "@merqo/ui/primitives";
+import { Money, resizeToWebp, useAsyncAction, usePolling } from "@merqo/ui";
 
 import { callHandler } from "@/lib/utils";
 import { isHostedExpired } from "@/lib/hosted-expiry";
@@ -18,19 +9,20 @@ import type { HostedPayment } from "@/lib/hosted-pay";
 import { claimHostedPayment, getHostedPaymentStatus } from "./actions";
 import { leaveTo } from "./leave";
 import { EXPIRED_NOTICE, Notice } from "./notice";
+import {
+  ClaimControls,
+  PayCode,
+  ProofSummary,
+  ProofUpload,
+  Step,
+  type Proof,
+} from "./pay-steps";
 import { renderSvgToPngBlob } from "./qr-image";
 
 const POLL_MS = 5000;
 const TICK_MS = 30_000;
-const PROOF_ERROR_ID = "payment-proof-error";
 const PROOF_MAX_BYTES = 1024 * 1024;
 const PROOF_TYPES = ["image/webp", "image/jpeg", "image/png"];
-
-interface Proof {
-  file: File;
-  // Null where the browser cannot make one; the file name still shows.
-  previewUrl: string | null;
-}
 
 function previewUrlFor(file: File): string | null {
   return typeof URL.createObjectURL === "function"
@@ -79,96 +71,6 @@ async function shareOrDownloadPng(blob: Blob): Promise<void> {
   a.remove();
   // Revoking at once can cancel a download that is still starting.
   setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-function InlineError({ id, message }: { id?: string; message: string }) {
-  return <FormError id={id} message={message} className="text-center" />;
-}
-
-function ImageQr({ url }: { url: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <p
-        role="alert"
-        className="mx-auto max-w-xs text-center text-base text-muted-foreground"
-      >
-        Could not load the payment QR. Check your connection and refresh, or ask
-        the seller to show their QR.
-      </p>
-    );
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- seller-supplied QR URL, host unknown to next/image
-    <img
-      src={url}
-      alt="Payment QR"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="mx-auto w-44 rounded-2xl border border-border"
-    />
-  );
-}
-
-function ProofSummary({ proof }: { proof: Proof }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-2">
-      {proof.previewUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-        <img
-          src={proof.previewUrl}
-          alt=""
-          className="h-14 w-11 shrink-0 rounded-md object-cover"
-        />
-      )}
-      <div className="min-w-0 text-left">
-        <p className="text-base font-semibold">Screenshot attached</p>
-        <p className="truncate text-base text-muted-foreground">
-          {proof.file.name}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function ProofUpload({
-  proof,
-  photoError,
-  highlighted,
-  onChange,
-}: {
-  proof: Proof | null;
-  photoError: string | null;
-  highlighted: boolean;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
-}) {
-  return (
-    <>
-      {/* A real file input, hidden from sight and reached through its
-          label, so the phone offers the photo library as well as the
-          camera: a payment made on this phone is a saved screenshot. */}
-      <input
-        id="payment-proof"
-        type="file"
-        accept="image/*"
-        onChange={onChange}
-        aria-invalid={photoError ? true : undefined}
-        aria-describedby={photoError ? PROOF_ERROR_ID : undefined}
-        className="peer sr-only"
-      />
-      <label
-        htmlFor="payment-proof"
-        className={cn(
-          buttonVariants({ variant: highlighted ? "default" : "outline" }),
-          "h-12 w-full cursor-pointer rounded-lg text-base peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring",
-        )}
-      >
-        <ImageUp className="size-4" aria-hidden />
-        {proof ? "Upload a different screenshot" : "Upload payment screenshot"}
-      </label>
-      {photoError && <InlineError id={PROOF_ERROR_ID} message={photoError} />}
-    </>
-  );
 }
 
 function EndNotice({
@@ -333,6 +235,7 @@ export function PayPanel({
   const [recorded, setRecorded] = useState(false);
   const [refused, setRefused] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
+  const proofInputRef = useRef<HTMLInputElement>(null);
   const proofRef = useRef<Proof | null>(null);
 
   function replaceProof(next: Proof | null) {
@@ -399,6 +302,9 @@ export function PayPanel({
   function submit() {
     if (!proof) {
       setPhotoError("A payment screenshot is required.");
+      // Takes the customer back to the step they skipped, which may be off
+      // screen on a small phone, and reads the error out with it.
+      proofInputRef.current?.focus();
       return;
     }
     setClaimError(null);
@@ -432,7 +338,7 @@ export function PayPanel({
   const attachIsNext = view.type !== "link" && !proof;
 
   return (
-    <section className="space-y-5 py-2">
+    <section className="space-y-6 py-2">
       <AmountBlock
         heading={headingFor(view)}
         title={title}
@@ -442,67 +348,40 @@ export function PayPanel({
         now={now}
       />
 
-      {view.type === "qr" && (
-        <>
-          <div
-            ref={qrWrapperRef}
-            className="mx-auto w-fit rounded-2xl border border-border bg-white p-4"
-          >
-            <QRCode value={view.payload} size={220} />
+      <ol className="space-y-6">
+        <Step n={1} title="Pay">
+          <PayCode
+            view={view}
+            qrWrapperRef={qrWrapperRef}
+            saving={saving}
+            saveError={saveError}
+            onSave={saveQrImage}
+            highlighted={payIsNext}
+          />
+        </Step>
+
+        <Step n={2} title="Add your payment screenshot" done={proof !== null}>
+          <div className="space-y-2">
+            {proof && <ProofSummary proof={proof} />}
+            <ProofUpload
+              proof={proof}
+              photoError={photoError}
+              highlighted={attachIsNext}
+              inputRef={proofInputRef}
+              onChange={onFileSelected}
+            />
           </div>
-          <Button
-            variant="outline"
-            className="mx-auto flex h-12 w-fit items-center gap-2 rounded-lg text-base"
-            disabled={saving}
-            onClick={saveQrImage}
-          >
-            <Download className="size-4" aria-hidden />
-            Save QR image
-          </Button>
-          {saveError && <InlineError message={saveError} />}
-          <p className="mx-auto max-w-xs text-center text-base text-muted-foreground">
-            On this phone? Save the QR, then open your banking app and scan it
-            from your photos.
-          </p>
-        </>
-      )}
-      {view.type === "image" && <ImageQr url={view.url} />}
-      {view.type === "link" && (
-        <Button
-          asChild
-          variant={payIsNext ? "default" : "outline"}
-          className="h-12 w-full rounded-lg text-base"
-        >
-          <a href={view.url} target="_blank" rel="noopener noreferrer">
-            {view.label}
-          </a>
-        </Button>
-      )}
+        </Step>
 
-      <div className="space-y-2">
-        {proof && <ProofSummary proof={proof} />}
-        <ProofUpload
-          proof={proof}
-          photoError={photoError}
-          highlighted={attachIsNext}
-          onChange={onFileSelected}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Button
-          variant={proof ? "default" : "outline"}
-          className="h-12 w-full rounded-lg text-base"
-          disabled={busy}
-          onClick={submit}
-        >
-          I&apos;ve paid
-        </Button>
-        {claimError && <InlineError message={claimError} />}
-        <p className="text-center text-base text-muted-foreground">
-          The seller checks your screenshot, then you go back to your order.
-        </p>
-      </div>
+        <Step n={3} title="Tell the seller">
+          <ClaimControls
+            busy={busy}
+            ready={proof !== null}
+            claimError={claimError}
+            onSubmit={submit}
+          />
+        </Step>
+      </ol>
     </section>
   );
 }

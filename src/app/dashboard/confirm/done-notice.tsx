@@ -1,16 +1,29 @@
-import { Button } from "@merqo/ui/primitives";
+import { CircleCheck } from "lucide-react";
+import { Button, cn } from "@merqo/ui/primitives";
 
 /** Terminal state for a payment, with a manual way back to the app that sent the vendor here. */
 export function DoneNotice({
   message,
   backTo,
+  tone = "success",
 }: {
   message: string;
   backTo?: string;
+  /** `success` for money taken in, `neutral` for a decline. */
+  tone?: "success" | "neutral";
 }) {
   return (
-    <div className="space-y-3 text-center">
-      <p role="status" className="text-lg font-medium">
+    <div className="w-full space-y-3 text-center">
+      <p
+        role="status"
+        className={cn(
+          "flex items-center justify-center gap-2 text-lg font-medium",
+          tone === "success" && "font-semibold text-success",
+        )}
+      >
+        {tone === "success" && (
+          <CircleCheck className="size-6 shrink-0" aria-hidden />
+        )}
         {message}
       </p>
       {backTo && (

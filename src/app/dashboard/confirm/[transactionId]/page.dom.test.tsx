@@ -82,10 +82,27 @@ describe("ConfirmPage", () => {
     ).toBeTruthy();
   });
 
-  it("tells the vendor when a claim has no screenshot", async () => {
+  it("tells the vendor when a claim has no screenshot, in the warning tone", async () => {
     proofMock.mockResolvedValue({ status: "ok", evidence: null });
     await show("claimed");
-    expect(screen.getByText(/No screenshot/)).toBeTruthy();
+    expect(screen.getByText(/No screenshot/).className).toContain(
+      "text-warning",
+    );
+  });
+
+  it.each([
+    [true, "Amount found in screenshot", "text-success"],
+    [false, "Amount not found", "text-warning"],
+  ])("colours the amount check (%s)", async (amount_match, text, tone) => {
+    proofMock.mockResolvedValue({
+      status: "ok",
+      evidence: {
+        proof_url: "https://storage.example/proof.png",
+        signals: { amount_match, duplicate_of: null },
+      },
+    });
+    await show("claimed");
+    expect(screen.getByText(text).className).toContain(tone);
   });
 
   it("shows the done state with a Back link, and no buttons, when already confirmed", async () => {
