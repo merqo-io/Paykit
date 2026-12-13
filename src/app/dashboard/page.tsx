@@ -135,7 +135,7 @@ export default async function DashboardPage() {
 
   if (!config) {
     return (
-      <PageContainer>
+      <PageContainer width="form">
         <PageHeader responsive title="Home" />
         <OnboardingChecklist state={onboarding} />
         <ElevatedCard as="section" className="space-y-3 p-6">

@@ -7,7 +7,8 @@ import { Skeleton } from "@merqo/ui/primitives";
  * only stands in for the content inside `<main>`. It mirrors a list page's
  * real shape (title, two stat cards, five rows) in the same `PageContainer`
  * full width as those pages, so the page does not jump when content arrives.
- * Form-width routes have their own `loading.tsx`.
+ * Form-width routes have their own `loading.tsx`; Home's setup state is the
+ * one form-width page that falls back to this one.
  */
 export default function DashboardLoading() {
   return (
