@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Free vendors can no longer read their full transaction history by calling the API directly. Migration 0035 enforces the 30-day window in the `transactions` read policy (claimed rows stay visible so a stuck claim can be confirmed); paid vendors and running Event Passes still see everything. The "older hidden" count and the Home checklist's confirmed-payment step read through a vendor-scoped service-role count so they keep working for Free vendors.
+
 ### Changed
 
 - The hosted pay page shows its three steps as numbered headings (Pay, Add your payment screenshot, Tell the seller), ticks the screenshot step once one is attached, says "Sending…" or "Saving…" while a tap is working, and moves focus back to the upload control when "I've paid" is tapped with no screenshot.
