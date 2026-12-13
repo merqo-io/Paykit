@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getVendorSession } from "@/lib/vendor-session";
 import { familyReturnUrl, pathWithReturnTo } from "@/lib/return-to";
 import { getConfig } from "./actions";
-import { PageHeader } from "@merqo/ui";
+import { PageContainer, PageHeader } from "@merqo/ui";
 import { PaymentConfigForm } from "./payment-config-form";
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default async function ConfigPage({
   );
   const config = await getConfig();
   return (
-    <div className="mx-auto max-w-2xl">
+    <PageContainer width="form">
       <PageHeader
         responsive
         title="Payment setup"
@@ -36,6 +36,6 @@ export default async function ConfigPage({
         vendorId={user.id}
         returnTo={familyReturnUrl(return_to)}
       />
-    </div>
+    </PageContainer>
   );
 }

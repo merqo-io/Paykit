@@ -17,6 +17,7 @@ import {
   DataTable,
   EmptyState,
   ElevatedCard,
+  PageContainer,
   PageHeader,
   Section,
   StatTile,
@@ -134,7 +135,7 @@ export default async function DashboardPage() {
 
   if (!config) {
     return (
-      <div className="mx-auto max-w-lg">
+      <PageContainer>
         <PageHeader responsive title="Home" />
         <OnboardingChecklist state={onboarding} />
         <ElevatedCard as="section" className="space-y-3 p-6">
@@ -152,14 +153,14 @@ export default async function DashboardPage() {
             Set up payments
           </Link>
         </ElevatedCard>
-      </div>
+      </PageContainer>
     );
   }
 
   const waitingNoun = `${toConfirm.count} ${toConfirm.count === 1 ? "payment" : "payments"}`;
   const methodSummary = paymentMethodSummary(config);
   return (
-    <div>
+    <PageContainer>
       <PageHeader responsive title="Home" />
 
       <OnboardingChecklist state={onboarding} />
@@ -265,6 +266,6 @@ export default async function DashboardPage() {
           Edit payment setup
         </Link>
       </Section>
-    </div>
+    </PageContainer>
   );
 }

@@ -15,8 +15,9 @@ describe("DashboardLoading", () => {
     expect(screen.getAllByRole("status")).toHaveLength(3);
   });
 
-  it("matches PageShell's list width", () => {
+  it("uses PageContainer's full width", () => {
     const { container } = render(<DashboardLoading />);
-    expect(container.firstElementChild).toHaveClass("max-w-5xl");
+    expect(container.firstElementChild).toHaveClass("w-full");
+    expect(container.firstElementChild).not.toHaveClass("max-w-lg");
   });
 });

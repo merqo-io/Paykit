@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Moved `@merqo/ui` to v0.76.0. Every dashboard page and its loading skeleton now use one of its two `PageContainer` widths, so a skeleton no longer jumps when the page arrives: data and list pages (Home, transactions, bookings, confirm list, reports) are full width, and settings and single-record pages (profile, config, plan, booking and inquiry detail, confirm and counter detail) use the centred form width. Home's skeleton was wider than its setup state, and Reports was capped narrower than the other list pages. `PageShell` now takes its width from `PageContainer`, and a guard test fails if a `max-w-*` class returns to a dashboard `page.tsx` or `loading.tsx`.
 - The hosted pay page shows its three steps as numbered headings (Pay, Add your payment screenshot, Tell the seller), ticks the screenshot step once one is attached, says "Sending…" or "Saving…" while a tap is working, and moves focus back to the upload control when "I've paid" is tapped with no screenshot.
 - The counter page shows a customer's claim in the warning tone with a "Check screenshot" link to the confirm page, reminds the vendor to mark paid only once the money shows in their bank, and says "Updates stopped" with a Refresh button when status polling stops.
 - The confirm page and screenshot dialog colour the amount check (success when found, warning when not), and the done state after accepting a payment shows a success tick.

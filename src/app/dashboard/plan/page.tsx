@@ -8,10 +8,11 @@ import { readVendorPlan } from "@/lib/vendor-entitlement";
 import { merqoBaseUrl } from "@merqo/ui/kit-api";
 import {
   ElevatedCard,
+  fetchPlanCatalog,
+  PageContainer,
   PageHeader,
   PricingLadder,
   Section,
-  fetchPlanCatalog,
 } from "@merqo/ui";
 
 export const metadata: Metadata = {
@@ -68,7 +69,7 @@ export default async function PlanPage() {
   const accountHref = `${merqoBaseUrl()}/dashboard`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <PageContainer width="form" className="space-y-6">
       <PageHeader responsive title="Plan" className="mb-0" />
 
       <ElevatedCard as="section" className="space-y-2 p-6">
@@ -129,6 +130,6 @@ export default async function PlanPage() {
           </a>
         </p>
       )}
-    </div>
+    </PageContainer>
   );
 }
