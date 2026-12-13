@@ -9,6 +9,6 @@ create policy transactions_select_own on paykit.transactions
     and (
       created_at >= now() - interval '720 hours'
       or status = 'claimed'
-      or paykit.vendor_is_entitled((select auth.uid()))
+      or (select paykit.vendor_is_entitled((select auth.uid())))
     )
   );

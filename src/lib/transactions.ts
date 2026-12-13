@@ -219,6 +219,26 @@ export async function countTransactionsBefore(
   return count ?? 0;
 }
 
+/**
+ * Whether the vendor has ever had a confirmed payment, however old; head-counted.
+ * Service role, since RLS hides a Free vendor's older history; scoped by vendor id.
+ */
+export async function hasConfirmedTransaction(
+  vendorId: string,
+): Promise<boolean> {
+  const supabase = await createServiceClient();
+  const { count, error } = await supabase
+    .from("transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("vendor_id", vendorId)
+    .eq("status", "confirmed");
+  if (error) {
+    console.error("hasConfirmedTransaction failed", error.message);
+    return false;
+  }
+  return (count ?? 0) > 0;
+}
+
 /** Confirmed transactions created in [startIso, endIso). */
 export async function listConfirmedBetween(
   vendorId: string,

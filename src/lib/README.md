@@ -184,7 +184,7 @@ provide authorization.
 
 `transactions.ts` and `bookings.ts` read vendor-owned records with the session
 client; `queryTransactions(vendorId, query)` returns one filtered page (window, status, search) with an exact count; Free callers get their window from `resolveListRange` in `free-limits.ts`,
-`countTransactionsBefore` counts hidden older rows (service role, since RLS hides them from Free) (claimed ones are shown, so not counted) and `listConfirmedBetween`
+`hasConfirmedTransaction` head-counts any confirmed payment for the onboarding checklist, and `countTransactionsBefore` counts hidden older rows (both service role, since RLS hides older rows from Free) (claimed ones are shown, so not counted) and `listConfirmedBetween`
 reads a bounded window for the Free totals; `claimedTxCount` is the head-only RLS-scoped count behind the Payments badge, `claimedTxSummary` an RLS-scoped count and SGD-cent total of claimed (awaiting
 confirmation) transactions and `confirmedSince` sums confirmed takings since a cutoff, both for the dashboard home. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
 partial collections on later errors; it does not provide a transaction snapshot.

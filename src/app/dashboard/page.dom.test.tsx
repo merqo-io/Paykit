@@ -36,9 +36,7 @@ vi.mock("@/lib/vendor-session", () => ({
       from: (table: string) => ({
         select: () => ({
           eq: () =>
-            table === "vendor_prefs"
-              ? { maybeSingle: maybeSingleMock }
-              : { eq: () => ({ limit: confirmedRowsMock }) },
+            table === "vendor_prefs" ? { maybeSingle: maybeSingleMock } : {},
         }),
       }),
     },
@@ -54,6 +52,7 @@ vi.mock("./config/actions", () => ({
 vi.mock("@/lib/transactions", () => ({
   claimedTxSummary: claimedTxSummaryMock,
   confirmedSince: confirmedSinceMock,
+  hasConfirmedTransaction: confirmedRowsMock,
   queryTransactions: queryTransactionsMock,
 }));
 
@@ -86,7 +85,7 @@ beforeEach(() => {
   maybeSingleMock.mockResolvedValue({
     data: { tour_seen_at: "2026-01-01T00:00:00Z" },
   });
-  confirmedRowsMock.mockResolvedValue({ data: [] });
+  confirmedRowsMock.mockResolvedValue(false);
   getConfigMock.mockResolvedValue(PAYNOW_CONFIG);
   claimedTxSummaryMock.mockResolvedValue({ count: 0, cents: 0 });
   confirmedSinceMock.mockResolvedValue({ count: 0, cents: 0 });
@@ -242,7 +241,7 @@ describe("DashboardPage", () => {
         qr_previewed_at: "2026-01-01T00:00:00Z",
       },
     });
-    confirmedRowsMock.mockResolvedValue({ data: [{ id: "t1" }] });
+    confirmedRowsMock.mockResolvedValue(true);
 
     render(await DashboardPage());
 

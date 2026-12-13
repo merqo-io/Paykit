@@ -394,3 +394,35 @@ describe("listConfirmedBetween", () => {
     expect(calls).toContainEqual(["lt", "created_at", "E"]);
   });
 });
+
+describe("hasConfirmedTransaction", () => {
+  const eqClient = (result: {
+    count: number | null;
+    error: { message: string } | null;
+  }) => {
+    const statusMock = vi.fn().mockResolvedValue(result);
+    createServiceClientMock.mockResolvedValue({
+      from: () => ({
+        select: () => ({ eq: () => ({ eq: statusMock }) }),
+      }),
+    });
+    return { statusMock };
+  };
+
+  it("is true when any confirmed row exists", async () => {
+    const { statusMock } = eqClient({ count: 1, error: null });
+    const { hasConfirmedTransaction } = await import("./transactions");
+    expect(await hasConfirmedTransaction("v1")).toBe(true);
+    expect(statusMock).toHaveBeenCalledWith("status", "confirmed");
+  });
+
+  it("is false with no rows or on a query error", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { hasConfirmedTransaction } = await import("./transactions");
+    eqClient({ count: 0, error: null });
+    expect(await hasConfirmedTransaction("v1")).toBe(false);
+    eqClient({ count: null, error: { message: "boom" } });
+    expect(await hasConfirmedTransaction("v1")).toBe(false);
+    errorSpy.mockRestore();
+  });
+});

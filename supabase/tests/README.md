@@ -80,4 +80,4 @@ Focused pgTAP suites: `deposit-recovery.test.sql` validates atomic deposit linki
 
 `retention-purges.test.sql` covers migration `0031`: `purge_auth_failure_ips` is security definer with an empty `search_path`; a 31-day-old row loses its ip but keeps `kit_slug`, `reason` and `created_at`; a 29-day-old row keeps its ip; already-null rows are not counted; `anon` and `authenticated` cannot run it; `service_role` can and still has no UPDATE privilege.
 
-`transactions-free-window.test.sql` covers migration `0035`: a Free vendor cannot read its own 31-day-old row, reads a 1-day-old row and an old claimed row; an entitled vendor reads old and new rows; neither sees the other's rows; the report queries (confirmed, date-bounded) obey the same window.
+`transactions-free-window.test.sql` covers migration `0035`: a Free vendor cannot read its own 31-day-old row, reads a 1-day-old row and an old claimed row; an entitled vendor reads old and new rows; a lapsed paid vendor and an expired event pass vendor cannot, an active event pass vendor can; neither sees the other's rows; the report queries (confirmed, date-bounded) obey the same window.
