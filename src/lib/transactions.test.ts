@@ -1,16 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { orderMock, gteMock, rpcMock, maybeSingleMock, createServerClientMock } =
-  vi.hoisted(() => ({
-    orderMock: vi.fn(),
-    gteMock: vi.fn(),
-    rpcMock: vi.fn(),
-    maybeSingleMock: vi.fn(),
-    createServerClientMock: vi.fn(),
-  }));
+const {
+  orderMock,
+  gteMock,
+  rpcMock,
+  maybeSingleMock,
+  createServerClientMock,
+  createServiceClientMock,
+} = vi.hoisted(() => ({
+  orderMock: vi.fn(),
+  gteMock: vi.fn(),
+  rpcMock: vi.fn(),
+  maybeSingleMock: vi.fn(),
+  createServerClientMock: vi.fn(),
+  createServiceClientMock: vi.fn(),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: createServerClientMock,
+  createServiceClient: createServiceClientMock,
 }));
 
 beforeEach(() => {
@@ -334,7 +342,7 @@ describe("countTransactionsBefore", () => {
   }) => {
     const neqMock = vi.fn().mockResolvedValue(result);
     const ltMock = vi.fn(() => ({ neq: neqMock }));
-    createServerClientMock.mockResolvedValue({
+    createServiceClientMock.mockResolvedValue({
       from: () => ({
         select: () => ({ eq: () => ({ lt: ltMock }) }),
       }),

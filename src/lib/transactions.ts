@@ -1,5 +1,5 @@
 import { readAllRows } from "@/lib/read-all-rows";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServerClient, createServiceClient } from "@/lib/supabase/server";
 import type { Transaction, TxStatus } from "@/lib/types";
 import { TRANSACTION_COLUMNS } from "@/lib/columns";
 
@@ -199,12 +199,13 @@ export async function listAllTransactions(
 /**
  * How many of the vendor's transactions predate `cutoff` and are hidden by it;
  * counted, never fetched. Claimed rows are excluded because the list shows them.
+ * Service role, since RLS hides these rows from a Free vendor; scoped by vendor id.
  */
 export async function countTransactionsBefore(
   vendorId: string,
   cutoff: string,
 ): Promise<number> {
-  const supabase = await createServerClient();
+  const supabase = await createServiceClient();
   const { count, error } = await supabase
     .from("transactions")
     .select("id", { count: "exact", head: true })
