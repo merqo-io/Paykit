@@ -37,7 +37,7 @@ sign-in/dashboard link.
   polite live region. Client state only.
 - `pay-screen.tsx` - the screens drawn inside phones: `PayScreen` (customer),
   `VendorScreen` (three Orders rows, the story order highlighted). The QR
-  encodes `https://paykit.merqo.io/faq`, never a PayNow payload.
+  encodes `https://paykit.merqo.io/faq`, never a PayNow payload. Its box stays true white in dark mode so scanners keep the contrast.
 - `payment-story.tsx` - `PaymentStory` (`#how`), one order told on two screens through `@merqo/ui`'s `DeviceStory`: the customer's iPhone (`PhoneFrame`, realistic, Safari bar) and the vendor's `TabletFrame`. One stage (0 to 2) drives both; scrolling a step, tapping a step and the two on-screen buttons all set it.
 - `after-payment.tsx` - `AfterPayment` (`#after`), the part of PayKit that is
   not the QR: a searchable sample ledger (same columns and status labels as
