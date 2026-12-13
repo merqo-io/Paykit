@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The counter page polls its status through the shared `usePolling`, so it checks once on open and again as soon as a hidden tab comes back. Added the `--gold` and `--gold-foreground` tokens that `Badge`'s gold variant reads. The white boxes behind QR codes are kept, with a note that scanners need the contrast.
 - The hosted pay page shows its three steps as numbered headings (Pay, Add your payment screenshot, Tell the seller), ticks the screenshot step once one is attached, says "Sending…" or "Saving…" while a tap is working, and moves focus back to the upload control when "I've paid" is tapped with no screenshot.
 - The counter page shows a customer's claim in the warning tone with a "Check screenshot" link to the confirm page, reminds the vendor to mark paid only once the money shows in their bank, and says "Updates stopped" with a Refresh button when status polling stops.
 - The confirm page and screenshot dialog colour the amount check (success when found, warning when not), and the done state after accepting a payment shows a success tick.

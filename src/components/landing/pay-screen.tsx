@@ -38,6 +38,7 @@ export function PayScreen({
         <p className="text-[0.6875rem] text-muted-foreground">Order #A82F</p>
       )}
 
+      {/* True white in dark mode too: scanners need the QR contrast. */}
       <div
         className={`mt-2 flex items-center justify-center rounded-lg border border-border bg-white ${compact ? "size-[92px]" : "size-[152px]"}`}
       >
