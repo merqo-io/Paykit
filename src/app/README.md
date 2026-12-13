@@ -65,4 +65,6 @@ The root layout takes its theme props from `@merqo/ui/next`, and the icon routes
 
 Money and times in this tree come from `@merqo/ui` (`Money`, `formatMoney`, `Timestamp`, `formatDate`, `formatDateTime`): "S$4.50", "7 Nov 2026", Singapore time.
 
+The `--gold` and `--gold-foreground` tokens (light and dark, with `--color-gold` aliases in `@theme inline`) are the solid fill and ink that the shared Badge `gold` variant reads.
+
 The `--warning` token in `globals.css` is the text-safe amber for the shared Badge `warning` variant (`bg-warning/12 text-warning`) and for warning text. Light is `oklch(0.48 0.11 70)` (4.87:1 on its 12% tint over the background, 5.77:1 on the background); dark is `oklch(0.85 0.14 80)` (8.03:1 on its tint over the background).

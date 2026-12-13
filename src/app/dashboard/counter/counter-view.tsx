@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import QRCode from "react-qr-code";
-import { Money } from "@merqo/ui";
+import { Money, usePolling } from "@merqo/ui";
 import { Button } from "@merqo/ui/primitives";
 import type { TxStatus } from "@/lib/types";
 import { DoneNotice } from "../confirm/done-notice";
@@ -90,24 +90,23 @@ export function CounterView({
   const [status, setStatus] = useState<TxStatus>(initialStatus);
   const [stalled, setStalled] = useState(false);
 
-  useEffect(() => {
-    if (status !== "pending" && status !== "claimed") return;
-    const timer = setInterval(async () => {
-      if (document.visibilityState !== "visible") return;
+  // A failed poll or a lost row ends polling for good (stalled), so a
+  // rejected tick is caught here instead of being retried by usePolling.
+  usePolling(
+    async () => {
       try {
         const next = await counterStatusAction(transactionId);
         if (next) setStatus(next);
-        else {
-          clearInterval(timer);
-          setStalled(true);
-        }
+        else setStalled(true);
       } catch {
-        clearInterval(timer);
         setStalled(true);
       }
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [status, transactionId]);
+    },
+    {
+      intervalMs: POLL_MS,
+      enabled: (status === "pending" || status === "claimed") && !stalled,
+    },
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 py-4">
@@ -115,6 +114,7 @@ export function CounterView({
         <Money cents={amountCents} />
       </p>
       <p className="text-muted-foreground">Order {orderRef}</p>
+      {/* True white in dark mode too: scanners need the QR contrast. */}
       <div className="w-full rounded-xl bg-white p-4">
         <QRCode
           value={payload}
