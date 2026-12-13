@@ -36,6 +36,10 @@ function setVisibility(state: "visible" | "hidden") {
     configurable: true,
     get: () => state,
   });
+  Object.defineProperty(document, "hidden", {
+    configurable: true,
+    get: () => state === "hidden",
+  });
 }
 
 beforeEach(() => {
@@ -113,6 +117,7 @@ describe("CounterView", () => {
     statusMock.mockRejectedValue(new Error("offline"));
     view("pending");
     expect(screen.queryByText(/Updates stopped/)).toBeNull();
+    await act(async () => {});
     await tick();
     await tick();
     expect(statusMock).toHaveBeenCalledTimes(1);
@@ -123,6 +128,7 @@ describe("CounterView", () => {
   it("stops polling when the transaction is no longer the vendor's", async () => {
     statusMock.mockResolvedValue(null);
     view("pending");
+    await act(async () => {});
     await tick();
     await tick();
     expect(statusMock).toHaveBeenCalledTimes(1);
