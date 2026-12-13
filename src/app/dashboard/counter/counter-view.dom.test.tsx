@@ -96,6 +96,19 @@ describe("CounterView", () => {
     expect(statusMock).not.toHaveBeenCalled();
   });
 
+  it("resumes polling when a hidden tab becomes visible again", async () => {
+    statusMock.mockResolvedValue("pending");
+    setVisibility("hidden");
+    view("pending");
+    await tick();
+    expect(statusMock).not.toHaveBeenCalled();
+    setVisibility("visible");
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(statusMock).toHaveBeenCalledTimes(1);
+  });
+
   it("stops polling after a failed poll and says so", async () => {
     statusMock.mockRejectedValue(new Error("offline"));
     view("pending");

@@ -182,6 +182,7 @@ export function PayCode({
   }
   return (
     <>
+      {/* True white in dark mode too: scanners need the QR contrast. */}
       <div
         ref={qrWrapperRef}
         className="mx-auto w-fit rounded-2xl border border-border bg-white p-4"
