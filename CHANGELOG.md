@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Free vendors can no longer read their full transaction history by calling the API directly. Migration 0035 enforces the 30-day window in the `transactions` read policy (claimed rows stay visible so a stuck claim can be confirmed); paid vendors and running Event Passes still see everything. The "older hidden" count and the Home checklist's confirmed-payment step read through a vendor-scoped service-role count so they keep working for Free vendors.
+
 ### Changed
 
 - The counter page polls its status through the shared `usePolling`, so it checks once on open and again as soon as a hidden tab comes back. Added the `--gold` and `--gold-foreground` tokens that `Badge`'s gold variant reads. The white boxes behind QR codes are kept, with a note that scanners need the contrast.

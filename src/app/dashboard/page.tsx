@@ -4,6 +4,7 @@ import { getVendorSession } from "@/lib/vendor-session";
 import {
   claimedTxSummary,
   confirmedSince,
+  hasConfirmedTransaction,
   queryTransactions,
 } from "@/lib/transactions";
 import { isPaidPlan } from "@/lib/free-limits";
@@ -59,10 +60,7 @@ function paymentMethodSummary(config: VendorPaymentConfig): {
   };
 }
 
-type VendorSupabase = Awaited<ReturnType<typeof getVendorSession>>["supabase"];
-
 async function loadOnboarding(
-  supabase: VendorSupabase,
   vendorId: string,
   hasConfig: boolean,
   prefs: {
@@ -78,14 +76,9 @@ async function loadOnboarding(
   const eligible = dismissedAt === null && (tourSeenAt === null || !hasConfig);
 
   // Step 3 is derived: any confirmed payment at all, not just this month's.
-  const { data: confirmedRows } = eligible
-    ? await supabase
-        .from("transactions")
-        .select("id")
-        .eq("vendor_id", vendorId)
-        .eq("status", "confirmed")
-        .limit(1)
-    : { data: null };
+  const hasConfirmed = eligible
+    ? await hasConfirmedTransaction(vendorId)
+    : false;
 
   // tour_seen_at is deliberately not written on Home: it only marks vendors who
   // finished the retired tour, so stamping it on first visit would hide the
@@ -93,7 +86,7 @@ async function loadOnboarding(
   return deriveOnboarding({
     hasConfig,
     qrPreviewedAt: prefs?.qr_previewed_at ?? null,
-    hasConfirmedPayment: (confirmedRows?.length ?? 0) > 0,
+    hasConfirmedPayment: hasConfirmed,
     dismissedAt,
     tourSeenAt,
   });
@@ -125,12 +118,7 @@ export default async function DashboardPage() {
   // The ledger only honours `q` for paid plans, so Free rows link unfiltered.
   const isPaid = isPaidPlan(await readVendorPlan(supabase, user.id));
 
-  const onboarding = await loadOnboarding(
-    supabase,
-    user.id,
-    config !== null,
-    prefs,
-  );
+  const onboarding = await loadOnboarding(user.id, config !== null, prefs);
 
   if (!config) {
     return (

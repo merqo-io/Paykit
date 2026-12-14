@@ -59,7 +59,9 @@ for page render/data failures; it offers "Try again" and a "Back to dashboard" l
 
 `page.tsx` (Home, titled "Home") renders the "Get set up" checklist above the summary, from
 `lib/onboarding.ts`: step 1 is a payment config row, step 2 is
-`vendor_prefs.qr_previewed_at`, step 3 is any `confirmed` transaction.
+`vendor_prefs.qr_previewed_at`, step 3 is any `confirmed` transaction, checked
+through `hasConfirmedTransaction` (service role) because RLS hides a Free vendor's
+history older than 30 days.
 `onboarding-actions.ts` holds the writes: `dismissOnboarding`, `reopenOnboarding`
 (for a later "Setup guide" entry) and `markQrPreviewed` (called by the payment
 setup form when the live QR preview first renders). All are best-effort and

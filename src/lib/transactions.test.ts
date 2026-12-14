@@ -1,16 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { orderMock, gteMock, rpcMock, maybeSingleMock, createServerClientMock } =
-  vi.hoisted(() => ({
-    orderMock: vi.fn(),
-    gteMock: vi.fn(),
-    rpcMock: vi.fn(),
-    maybeSingleMock: vi.fn(),
-    createServerClientMock: vi.fn(),
-  }));
+const {
+  orderMock,
+  gteMock,
+  rpcMock,
+  maybeSingleMock,
+  createServerClientMock,
+  createServiceClientMock,
+} = vi.hoisted(() => ({
+  orderMock: vi.fn(),
+  gteMock: vi.fn(),
+  rpcMock: vi.fn(),
+  maybeSingleMock: vi.fn(),
+  createServerClientMock: vi.fn(),
+  createServiceClientMock: vi.fn(),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: createServerClientMock,
+  createServiceClient: createServiceClientMock,
 }));
 
 beforeEach(() => {
@@ -334,7 +342,7 @@ describe("countTransactionsBefore", () => {
   }) => {
     const neqMock = vi.fn().mockResolvedValue(result);
     const ltMock = vi.fn(() => ({ neq: neqMock }));
-    createServerClientMock.mockResolvedValue({
+    createServiceClientMock.mockResolvedValue({
       from: () => ({
         select: () => ({ eq: () => ({ lt: ltMock }) }),
       }),
@@ -384,5 +392,37 @@ describe("listConfirmedBetween", () => {
     expect(calls).toContainEqual(["eq", "status", "confirmed"]);
     expect(calls).toContainEqual(["gte", "created_at", "S"]);
     expect(calls).toContainEqual(["lt", "created_at", "E"]);
+  });
+});
+
+describe("hasConfirmedTransaction", () => {
+  const eqClient = (result: {
+    count: number | null;
+    error: { message: string } | null;
+  }) => {
+    const statusMock = vi.fn().mockResolvedValue(result);
+    createServiceClientMock.mockResolvedValue({
+      from: () => ({
+        select: () => ({ eq: () => ({ eq: statusMock }) }),
+      }),
+    });
+    return { statusMock };
+  };
+
+  it("is true when any confirmed row exists", async () => {
+    const { statusMock } = eqClient({ count: 1, error: null });
+    const { hasConfirmedTransaction } = await import("./transactions");
+    expect(await hasConfirmedTransaction("v1")).toBe(true);
+    expect(statusMock).toHaveBeenCalledWith("status", "confirmed");
+  });
+
+  it("is false with no rows or on a query error", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { hasConfirmedTransaction } = await import("./transactions");
+    eqClient({ count: 0, error: null });
+    expect(await hasConfirmedTransaction("v1")).toBe(false);
+    eqClient({ count: null, error: { message: "boom" } });
+    expect(await hasConfirmedTransaction("v1")).toBe(false);
+    errorSpy.mockRestore();
   });
 });
