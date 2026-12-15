@@ -46,3 +46,7 @@ The free-plan Today and Yesterday tiles show amounts through `@merqo/ui` `format
 Signed-out and stale-terms vendors come back here after sign-in or terms acceptance: the page passes its own path and query to `getVendorSession` as `returnTo`.
 
 The default report year comes from the shared `sgDayKey` (Singapore calendar day); the local `sgtDate` is gone.
+
+## Page width
+
+The reports page sits in `PageContainer` from `@merqo/ui` at the `full` width, and carries no `max-w-*` class of its own. Its skeleton is the shared `dashboard/loading.tsx`, the same width.

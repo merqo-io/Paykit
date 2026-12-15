@@ -68,3 +68,7 @@ Signed-out and stale-terms vendors come back here after sign-in or terms accepta
 The cancel and reschedule dialogs show their inline error through the shared `FormError`.
 
 The Customer, Amounts and Booking ID blocks are `@merqo/ui` `ElevatedCard`s with a `Section` each, and `transaction-status-card.tsx` is an `ElevatedCard` too.
+
+## Page width
+
+The booking detail page sits in `PageContainer` from `@merqo/ui` at the `form` width, and carries no `max-w-*` class of its own. Its `loading.tsx` uses `FormLoading`, the same width.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getVendorSession } from "@/lib/vendor-session";
 import { getOrCreateVendorProfile } from "@/lib/merqo-vendor-profile";
-import { PageHeader } from "@merqo/ui";
+import { PageContainer, PageHeader } from "@merqo/ui";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export default async function ProfilePage() {
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar : null;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <PageContainer width="form" className="space-y-6">
       <PageHeader
         responsive
         title="Profile"
@@ -42,6 +42,6 @@ export default async function ProfilePage() {
         avatarUrl={avatarUrl}
         socialLinks={profile.social_links}
       />
-    </div>
+    </PageContainer>
   );
 }

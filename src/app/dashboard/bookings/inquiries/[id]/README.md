@@ -39,3 +39,7 @@ Buttons, inputs, dialogs, badges and the other shared primitives here are import
 The page passes its own path to `getVendorSession` as `returnTo`, so login and the legal gate bring the vendor back to this inquiry.
 
 The details panel is an `@merqo/ui` `ElevatedCard`.
+
+## Page width
+
+The inquiry detail page sits in `PageContainer` from `@merqo/ui` at the `form` width, and carries no `max-w-*` class of its own. Its `loading.tsx` uses `FormLoading`, the same width.

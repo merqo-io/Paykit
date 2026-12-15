@@ -1,18 +1,10 @@
 import type { ReactNode } from "react";
-import { PageHeader } from "@merqo/ui";
-import { cn } from "@merqo/ui/primitives";
+import { PageContainer, PageHeader } from "@merqo/ui";
 import { ABOVE_TAB_BAR_OFFSET } from "@/components/nav/tab-bar-height";
-
-const WIDTHS = {
-  list: "max-w-5xl",
-  form: "max-w-2xl",
-} as const;
-
-export type PageShellWidth = keyof typeof WIDTHS;
 
 /**
  * The one page frame for dashboard pages: shared `PageHeader` (title,
- * description) inside a consistent container width. The action is one
+ * description) inside `PageContainer`, which owns the page width. The action is one
  * element: beside the title from `lg`, and below `lg` anchored above the tab
  * bar so it stays in the thumb zone.
  */
@@ -21,7 +13,7 @@ export function PageShell({
   description,
   action,
   tabs,
-  width = "list",
+  width = "full",
   children,
 }: {
   title: ReactNode;
@@ -29,16 +21,13 @@ export function PageShell({
   action?: ReactNode;
   /** Sub-navigation rendered under the header. */
   tabs?: ReactNode;
-  width?: PageShellWidth;
+  width?: "full" | "form";
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "mx-auto w-full",
-        WIDTHS[width],
-        action ? "pb-20 lg:pb-0" : undefined,
-      )}
+    <PageContainer
+      width={width}
+      className={action ? "pb-20 lg:pb-0" : undefined}
     >
       <PageHeader
         title={title}
@@ -58,6 +47,6 @@ export function PageShell({
       />
       {tabs ? <div className="mb-6">{tabs}</div> : null}
       {children}
-    </div>
+    </PageContainer>
   );
 }
