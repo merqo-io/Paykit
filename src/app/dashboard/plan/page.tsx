@@ -121,6 +121,10 @@ export default async function PlanPage() {
           highlight={PAID_SLUG}
           descriptions={describePlans(view.plan)}
           showEventPass={false}
+          headline
+          showBillingToggle
+          showComparison
+          showFaq
         />
       ) : (
         <p className="text-sm text-muted-foreground">

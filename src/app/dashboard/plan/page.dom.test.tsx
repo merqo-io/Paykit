@@ -101,7 +101,7 @@ describe("PlanPage", () => {
       expect.stringMatching(/^https?:\/\//),
       undefined,
     );
-    expect(screen.getByText(/43\.21/)).toBeInTheDocument();
+    expect(screen.getAllByText(/43\.21/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/pilot/i)).not.toBeInTheDocument();
   });
@@ -126,7 +126,7 @@ describe("PlanPage", () => {
 
     render(await PlanPage());
 
-    expect(screen.getByText(/43\.21/)).toBeInTheDocument();
+    expect(screen.getAllByText(/43\.21/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/event pass/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/per cup/i)).not.toBeInTheDocument();
   });
@@ -303,5 +303,24 @@ describe("PlanPage", () => {
     expect(
       screen.getByText("Pro includes everything in PayKit."),
     ).toBeInTheDocument();
+  });
+
+  it("renders the paywall headline, billing toggle, comparison and FAQ", async () => {
+    readVendorPlanMock.mockResolvedValue("free");
+    txCountThisMonthMock.mockResolvedValue(0);
+    fetchPlanCatalogMock.mockResolvedValue(proCatalog);
+
+    render(await PlanPage());
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Run busier events without the queue chaos",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /yearly/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Free compared with Pro" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Can I cancel?")).toBeInTheDocument();
   });
 });
