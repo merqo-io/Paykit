@@ -314,9 +314,17 @@ describe("PlanPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Run busier events without the queue chaos",
+        name: "See every payment, not just the last 30 days",
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Refund tracking", { selector: "td, th" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Full history with search")).toBeInTheDocument();
+    expect(screen.queryByText(/queue chaos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/TV queue screen/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/booth/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/option group/i)).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /yearly/i })).toBeInTheDocument();
     expect(
       screen.getByRole("table", { name: "Free compared with Pro" }),
