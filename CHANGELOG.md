@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The plan page now shows PayKit copy: a payments headline, PayKit Free and Pro card text and a Free vs Pro table of payment features, instead of the QKit defaults.
+
 ### Security
 
 - Free vendors can no longer read their full transaction history by calling the API directly. Migration 0035 enforces the 30-day window in the `transactions` read policy (claimed rows stay visible so a stuck claim can be confirmed); paid vendors and running Event Passes still see everything. The "older hidden" count and the Home checklist's confirmed-payment step read through a vendor-scoped service-role count so they keep working for Free vendors.

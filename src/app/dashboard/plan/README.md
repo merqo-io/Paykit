@@ -17,7 +17,7 @@ plans ("merqo is free during the pilot...").
   back to Free when the read fails) and `txCountThisMonth()` and
   `fetchPlanCatalog(merqoBaseUrl())` in parallel, resolves the view through
   `resolvePlanView()` (`@/lib/plan-view`), and renders the plan card and
-  `<PricingLadder highlight="qkit" showEventPass={false} headline showBillingToggle showComparison showFaq />` (Pro; Event Pass is a QKit offer, so the ladder hides it) (or the unavailable line). Content sits in
+  `<PricingLadder highlight="qkit" showEventPass={false} showBillingToggle />` with a PayKit headline and PayKit Free and Pro card text (the defaults are QKit copy), then `<PlanComparisonTable rows={PAYKIT_ROWS} />` and `<PaywallFaq />` in place of the ladder's own table and FAQ, which are switched off. Event Pass is a QKit offer, so the ladder hides it. When the catalog is unavailable the page shows the unavailable line instead. Content sits in
   `PageContainer width="form"` (not `<main>`, the parent `dashboard/layout.tsx`
   owns that landmark). The header is the local `PageHeader` (no eyebrow); there is no back button, since the avatar menu and wordmark lead home.
 - `page.dom.test.tsx` — awaits `PlanPage()` directly and renders the result
