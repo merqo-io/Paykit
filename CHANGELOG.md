@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The plan page's closing line under "What paid plans add" now names only paid catalog plans, so it no longer reads "Free and Pro both include everything in PayKit." when the catalog includes Free.
 - The plan page now shows PayKit copy: a payments headline, PayKit Free and Pro card text and a Free vs Pro table of payment features, instead of the QKit defaults.
 
 ### Security
