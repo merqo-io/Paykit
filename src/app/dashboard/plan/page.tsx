@@ -86,13 +86,17 @@ function describePlans(
 
 // Names come from the catalog so the line follows merqo's pricing; the
 // literal fallback only shows when the catalog could not be loaded.
-function paidPlansLine(catalog: { plans: { name: string }[] } | null): string {
-  const names = catalog?.plans.map((p) => p.name) ?? [];
+function paidPlansLine(
+  catalog: { plans: { name: string; monthly_cents: number }[] } | null,
+): string {
+  const names =
+    catalog?.plans.filter((p) => p.monthly_cents > 0).map((p) => p.name) ?? [];
   if (names.length === 0) {
     return "Pro includes everything in PayKit.";
   }
   if (names.length === 1) return `${names[0]} includes everything in PayKit.`;
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} both include everything in PayKit.`;
+  const verb = names.length === 2 ? "both include" : "all include";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} ${verb} everything in PayKit.`;
 }
 
 function catalogInit(): RequestInit | undefined {

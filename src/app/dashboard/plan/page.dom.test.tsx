@@ -294,6 +294,39 @@ describe("PlanPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("never names a free catalog plan in the paid-plans line", async () => {
+    readVendorPlanMock.mockResolvedValue("free");
+    txCountThisMonthMock.mockResolvedValue(0);
+    fetchPlanCatalogMock.mockResolvedValue({
+      ...catalog,
+      plans: [
+        {
+          slug: "free",
+          kind: "free",
+          name: "Free",
+          monthly_cents: 0,
+          annual_cents: 0,
+          kits: [],
+        },
+        {
+          slug: "pro",
+          kind: "kit",
+          name: "Pro",
+          monthly_cents: 1990,
+          annual_cents: 19900,
+          kits: ["paykit"],
+        },
+      ],
+    });
+
+    render(await PlanPage());
+
+    expect(
+      screen.getByText("Pro includes everything in PayKit."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Free and Pro/)).not.toBeInTheDocument();
+  });
+
   it("falls back to the literal Pro line when the catalog is unavailable", async () => {
     readVendorPlanMock.mockResolvedValue("free");
     txCountThisMonthMock.mockResolvedValue(0);
