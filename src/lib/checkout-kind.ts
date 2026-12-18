@@ -22,6 +22,8 @@ function fields(payload: string): Map<string, string> {
 }
 /** True when two PayNow payloads differ at most in the bill number (tag 62)
  * and the CRC (tag 63) that covers it. Unparseable payloads never match. */
+// buildPayNowPayload only ever emits sub-tag 01 inside tag 62, so ignoring all
+// of tag 62 ignores nothing but the bill number.
 export function samePayNowIgnoringReference(a: string, b: string): boolean {
   try {
     const left = fields(a);

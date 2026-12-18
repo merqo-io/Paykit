@@ -266,6 +266,42 @@ describe("createCheckout", () => {
     expect(auditInsert).not.toHaveBeenCalled();
   });
 
+  it("still returns 409 when the stored payload is for a different UEN", async () => {
+    insertSingle.mockResolvedValue({
+      data: null,
+      error: { code: "23505", message: "duplicate key" },
+    });
+    existingSingle.mockResolvedValue({
+      data: {
+        id: "tx1",
+        status: "pending",
+        qr_payload: buildPayNowPayload({
+          uen: "53399999B",
+          payeeName: "Kopitiam Cart",
+          amountCents: 450,
+          reference: "007-18DEC",
+        }),
+        checkout_kind: "qr",
+        vendor_id: "11111111-1111-1111-8111-111111111111",
+        amount_cents: 450,
+      },
+      error: null,
+    });
+    const { createCheckout } = await import("./checkout");
+    const result = await createCheckout({
+      vendorId: "11111111-1111-1111-8111-111111111111",
+      kitSlug: "qkit",
+      orderRef: "o1",
+      amountCents: 450,
+      paymentReference: "007-18DEC",
+    });
+    expect(result).toEqual({
+      ok: false,
+      status: 409,
+      error: "Payment configuration changed since checkout creation",
+    });
+  });
+
   it("returns a 503 when the insert fails for a reason other than a unique violation", async () => {
     insertSingle.mockResolvedValue({
       data: null,

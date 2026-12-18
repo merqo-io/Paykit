@@ -41,6 +41,18 @@ describe("readable bill numbers", () => {
     );
     expect(samePayNowIgnoringReference("2699x", "2699x")).toBe(false);
   });
+
+  it("does not match payloads for a different UEN", () => {
+    const other = buildPayNowPayload({
+      uen: "53399999B",
+      payeeName: "Vendor",
+      reference: "007-18DEC",
+      amountCents: 450,
+    });
+    expect(samePayNowIgnoringReference(withRef("007-18DEC"), other)).toBe(
+      false,
+    );
+  });
 });
 describe("legacy checkout kind proof", () => {
   it.each([
