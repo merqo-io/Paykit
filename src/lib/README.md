@@ -197,7 +197,8 @@ partial collections on later errors; it does not provide a transaction snapshot.
 `admin-data.ts` performs team-console service-role reads; callers must apply the
 admin gate before invoking it. `auditLog({ action, since, before, page, pageSize })` filters, counts (`count: "exact"`) and pages `admin_audit` in SQL with `.range`, returning `{ rows, total, page, pageCount }`; `before` is an exclusive bound; a page past the end returns no rows with the clamped `page` and `pageCount` so the caller redirects.
 
-`metrics.ts` and `merqo-vendor-activity.ts` derive hub payloads.
+`metrics.ts` and `merqo-vendor-activity.ts` derive hub payloads;
+`merqo-paynow-id.ts` normalizes the vendor PayNow proxy merqo uses for trial dedupe.
 `ops-events.ts` holds `recordOpsEvent(supabase, e)`, which writes one
 `ops_events` row and never throws, and `summarizeIncidents(supabase, vendorId,
 sinceHours = 72)`, which groups written events with claims still `claimed`

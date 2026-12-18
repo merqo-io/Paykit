@@ -27,6 +27,11 @@ whole card from.
   (`src/lib/merqo-vendor-activity.ts`) and adds `incidents` and `recent`
   from `summarizeIncidents` (`src/lib/ops-events.ts`, last 72 hours). The
   body parses with `vendorActivityPayloadSchema` from `@merqo/ui/contracts`.
+- `paynow` � top-level response field `{ uen, mobile }` (the vendor's
+  `vendor_payment_config` PayNow proxy, normalized by
+  `src/lib/merqo-paynow-id.ts`), or `null` with no config row. It exists so
+  merqo can block repeat 30-day Pro trials by PayNow ID; additive to the
+  shape above.
 - `route.test.ts` — auth/validation/404/200/upstream-failure cases for the
   route above (a failed incidents read is a 503 too), the incidents payload
   checked against the shared contract, including the "no transactions ⇒ never queries refunds"
