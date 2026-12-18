@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildPayNowPayload, crc16 } from "./paynow";
+import {
+  FALLBACK_PAYEE_NAME,
+  buildPayNowPayload,
+  crc16,
+  payNowExpiryDate,
+  sanitizePayeeName,
+} from "./paynow";
 
 describe("crc16 (CRC-16/CCITT-FALSE)", () => {
   it("matches the known check value for '123456789'", () => {
@@ -49,6 +55,7 @@ describe("buildPayNowPayload", () => {
       payeeName: "珍珠",
       amountCents: 100,
       reference: "1",
+      rawName: true,
     });
     expect(s).toContain("5906珍珠");
   });
@@ -63,5 +70,75 @@ describe("buildPayNowPayload", () => {
     const body = s.slice(0, -4);
     const expected = crc16(body).toString(16).toUpperCase().padStart(4, "0");
     expect(s.slice(-4)).toBe(expected);
+  });
+});
+
+const crcOk = (s: string) =>
+  s.slice(-4) ===
+  crc16(s.slice(0, -4)).toString(16).toUpperCase().padStart(4, "0");
+
+describe("expiry sub-tag", () => {
+  it("adds 26/04 after 03 and keeps a valid CRC and 26 length", () => {
+    const s = buildPayNowPayload({
+      uen: "53312345A",
+      payeeName: "Vendor",
+      amountCents: 450,
+      reference: "1",
+      expiry: "20261219",
+    });
+    expect(s).toContain("26480009SG.PAYNOW");
+    expect(s).toContain("03010" + "040820261219");
+    expect(crcOk(s)).toBe(true);
+  });
+
+  it("omits 26/04 when no expiry is given", () => {
+    const s = buildPayNowPayload({
+      uen: "53312345A",
+      payeeName: "Vendor",
+      amountCents: 450,
+      reference: "1",
+    });
+    expect(s).not.toContain("0408");
+  });
+
+  it("uses the SGT date across the UTC midnight boundary", () => {
+    expect(payNowExpiryDate(new Date("2026-12-18T10:00:00Z"))).toBe("20261219");
+    expect(payNowExpiryDate(new Date("2026-12-18T16:30:00Z"))).toBe("20261220");
+  });
+
+  it("is never earlier than the checkout expiry", () => {
+    const now = new Date("2026-12-18T10:00:00Z");
+    expect(payNowExpiryDate(now, new Date("2026-12-18T10:30:00Z"))).toBe(
+      "20261219",
+    );
+    expect(payNowExpiryDate(now, new Date("2026-12-25T16:30:00Z"))).toBe(
+      "20261226",
+    );
+  });
+});
+
+describe("sanitizePayeeName", () => {
+  it.each([
+    ["Kopitiam Cart (staging)", "Kopitiam Cart staging"],
+    ["Tom's  Noodle & Co.", "Toms Noodle Co"],
+    ["  A   B  ", "A B"],
+    ["咖啡", FALLBACK_PAYEE_NAME],
+    ["", FALLBACK_PAYEE_NAME],
+    ["!!!", FALLBACK_PAYEE_NAME],
+    ["Abcdefghij Abcdefghij Abcdefghij", "Abcdefghij Abcdefghij Abc"],
+    ["Abcdefghij Abcdefghij XYZW", "Abcdefghij Abcdefghij XYZ"],
+  ])("%j -> %j", (input, out) => {
+    expect(sanitizePayeeName(input)).toBe(out);
+  });
+
+  it("is applied to tag 59 with a valid CRC", () => {
+    const s = buildPayNowPayload({
+      uen: "53312345A",
+      payeeName: "Kopitiam Cart (staging)",
+      amountCents: 450,
+      reference: "1",
+    });
+    expect(s).toContain("5921Kopitiam Cart staging");
+    expect(crcOk(s)).toBe(true);
   });
 });

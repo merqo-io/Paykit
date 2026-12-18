@@ -30,12 +30,58 @@ function tlv(id: string, value: string): string {
   return id + byteLen.toString().padStart(2, "0") + value;
 }
 
+export const FALLBACK_PAYEE_NAME = "MERCHANT";
+
+const SGT_OFFSET_MS = 8 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Banking apps validate tag 59 strictly (Google Pay SG rejects punctuation and
+ * non-ASCII), so only letters, digits and single spaces survive. A name with
+ * nothing left, such as a CJK-only stall name, falls back to a fixed default.
+ * The vendor's display name elsewhere in the UI is untouched.
+ */
+export function sanitizePayeeName(name: string): string {
+  const cleaned = name
+    .replace(/[^A-Za-z0-9 ]/g, "")
+    .replace(/ +/g, " ")
+    .trim()
+    .slice(0, 25)
+    .trim();
+  return cleaned || FALLBACK_PAYEE_NAME;
+}
+
+/**
+ * PayNow expiry sub-tag (26/04) as `YYYYMMDD` in Singapore time (UTC+8, no
+ * DST). It is the SGT date of the later of now + 24h and the checkout's own
+ * expiry, so the QR never lapses before the checkout does and a checkout
+ * created just before SGT midnight still gets a full day.
+ */
+export function payNowExpiryDate(now: Date, checkoutExpiresAt?: Date): string {
+  const latest = Math.max(
+    now.getTime() + DAY_MS,
+    checkoutExpiresAt?.getTime() ?? 0,
+  );
+  const sgt = new Date(latest + SGT_OFFSET_MS);
+  const y = sgt.getUTCFullYear().toString().padStart(4, "0");
+  const m = (sgt.getUTCMonth() + 1).toString().padStart(2, "0");
+  const d = sgt.getUTCDate().toString().padStart(2, "0");
+  return y + m + d;
+}
+
+/**
+ * `expiry` (YYYYMMDD) adds sub-tag 04. `rawName: true` reproduces the format
+ * emitted before name sanitising and expiry existed, so checkoutKind can
+ * verify payloads already stored in that shape.
+ */
 export function buildPayNowPayload(args: {
   uen?: string;
   mobile?: string;
   payeeName: string;
   amountCents: number;
   reference: string;
+  expiry?: string;
+  rawName?: boolean;
 }): string {
   const isUen = Boolean(args.uen);
   const proxyType = isUen ? "2" : "0";
@@ -48,7 +94,8 @@ export function buildPayNowPayload(args: {
     tlv("00", "SG.PAYNOW") +
       tlv("01", proxyType) +
       tlv("02", proxyValue) +
-      tlv("03", "0"),
+      tlv("03", "0") +
+      (args.expiry ? tlv("04", args.expiry) : ""),
   );
 
   const amount = (args.amountCents / 100).toFixed(2);
@@ -67,7 +114,12 @@ export function buildPayNowPayload(args: {
     // country
     tlv("58", "SG") +
     // merchant name
-    tlv("59", args.payeeName.slice(0, 25)) +
+    tlv(
+      "59",
+      args.rawName
+        ? args.payeeName.slice(0, 25)
+        : sanitizePayeeName(args.payeeName),
+    ) +
     // merchant city
     tlv("60", "Singapore") +
     // additional data: bill ref

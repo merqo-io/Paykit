@@ -2,6 +2,7 @@ import type { CheckoutView } from "@/lib/payments/adapter";
 import { checkoutKind, samePayNowIgnoringReference } from "@/lib/checkout-kind";
 import { FALLBACK_LINK_LABEL } from "@/lib/checkout-lookup";
 import { createServiceClient } from "@/lib/supabase/server";
+import { payNowExpiryDate } from "@/lib/payments/paynow";
 import { getProvider } from "@/lib/payments/provider";
 import { recordPaymentAudit } from "@/lib/payment-audit";
 import { randomUUID } from "node:crypto";
@@ -177,7 +178,12 @@ async function replayExisting(supabase: ServiceClient, input: ReplayInput) {
 async function buildView(
   supabase: ServiceClient,
   vendorId: string,
-  ctx: { amountCents: number; orderRef: string; paymentReference?: string },
+  ctx: {
+    amountCents: number;
+    orderRef: string;
+    paymentReference?: string;
+    qrExpiry?: string;
+  },
 ): Promise<
   { ok: true; view: CheckoutView } | Extract<CheckoutResult, { ok: false }>
 > {
@@ -302,6 +308,10 @@ export async function createCheckout({
     amountCents,
     orderRef,
     paymentReference,
+    qrExpiry: payNowExpiryDate(
+      new Date(),
+      expiresAt ? new Date(expiresAt) : undefined,
+    ),
   });
   if (!built.ok) return built;
   const { view } = built;

@@ -1,4 +1,4 @@
-import { buildPayNowPayload } from "@/lib/payments/paynow";
+import { buildPayNowPayload, sanitizePayeeName } from "@/lib/payments/paynow";
 type Kind = "qr" | "link" | "image";
 function fields(payload: string): Map<string, string> {
   const bytes = new TextEncoder().encode(payload);
@@ -20,14 +20,26 @@ function fields(payload: string): Map<string, string> {
   }
   return result;
 }
-/** True when two PayNow payloads differ at most in the bill number (tag 62)
- * and the CRC (tag 63) that covers it. Unparseable payloads never match. */
+/** True when two PayNow payloads differ at most in the bill number (tag 62),
+ * the expiry date (26/04), the payee name's sanitising (tag 59) and the CRC
+ * (tag 63) that covers them, so a replay of a checkout stored before expiry
+ * and sanitising existed is not a configuration change. Unparseable payloads
+ * never match. */
 // buildPayNowPayload only ever emits sub-tag 01 inside tag 62, so ignoring all
 // of tag 62 ignores nothing but the bill number.
+function comparable(payload: string): Map<string, string> {
+  const top = fields(payload);
+  const merchant = fields(top.get("26") ?? "");
+  merchant.delete("04");
+  top.set("26", [...merchant].map(([id, v]) => `${id}=${v}`).join("|"));
+  top.set("59", sanitizePayeeName(top.get("59") ?? ""));
+  return top;
+}
+
 export function samePayNowIgnoringReference(a: string, b: string): boolean {
   try {
-    const left = fields(a);
-    const right = fields(b);
+    const left = comparable(a);
+    const right = comparable(b);
     for (const m of [left, right]) {
       m.delete("62");
       m.delete("63");
@@ -40,8 +52,13 @@ export function samePayNowIgnoringReference(a: string, b: string): boolean {
     return false;
   }
 }
+function validExpiry(expiry: string | undefined): boolean {
+  return expiry === undefined || /^\d{8}$/.test(expiry);
+}
 /** Rebuilding proves a historical PayNow payload's fields, UTF-8 lengths and
- * CRC without relying on current vendor configuration. Old URLs stay unknown. */
+ * CRC without relying on current vendor configuration. Old URLs stay unknown.
+ * A payload without 26/04 predates expiry and name sanitising, so it must
+ * rebuild with its raw name; one with 26/04 must rebuild sanitised. */
 export function checkoutKind(tx: {
   checkout_kind?: Kind | null;
   qr_payload: string;
@@ -65,11 +82,15 @@ export function checkoutKind(tx: {
       tx.amount_cents <= 0
     )
       return null;
+    const expiry = merchant.get("04");
+    if (!validExpiry(expiry)) return null;
     const rebuilt = buildPayNowPayload({
       ...(proxyType === "2" ? { uen: proxy } : { mobile: proxy }),
       payeeName,
       reference,
       amountCents: tx.amount_cents,
+      expiry,
+      rawName: expiry === undefined,
     });
     return rebuilt === tx.qr_payload ? "qr" : null;
   } catch {

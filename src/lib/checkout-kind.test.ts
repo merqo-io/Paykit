@@ -7,6 +7,7 @@ const make = (payeeName = "Vendor", mobile = false) =>
     payeeName,
     reference: "order1",
     amountCents: 450,
+    rawName: true,
   });
 describe("readable bill numbers", () => {
   const withRef = (reference: string) =>
@@ -86,4 +87,68 @@ describe("legacy checkout kind proof", () => {
         }),
       ).toBe(checkout_kind),
   );
+});
+
+describe("payload format generations", () => {
+  const base = {
+    uen: "53312345A",
+    reference: "order1",
+    amountCents: 450,
+  };
+  const legacy = buildPayNowPayload({
+    ...base,
+    payeeName: "Kopitiam Cart (staging)",
+    rawName: true,
+  });
+  const current = buildPayNowPayload({
+    ...base,
+    payeeName: "Kopitiam Cart (staging)",
+    expiry: "20261219",
+  });
+
+  it("classifies a stored pre-expiry payload with a raw name as qr", () => {
+    expect(legacy).toContain("Kopitiam Cart (staging)");
+    expect(checkoutKind({ qr_payload: legacy, amount_cents: 450 })).toBe("qr");
+  });
+
+  it("classifies a payload with expiry and a sanitised name as qr", () => {
+    expect(current).toContain("0408" + "20261219");
+    expect(checkoutKind({ qr_payload: current, amount_cents: 450 })).toBe("qr");
+  });
+
+  it("rejects an expiry payload whose name was not sanitised", () => {
+    const raw = buildPayNowPayload({
+      ...base,
+      payeeName: "Kopitiam Cart (staging)",
+      expiry: "20261219",
+      rawName: true,
+    });
+    expect(checkoutKind({ qr_payload: raw, amount_cents: 450 })).toBeNull();
+  });
+
+  it("rejects tampered payloads of either generation", () => {
+    for (const p of [legacy, current]) {
+      expect(
+        checkoutKind({
+          qr_payload: p.replace("4.50", "9.50"),
+          amount_cents: 450,
+        }),
+      ).toBeNull();
+      expect(checkoutKind({ qr_payload: p, amount_cents: 500 })).toBeNull();
+    }
+  });
+
+  it("treats a legacy stored payload and its current rebuild as the same checkout", () => {
+    expect(samePayNowIgnoringReference(legacy, current)).toBe(true);
+  });
+
+  it("still distinguishes different UENs across generations", () => {
+    const other = buildPayNowPayload({
+      ...base,
+      uen: "53399999B",
+      payeeName: "Kopitiam Cart (staging)",
+      expiry: "20261219",
+    });
+    expect(samePayNowIgnoringReference(legacy, other)).toBe(false);
+  });
 });
