@@ -14,7 +14,7 @@ export type CheckoutView =
  */
 export function renderCheckout(
   config: VendorPaymentConfig,
-  ctx: { amountCents: number; orderRef: string },
+  ctx: { amountCents: number; orderRef: string; paymentReference?: string },
 ): CheckoutView | null {
   switch (config.kind) {
     case "paynow":
@@ -25,7 +25,7 @@ export function renderCheckout(
           mobile: config.mobile ?? undefined,
           payeeName: config.payee_name ?? "",
           amountCents: ctx.amountCents,
-          reference: ctx.orderRef,
+          reference: ctx.paymentReference ?? ctx.orderRef,
         }),
       };
     case "pointer":

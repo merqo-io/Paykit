@@ -16,9 +16,14 @@ provide authorization.
 - `checkout.ts` creates and renders a transaction through `payments/provider.ts`.
   A replay of the same kit and order reference must match the vendor, amount,
   checkout kind and payload; a conflicting replay fails. A new checkout
-  stores the caller's optional `expiresAt`; a replay keeps the first.
+  stores the caller's optional `expiresAt`; a replay keeps the first. An
+  optional `paymentReference` becomes the PayNow bill number instead of the
+  order reference; a replay that differs only in that bill number returns the
+  stored checkout.
   `checkout-kind.ts`
   reads persisted display identity without guessing an unknown legacy pointer.
+  Its `samePayNowIgnoringReference` compares two PayNow payloads while
+  ignoring the bill number and CRC.
 - `checkout-lookup.ts` — `toLookupResponse(row)`: maps a `transactions` row to
   the `GET /api/v1/checkout?order_ref=` wire shape, building `view` from the
   stored snapshot through `checkoutKind`, and passes `vendor_id` and

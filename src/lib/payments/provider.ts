@@ -17,7 +17,11 @@ export interface PaymentProvider {
   name: string;
   createCheckout(
     config: VendorPaymentConfig,
-    ctx: { amountCents: number; orderRef: string },
+    ctx: {
+      amountCents: number;
+      orderRef: string;
+      paymentReference?: string;
+    },
   ): CheckoutView | null | Promise<CheckoutView | null>;
   getStatus(transactionId: string): Promise<ProviderCheckoutStatus>;
 }

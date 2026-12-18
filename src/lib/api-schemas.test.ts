@@ -40,6 +40,27 @@ describe("checkoutRequestSchema", () => {
     ).toBe(true);
   });
 
+  describe("payment_reference", () => {
+    const withRef = (payment_reference: unknown) =>
+      checkoutRequestSchema.safeParse({ ...base, payment_reference });
+
+    it("accepts uppercase letters, digits and dash up to 25 characters", () => {
+      for (const ok of ["007-18DEC", "A", "A".repeat(25), "1-2-3"]) {
+        expect(withRef(ok).success, ok).toBe(true);
+      }
+    });
+
+    it("rejects lowercase, spaces, other symbols, empty and 26 characters", () => {
+      for (const bad of ["abc", "A B", "A_B", "", "A".repeat(26), 7]) {
+        expect(withRef(bad).success, String(bad)).toBe(false);
+      }
+    });
+
+    it("is optional", () => {
+      expect(checkoutRequestSchema.safeParse(base).success).toBe(true);
+    });
+  });
+
   it("accepts an expires_at already past", () => {
     const parsed = checkoutRequestSchema.safeParse({
       ...base,
