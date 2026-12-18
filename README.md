@@ -32,6 +32,7 @@ The hosted pay page (`/pay/{id}`) shows "Paying <business name>" above the amoun
 
 The counter page (`/dashboard/counter`) polls the order status through `@merqo/ui`'s `usePolling` (every 3 seconds, paused while the tab is hidden). `globals.css` defines `--gold` and `--gold-foreground` for the shared Badge `gold` variant.
 
+merqo's `GET /api/merqo/vendor-activity` also returns the vendor's normalized PayNow ID (`paynow`) so merqo can block repeat 30-day Pro trials.
 `admin_audit`'s coverage now extends past the `/admin` console: a vendor's
 own refund (`issueRefundAction`) is recorded too, merqo's own
 `POST /api/merqo/vendor-provision` push-provisioning call is logged under a
