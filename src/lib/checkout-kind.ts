@@ -20,6 +20,24 @@ function fields(payload: string): Map<string, string> {
   }
   return result;
 }
+/** True when two PayNow payloads differ at most in the bill number (tag 62)
+ * and the CRC (tag 63) that covers it. Unparseable payloads never match. */
+export function samePayNowIgnoringReference(a: string, b: string): boolean {
+  try {
+    const left = fields(a);
+    const right = fields(b);
+    for (const m of [left, right]) {
+      m.delete("62");
+      m.delete("63");
+    }
+    return (
+      left.size === right.size &&
+      [...left].every(([id, value]) => right.get(id) === value)
+    );
+  } catch {
+    return false;
+  }
+}
 /** Rebuilding proves a historical PayNow payload's fields, UTF-8 lengths and
  * CRC without relying on current vendor configuration. Old URLs stay unknown. */
 export function checkoutKind(tx: {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkoutKind } from "./checkout-kind";
+import { checkoutKind, samePayNowIgnoringReference } from "./checkout-kind";
 import { buildPayNowPayload } from "./payments/paynow";
 const make = (payeeName = "Vendor", mobile = false) =>
   buildPayNowPayload({
@@ -8,6 +8,40 @@ const make = (payeeName = "Vendor", mobile = false) =>
     reference: "order1",
     amountCents: 450,
   });
+describe("readable bill numbers", () => {
+  const withRef = (reference: string) =>
+    buildPayNowPayload({
+      uen: "53312345A",
+      payeeName: "Vendor",
+      reference,
+      amountCents: 450,
+    });
+
+  it("still classifies a payload carrying a readable reference as qr", () => {
+    expect(
+      checkoutKind({ qr_payload: withRef("007-18DEC"), amount_cents: 450 }),
+    ).toBe("qr");
+  });
+
+  it("treats payloads differing only in reference as the same checkout", () => {
+    expect(
+      samePayNowIgnoringReference(withRef("007-18DEC"), withRef("order1")),
+    ).toBe(true);
+  });
+
+  it("does not match payloads that differ in amount or are malformed", () => {
+    const other = buildPayNowPayload({
+      uen: "53312345A",
+      payeeName: "Vendor",
+      reference: "007-18DEC",
+      amountCents: 500,
+    });
+    expect(samePayNowIgnoringReference(withRef("007-18DEC"), other)).toBe(
+      false,
+    );
+    expect(samePayNowIgnoringReference("2699x", "2699x")).toBe(false);
+  });
+});
 describe("legacy checkout kind proof", () => {
   it.each([
     ["Vendor", false],

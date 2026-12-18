@@ -151,6 +151,7 @@ export async function POST(request: Request) {
     amountCents: parsed.data.amount_cents,
     expiresAt: parsed.data.expires_at,
     hostedPay: hosted.hostedPay,
+    paymentReference: parsed.data.payment_reference,
   });
   if (!result.ok) {
     return NextResponse.json(

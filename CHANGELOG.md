@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.
+
 ### Fixed
 
 - The plan page's closing line under "What paid plans add" now names only paid catalog plans, so it no longer reads "Free and Pro both include everything in PayKit." when the catalog includes Free.

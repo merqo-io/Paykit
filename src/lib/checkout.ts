@@ -1,5 +1,5 @@
 import type { CheckoutView } from "@/lib/payments/adapter";
-import { checkoutKind } from "@/lib/checkout-kind";
+import { checkoutKind, samePayNowIgnoringReference } from "@/lib/checkout-kind";
 import { FALLBACK_LINK_LABEL } from "@/lib/checkout-lookup";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getProvider } from "@/lib/payments/provider";
@@ -22,6 +22,9 @@ export type CreateCheckoutInput = {
    *  only. A replay keeps what the first call stored. */
   expiresAt?: string | null;
   hostedPay?: HostedPayInput;
+  /** PayNow bill number shown in the customer's banking app; defaults to
+   *  `orderRef`. Not part of the idempotency key. */
+  paymentReference?: string;
 };
 
 // `status` is the transaction's own state: `pending` for a new checkout, and
@@ -63,7 +66,10 @@ function replayConflict(
       error: "Order reference already belongs to a different checkout",
     };
   }
-  if (checkoutKind(existing) !== kind || existing.qr_payload !== payloadValue) {
+  if (
+    checkoutKind(existing) !== kind ||
+    !samePayload(kind, existing.qr_payload, payloadValue)
+  ) {
     return {
       ok: false,
       status: 409,
@@ -71,6 +77,13 @@ function replayConflict(
     };
   }
   return null;
+}
+
+// A replay keeps the stored QR, so a different bill number alone is not a
+// changed configuration: the kit may retry without the reference it first sent.
+function samePayload(kind: string, stored: string, wanted: string): boolean {
+  if (stored === wanted) return true;
+  return kind === "qr" && samePayNowIgnoringReference(stored, wanted);
 }
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
@@ -164,8 +177,7 @@ async function replayExisting(supabase: ServiceClient, input: ReplayInput) {
 async function buildView(
   supabase: ServiceClient,
   vendorId: string,
-  amountCents: number,
-  orderRef: string,
+  ctx: { amountCents: number; orderRef: string; paymentReference?: string },
 ): Promise<
   { ok: true; view: CheckoutView } | Extract<CheckoutResult, { ok: false }>
 > {
@@ -184,7 +196,7 @@ async function buildView(
 
   const view = await getProvider().createCheckout(
     config as VendorPaymentConfig,
-    { amountCents, orderRef },
+    ctx,
   );
   if (!view) {
     return {
@@ -282,10 +294,15 @@ export async function createCheckout({
   amountCents,
   expiresAt,
   hostedPay,
+  paymentReference,
 }: CreateCheckoutInput): Promise<CheckoutResult> {
   const supabase = await createServiceClient();
 
-  const built = await buildView(supabase, vendorId, amountCents, orderRef);
+  const built = await buildView(supabase, vendorId, {
+    amountCents,
+    orderRef,
+    paymentReference,
+  });
   if (!built.ok) return built;
   const { view } = built;
 

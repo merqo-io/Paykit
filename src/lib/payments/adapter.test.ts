@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { renderCheckout, autoVerify } from "./adapter";
+import { buildPayNowPayload } from "./paynow";
 import type { VendorPaymentConfig } from "@/lib/types";
 
 const BASE = {
@@ -39,6 +40,50 @@ describe("renderCheckout — paynow", () => {
       { amountCents: 100, orderRef: "order-2" },
     );
     expect((view as { payload: string }).payload).toContain("+6591234567");
+  });
+});
+
+describe("renderCheckout — payment reference", () => {
+  const ctx = {
+    amountCents: 450,
+    orderRef: "3f2a9c1e-7b4d-4e2a-9f1c-8d0e5a6b7c9d",
+  };
+  const paynow = (reference: string) =>
+    buildPayNowPayload({
+      uen: "53312345A",
+      payeeName: "Kopitiam Cart",
+      amountCents: 450,
+      reference,
+    });
+
+  it("uses payment_reference as the bill number when given", () => {
+    const view = renderCheckout(paynowConfig, {
+      ...ctx,
+      paymentReference: "007-18DEC",
+    });
+    expect(view).toEqual({ type: "qr", payload: paynow("007-18DEC") });
+  });
+
+  it("is byte-identical to the order_ref payload when absent", () => {
+    const view = renderCheckout(paynowConfig, ctx);
+    expect(view).toEqual({ type: "qr", payload: paynow(ctx.orderRef) });
+  });
+
+  it("is ignored by a pointer config", () => {
+    const view = renderCheckout(
+      {
+        ...paynowConfig,
+        kind: "pointer",
+        url: "https://pay.example/x",
+        label: "Pay",
+      },
+      { ...ctx, paymentReference: "007-18DEC" },
+    );
+    expect(view).toEqual({
+      type: "link",
+      url: "https://pay.example/x",
+      label: "Pay",
+    });
   });
 });
 

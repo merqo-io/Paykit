@@ -11,6 +11,9 @@ export const MAX_EXPIRES_AHEAD_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Also the column's own length check (0024). */
 export const PAY_TITLE_MAX = 120;
+// 25 is the EMVCo bill-number limit; lowercase is refused because banks show
+// the reference uppercased and a vendor matches it by eye.
+export const PAYMENT_REFERENCE_PATTERN = /^[A-Z0-9-]{1,25}$/;
 
 /** `expires_at` is when the calling kit gives up on the order. A time already
  *  past is accepted: a kit derives it from its order, so a late reload of a
@@ -21,7 +24,9 @@ export const PAY_TITLE_MAX = 120;
  *  the answer carries a `pay_url` to send the customer to; paykit sends them
  *  back to `return_url` once the payment is claimed. `return_url` must be on
  *  the calling kit's registered origin, which the route checks. `title` is
- *  the one line the page shows above the amount. */
+ *  the one line the page shows above the amount. `payment_reference` is the
+ *  bill number a PayNow QR carries, so a vendor can match a bank notification
+ *  to an order; without it the QR carries `order_ref`. Only PayNow uses it. */
 export const checkoutRequestSchema = z.object({
   vendor_id: uuidSchema,
   amount_cents: z.number().int().positive(),
@@ -35,6 +40,13 @@ export const checkoutRequestSchema = z.object({
     .nullish(),
   return_url: z.string().min(1).max(RETURN_URL_MAX).optional(),
   title: z.string().trim().min(1).max(PAY_TITLE_MAX).optional(),
+  payment_reference: z
+    .string()
+    .regex(
+      PAYMENT_REFERENCE_PATTERN,
+      "payment_reference must be 1 to 25 characters of A-Z, 0-9 and dash",
+    )
+    .optional(),
 });
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
 
