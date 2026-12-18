@@ -30,6 +30,8 @@ The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know wh
 
 The hosted pay page (`/pay/{id}`) shows "Paying <business name>" above the amount (the vendor's payee name, falling back to their inquiry-form business name), reports claim and upload failures inline instead of in toasts, shows a plain retry notice when the payment cannot be loaded, and honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR (claimed and confirmed ones are unaffected), with a "Pay within N mins" line while it is open. Its body text is 16px at 390px so phones need no zoom. The pay link token is derived from the transaction id with the server-only `PAY_TOKEN_SECRET` (required for hosted pay links), so a repeated checkout returns the same link; changing the secret invalidates every issued link.
 
+The generated PayNow QR carries an expiry date (sub-tag 26/04, Singapore time) and a merchant name limited to letters, digits and spaces (`MERCHANT` when none remain) so Google Pay Singapore accepts it; the vendor's display name is unchanged. See `src/lib/payments/README.md`.
+
 The counter page (`/dashboard/counter`) polls the order status through `@merqo/ui`'s `usePolling` (every 3 seconds, paused while the tab is hidden). `globals.css` defines `--gold` and `--gold-foreground` for the shared Badge `gold` variant.
 
 `admin_audit`'s coverage now extends past the `/admin` console: a vendor's

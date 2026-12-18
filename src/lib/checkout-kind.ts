@@ -20,13 +20,11 @@ function fields(payload: string): Map<string, string> {
   }
   return result;
 }
-/** True when two PayNow payloads differ at most in the bill number (tag 62),
- * the expiry date (26/04), the payee name's sanitising (tag 59) and the CRC
- * (tag 63) that covers them, so a replay of a checkout stored before expiry
- * and sanitising existed is not a configuration change. Unparseable payloads
- * never match. */
-// buildPayNowPayload only ever emits sub-tag 01 inside tag 62, so ignoring all
-// of tag 62 ignores nothing but the bill number.
+/** Drops the expiry and sanitises the name so payloads from before and after
+ * those changes compare on their remaining fields. Accepted gap: names that
+ * sanitise to the same string ("A&B" vs "AB", or two CJK-only names that both
+ * become MERCHANT) compare equal on replay; proxy, amount and the other tags
+ * are still compared. */
 function comparable(payload: string): Map<string, string> {
   const top = fields(payload);
   const merchant = fields(top.get("26") ?? "");
@@ -36,6 +34,13 @@ function comparable(payload: string): Map<string, string> {
   return top;
 }
 
+/** True when two PayNow payloads differ at most in the bill number (tag 62),
+ * the expiry date (26/04), the payee name's sanitising (tag 59) and the CRC
+ * (tag 63) that covers them, so a replay of a checkout stored before expiry
+ * and sanitising existed is not a configuration change. Unparseable payloads
+ * never match. */
+// buildPayNowPayload only ever emits sub-tag 01 inside tag 62, so ignoring all
+// of tag 62 ignores nothing but the bill number.
 export function samePayNowIgnoringReference(a: string, b: string): boolean {
   try {
     const left = comparable(a);
