@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { listAllUsers } from "@/lib/list-all-users";
 import { bearerOk } from "@/lib/merqo-auth";
+import { paynowIdFromConfig } from "@/lib/merqo-paynow-id";
 import { computeVendorActivity } from "@/lib/merqo-vendor-activity";
 import { summarizeIncidents } from "@/lib/ops-events";
 import type { TxStatus, VendorPlan } from "@/lib/types";
@@ -35,7 +36,7 @@ async function readConfigAndTransactions(
   const [configRes, plan, transactionsRes] = await Promise.all([
     supabase
       .from("vendor_payment_config")
-      .select("created_at")
+      .select("created_at, uen, mobile")
       .eq("vendor_id", userId)
       .maybeSingle(),
     readVendorPlan(supabase, userId),
@@ -57,6 +58,8 @@ async function readConfigAndTransactions(
       ? ({ ...configRes.data, plan: plan ?? "free" } as {
           plan: VendorPlan;
           created_at: string;
+          uen: string | null;
+          mobile: string | null;
         })
       : null,
     transactions: (transactionsRes.data ?? []) as ActivityTransaction[],
@@ -134,5 +137,9 @@ export async function GET(request: Request) {
     refunds,
     Date.now(),
   );
-  return NextResponse.json({ ...payload, ...incidents });
+  return NextResponse.json({
+    ...payload,
+    ...incidents,
+    paynow: paynowIdFromConfig(config),
+  });
 }

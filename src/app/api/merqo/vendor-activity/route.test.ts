@@ -200,6 +200,7 @@ describe("GET /api/merqo/vendor-activity (paykit)", () => {
       lastActivityAt: null,
       incidents: [],
       recent: [],
+      paynow: null,
     });
   });
 
@@ -287,6 +288,36 @@ describe("GET /api/merqo/vendor-activity (paykit)", () => {
       { label: "Refund rate (30d)", value: "0%" },
     ]);
     expect(body.lastActivityAt).toBe(now);
+  });
+
+  it("reports the normalized PayNow ID for uen, mobile and no-config vendors", async () => {
+    const url =
+      "http://localhost/api/merqo/vendor-activity?email=vendor@business.sg";
+    const now = new Date().toISOString();
+    mockTables({
+      config: {
+        data: { created_at: now, uen: "201912345a", mobile: null },
+        error: null,
+      },
+    });
+    expect(
+      (await (await GET(req(url, "Bearer test-secret"))).json()).paynow,
+    ).toEqual({ uen: "201912345A", mobile: null });
+
+    mockTables({
+      config: {
+        data: { created_at: now, uen: null, mobile: "+65 9123 4567" },
+        error: null,
+      },
+    });
+    expect(
+      (await (await GET(req(url, "Bearer test-secret"))).json()).paynow,
+    ).toEqual({ uen: null, mobile: "91234567" });
+
+    mockTables({});
+    expect(
+      (await (await GET(req(url, "Bearer test-secret"))).json()).paynow,
+    ).toBeNull();
   });
 
   it("never queries refunds when the vendor has zero transactions", async () => {
