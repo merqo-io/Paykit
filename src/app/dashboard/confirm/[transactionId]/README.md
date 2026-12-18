@@ -6,5 +6,9 @@ One payment for the vendor to accept or decline. Free tier.
 
 ## Contents
 
-- `page.tsx` - `ConfirmPage`: amount, order reference, status, the customer's screenshot, the amount-match hint and duplicate warning when the evidence has them. Accept shows only for pending or claimed, Decline only for claimed; a confirmed payment shows the done state with a "Back" link when `return_to` is valid, and any other status is read-only. Another vendor's id is a 404.
+- `page.tsx` - `ConfirmPage`: amount, order reference, status, the customer's screenshot, the amount-match hint (success tone when found, warning tone when not) and duplicate warning when the evidence has them; a claim with no screenshot says so in the warning tone. Accept shows only for pending or claimed, Decline only for claimed; a confirmed payment shows the done state with a "Back" link when `return_to` is valid, and any other status is read-only. Another vendor's id is a 404.
 - `page.dom.test.tsx` - jsdom tests for the states above.
+
+## Page width
+
+The confirm-payment page sits in `PageContainer` from `@merqo/ui` at the `form` width, and carries no `max-w-*` class of its own. Its `loading.tsx` uses `FormLoading`, the same width.

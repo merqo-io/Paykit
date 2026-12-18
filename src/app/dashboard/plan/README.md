@@ -3,7 +3,7 @@
 ## Purpose
 
 The vendor's plan page: current plan, this month's transaction count,
-a link to the merqo account (`merqoBaseUrl()/dashboard`), a Free-only "what paid plans add" list (its closing line names the catalog's plans, with a literal Pro fallback) with a count of payments older than the 30-day cutoff, and merqo's plan catalog rendered by
+a link to the merqo account (`merqoBaseUrl()/dashboard`), a Free-only "what paid plans add" list (its closing line names the catalog's paid plans, with a literal Pro fallback) with a count of payments older than the 30-day cutoff, and merqo's plan catalog rendered by
 `@merqo/ui`'s `PricingLadder`. merqo owns pricing and subscriptions, so PayKit
 stores no price: the catalog is fetched from merqo's `/api/plans` (sent with the kit bearer from `MERQO_CUSTOMER_SECRET` when set), and
 when it is unreachable the page shows a calm "Prices are unavailable" line. The
@@ -17,8 +17,8 @@ plans ("merqo is free during the pilot...").
   back to Free when the read fails) and `txCountThisMonth()` and
   `fetchPlanCatalog(merqoBaseUrl())` in parallel, resolves the view through
   `resolvePlanView()` (`@/lib/plan-view`), and renders the plan card and
-  `<PricingLadder highlight="qkit" showEventPass={false} />` (Pro; Event Pass is a QKit offer, so the ladder hides it) (or the unavailable line). Content sits in a plain
-  `mx-auto max-w-2xl` div (not `<main>`, the parent `dashboard/layout.tsx`
+  `<PricingLadder highlight="qkit" showEventPass={false} showBillingToggle />` with a PayKit headline and PayKit Free and Pro card text (the defaults are QKit copy), then `<PlanComparisonTable rows={PAYKIT_ROWS} />` and `<PaywallFaq />` in place of the ladder's own table and FAQ, which are switched off. Event Pass is a QKit offer, so the ladder hides it. When the catalog is unavailable the page shows the unavailable line instead. Content sits in
+  `PageContainer width="form"` (not `<main>`, the parent `dashboard/layout.tsx`
   owns that landmark). The header is the local `PageHeader` (no eyebrow); there is no back button, since the avatar menu and wordmark lead home.
 - `page.dom.test.tsx` — awaits `PlanPage()` directly and renders the result
   (same pattern as `dashboard/layout.dom.test.tsx`): Free and Pro plan copy,

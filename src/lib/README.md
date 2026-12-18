@@ -16,9 +16,14 @@ provide authorization.
 - `checkout.ts` creates and renders a transaction through `payments/provider.ts`.
   A replay of the same kit and order reference must match the vendor, amount,
   checkout kind and payload; a conflicting replay fails. A new checkout
-  stores the caller's optional `expiresAt`; a replay keeps the first.
+  stores the caller's optional `expiresAt`; a replay keeps the first. An
+  optional `paymentReference` becomes the PayNow bill number instead of the
+  order reference; a replay that differs only in that bill number returns the
+  stored checkout.
   `checkout-kind.ts`
   reads persisted display identity without guessing an unknown legacy pointer.
+  Its `samePayNowIgnoringReference` compares two PayNow payloads while
+  ignoring the bill number and CRC.
 - `checkout-lookup.ts` — `toLookupResponse(row)`: maps a `transactions` row to
   the `GET /api/v1/checkout?order_ref=` wire shape, building `view` from the
   stored snapshot through `checkoutKind`, and passes `vendor_id` and
@@ -54,7 +59,7 @@ provide authorization.
 - `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
   screenshot, via the vendor session) and `loadVendorProof` (ownership check,
   then `loadCheckoutEvidence`) for the dashboard Payments ledger.
-- `vendor-transition.ts` - `applyVendorDecision` confirms or declines one of the vendor's own transactions from the dashboard, taking its status moves from `tx-state.ts`. Unlike the kit routes, which answer 200 for a no-op, a status it cannot move from (such as expired) is `not_allowed`; a lost race that already reached the target status is `ok` with no second audit row or callback. `guarded-transition.ts` - `applyGuardedTransition`: the guarded update, audit row and kit callback shared by `conditionalTransition` (scoped by `kit_slug`) and `applyVendorDecision` (scoped by `vendor_id`). `vendor-transaction.ts` - `requireOwnTransaction` reads one of the vendor's rows or 404s. `amount-hint.ts` - the "Amount found" line shown beside a screenshot.
+- `vendor-transition.ts` - `applyVendorDecision` confirms or declines one of the vendor's own transactions from the dashboard, taking its status moves from `tx-state.ts`. Unlike the kit routes, which answer 200 for a no-op, a status it cannot move from (such as expired) is `not_allowed`; a lost race that already reached the target status is `ok` with no second audit row or callback. `guarded-transition.ts` - `applyGuardedTransition`: the guarded update, audit row and kit callback shared by `conditionalTransition` (scoped by `kit_slug`) and `applyVendorDecision` (scoped by `vendor_id`). `vendor-transaction.ts` - `requireOwnTransaction` reads one of the vendor's rows or 404s. `amount-hint.ts` - the "Amount found" line shown beside a screenshot, and `amountHintTone`, its success or warning text colour.
 - `payment-evidence.ts` — `storeScreenshotEvidence(supabase, tx, proof)`
   uploads to a fresh `{vendor_id}/{transaction_id}/{uuid}` object per attempt
   (readers use the row's `storage_path`; older rows keep the two-part path) and upserts the transaction's
@@ -184,7 +189,7 @@ provide authorization.
 
 `transactions.ts` and `bookings.ts` read vendor-owned records with the session
 client; `queryTransactions(vendorId, query)` returns one filtered page (window, status, search) with an exact count; Free callers get their window from `resolveListRange` in `free-limits.ts`,
-`countTransactionsBefore` counts hidden older rows (claimed ones are shown, so not counted) and `listConfirmedBetween`
+`hasConfirmedTransaction` head-counts any confirmed payment for the onboarding checklist, and `countTransactionsBefore` counts hidden older rows (both service role, since RLS hides older rows from Free) (claimed ones are shown, so not counted) and `listConfirmedBetween`
 reads a bounded window for the Free totals; `claimedTxCount` is the head-only RLS-scoped count behind the Payments badge, `claimedTxSummary` an RLS-scoped count and SGD-cent total of claimed (awaiting
 confirmation) transactions and `confirmedSince` sums confirmed takings since a cutoff, both for the dashboard home. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
 partial collections on later errors; it does not provide a transaction snapshot.
@@ -192,7 +197,8 @@ partial collections on later errors; it does not provide a transaction snapshot.
 `admin-data.ts` performs team-console service-role reads; callers must apply the
 admin gate before invoking it. `auditLog({ action, since, before, page, pageSize })` filters, counts (`count: "exact"`) and pages `admin_audit` in SQL with `.range`, returning `{ rows, total, page, pageCount }`; `before` is an exclusive bound; a page past the end returns no rows with the clamped `page` and `pageCount` so the caller redirects.
 
-`metrics.ts` and `merqo-vendor-activity.ts` derive hub payloads.
+`metrics.ts` and `merqo-vendor-activity.ts` derive hub payloads;
+`merqo-paynow-id.ts` normalizes the vendor PayNow proxy merqo uses for trial dedupe.
 `ops-events.ts` holds `recordOpsEvent(supabase, e)`, which writes one
 `ops_events` row and never throws, and `summarizeIncidents(supabase, vendorId,
 sinceHours = 72)`, which groups written events with claims still `claimed`

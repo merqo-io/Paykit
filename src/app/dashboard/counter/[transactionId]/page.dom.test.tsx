@@ -56,4 +56,16 @@ describe("CounterPage", () => {
       screen.getByRole("link", { name: "Back" }).getAttribute("href"),
     ).toBe("https://qkit.merqo.io/dashboard/orders");
   });
+
+  it("links a claim to its confirm page, keeping a valid return_to", async () => {
+    const back = "https://qkit.merqo.io/dashboard/orders";
+    await show("claimed", { return_to: back });
+    expect(
+      screen
+        .getByRole("link", { name: "Check screenshot" })
+        .getAttribute("href"),
+    ).toBe(
+      `/dashboard/confirm/${TX_ID}?${new URLSearchParams({ return_to: back }).toString()}`,
+    );
+  });
 });

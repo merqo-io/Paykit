@@ -20,8 +20,8 @@ PayKit-specific client adapters and presentation. Shared controls live in
   `app/dashboard/dashboard-nav.tsx` builds those from `lib/nav.ts`.
   Covered by `nav.dom.test.tsx`.
 - `page-shell.tsx` — `PageShell`, the dashboard page frame around `@merqo/ui`'s
-  `PageHeader`: title, description, optional sub-tabs, `max-w-5xl` (list) or
-  `max-w-2xl` (form) width, and a single action element that sits beside the
+  `PageHeader`: title, description, optional sub-tabs, `PageContainer`'s `full` (default) or
+  `form` width, and a single action element that sits beside the
   title from `lg` and is anchored above the tab bar below it.
 - `site-footer.tsx` — `SiteFooter({ showSignIn, reserveBackToTop })`, PayKit's copy of the
   family footer: `@merqo/ui`'s `Footer` with `layout="compact"` (same as

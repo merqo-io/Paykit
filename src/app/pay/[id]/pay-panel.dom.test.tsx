@@ -189,6 +189,52 @@ describe("PayPanel", () => {
       "A payment screenshot is required.",
     );
     expect(claimMock).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Upload .*screenshot/)).toHaveFocus();
+  });
+
+  it("numbers the three steps and ticks the screenshot step once attached", async () => {
+    panel();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Step 1: Pay" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Step 2: Add your payment screenshot",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Step 3: Tell the seller",
+      }),
+    ).toBeInTheDocument();
+    await attach(shot());
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Step 2, done: Add your payment screenshot",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("says it is sending while the claim is on its way", async () => {
+    let finish: (v: unknown) => void = () => {};
+    claimMock.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    panel();
+    await attach(shot());
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+    const sending = await screen.findByRole("button", { name: "Sending…" });
+    expect(sending).toBeDisabled();
+    expect(sending).toHaveAttribute("aria-busy", "true");
+    await act(async () => {
+      finish({ success: true, returnUrl: RETURN_URL });
+    });
+    await waitFor(() => expect(leaveMock).toHaveBeenCalledWith(RETURN_URL));
   });
 
   it("claims with the attached screenshot and leaves for the return address", async () => {

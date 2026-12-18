@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import { PageContainer } from "@merqo/ui";
 import { getVendorSession } from "@/lib/vendor-session";
-import { familyReturnUrl, pathWithSearch } from "@/lib/return-to";
+import {
+  familyReturnUrl,
+  pathWithReturnTo,
+  pathWithSearch,
+} from "@/lib/return-to";
 import { requireOwnTransaction } from "@/lib/vendor-transaction";
 import { CounterView } from "../counter-view";
 
@@ -23,13 +28,19 @@ export default async function CounterPage({
   const tx = await requireOwnTransaction(supabase, user.id, transactionId);
 
   return (
-    <CounterView
-      transactionId={tx.id}
-      payload={tx.qr_payload}
-      amountCents={tx.amount_cents}
-      orderRef={tx.order_ref}
-      initialStatus={tx.status}
-      returnTo={familyReturnUrl(rawSearch.return_to) ?? undefined}
-    />
+    <PageContainer width="form">
+      <CounterView
+        transactionId={tx.id}
+        payload={tx.qr_payload}
+        amountCents={tx.amount_cents}
+        orderRef={tx.order_ref}
+        initialStatus={tx.status}
+        returnTo={familyReturnUrl(rawSearch.return_to) ?? undefined}
+        confirmHref={pathWithReturnTo(
+          `/dashboard/confirm/${tx.id}`,
+          rawSearch.return_to,
+        )}
+      />
+    </PageContainer>
   );
 }

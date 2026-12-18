@@ -19,15 +19,16 @@ describe("PageShell", () => {
     expect(screen.getByText("body")).toBeInTheDocument();
   });
 
-  it("uses the list width by default and the narrow width for forms", () => {
+  it("uses PageContainer's full width by default and its form width for forms", () => {
     const { container, rerender } = render(<PageShell title="A">x</PageShell>);
-    expect(container.firstElementChild).toHaveClass("max-w-5xl");
+    expect(container.firstElementChild).toHaveClass("w-full");
+    expect(container.firstElementChild).not.toHaveClass("max-w-5xl");
     rerender(
       <PageShell title="A" width="form">
         x
       </PageShell>,
     );
-    expect(container.firstElementChild).toHaveClass("max-w-2xl");
+    expect(container.firstElementChild).toHaveClass("max-w-lg", "md:max-w-4xl");
   });
 
   it("renders the action once, anchored above the tab bar below lg and static in the title row from lg", () => {

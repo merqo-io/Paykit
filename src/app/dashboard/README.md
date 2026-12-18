@@ -33,7 +33,7 @@ of a short page instead of mid-screen. The footer is wrapped in
 `contents print:hidden`, like the navigation, so a printed booking or report
 leaves it out.
 
-`loading.tsx` (shared `StatTileSkeleton` and `ListSkeleton`) covers page loading inside this shell with a title, two stat tiles and five list rows at the list-page width. Start of today and of the month on Home come from the shared `startOfSgDay`. `error.tsx` (shared `ErrorPage` from `@merqo/ui`, titled "This page didn't load") offers retry
+`loading.tsx` (shared `StatTileSkeleton` and `ListSkeleton`) covers page loading inside this shell with a title, two stat tiles and five list rows at `PageContainer`'s full width; form-width routes (profile, config, plan, booking and inquiry detail, confirm search and detail, counter detail) have their own `loading.tsx` using `FormLoading`; Home's setup state is form width but shares the full-width skeleton. Start of today and of the month on Home come from the shared `startOfSgDay`. `error.tsx` (shared `ErrorPage` from `@merqo/ui`, titled "This page didn't load") offers retry
 for page render/data failures; it offers "Try again" and a "Back to dashboard" link; it cannot catch its own segment's layout errors.
 
 ## Routes
@@ -59,7 +59,9 @@ for page render/data failures; it offers "Try again" and a "Back to dashboard" l
 
 `page.tsx` (Home, titled "Home") renders the "Get set up" checklist above the summary, from
 `lib/onboarding.ts`: step 1 is a payment config row, step 2 is
-`vendor_prefs.qr_previewed_at`, step 3 is any `confirmed` transaction.
+`vendor_prefs.qr_previewed_at`, step 3 is any `confirmed` transaction, checked
+through `hasConfirmedTransaction` (service role) because RLS hides a Free vendor's
+history older than 30 days.
 `onboarding-actions.ts` holds the writes: `dismissOnboarding`, `reopenOnboarding`
 (for a later "Setup guide" entry) and `markQrPreviewed` (called by the payment
 setup form when the live QR preview first renders). All are best-effort and

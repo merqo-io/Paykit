@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { EmptyState, PageHeader, ProLock } from "@merqo/ui";
+import { EmptyState, PageContainer, PageHeader, ProLock } from "@merqo/ui";
 import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch } from "@/lib/return-to";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
@@ -77,7 +77,7 @@ export default async function ReportsPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <PageContainer>
       <PageHeader
         responsive
         title="Reports"
@@ -85,6 +85,6 @@ export default async function ReportsPage({
       />
       <ReportsTabs active={tab} />
       {content}
-    </div>
+    </PageContainer>
   );
 }

@@ -58,7 +58,9 @@ describe("ResolveButtons", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Accept payment" }));
-    await screen.findByText("Payment accepted.");
+    expect((await screen.findByText("Payment accepted.")).className).toContain(
+      "text-success",
+    );
     expect(actionMock).toHaveBeenCalledWith(
       "t1",
       "confirm",
@@ -73,7 +75,9 @@ describe("ResolveButtons", () => {
     actionMock.mockResolvedValue({ status: "done", outcome: "declined" });
     render(<ResolveButtons transactionId="t1" canDecline />);
     fireEvent.click(screen.getByRole("button", { name: "Decline" }));
-    await screen.findByText(/Payment declined/);
+    expect(
+      (await screen.findByText(/Payment declined/)).className,
+    ).not.toContain("text-success");
     expect(screen.queryByRole("link", { name: "Back" })).toBeNull();
   });
 

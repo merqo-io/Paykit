@@ -6,7 +6,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/merqo/vendor-activity` returns a `paynow` field (`{ uen, mobile }` normalized, or `null` without a payment config) so merqo can block repeat 30-day Pro trials by PayNow ID.
+- `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.
+
+### Fixed
+
+- The plan page's closing line under "What paid plans add" now names only paid catalog plans, so it no longer reads "Free and Pro both include everything in PayKit." when the catalog includes Free.
+- The plan page now shows PayKit copy: a payments headline, PayKit Free and Pro card text and a Free vs Pro table of payment features, instead of the QKit defaults.
+
+### Security
+
+- Free vendors can no longer read their full transaction history by calling the API directly. Migration 0035 enforces the 30-day window in the `transactions` read policy (claimed rows stay visible so a stuck claim can be confirmed); paid vendors and running Event Passes still see everything. The "older hidden" count and the Home checklist's confirmed-payment step read through a vendor-scoped service-role count so they keep working for Free vendors.
+
 ### Changed
+
+- Moved `@merqo/ui` to v0.77.0. The plan page turns on the `PricingLadder` headline, monthly/yearly billing toggle, Free vs Pro comparison table and FAQ.
+- Moved `@merqo/ui` to v0.76.0. Every dashboard page and its loading skeleton now use one of its two `PageContainer` widths, so a skeleton no longer jumps when the page arrives: data and list pages (Home once PayNow details are set, transactions, bookings, reports) are full width, and settings and single-record pages (Home setup state, profile, config, plan, booking and inquiry detail, confirm search and detail, counter detail) use the centred form width. Home's setup state keeps the form width while its skeleton is full width, and Reports was capped narrower than the other list pages. `PageShell` now takes its width from `PageContainer`, and a guard test fails if a `max-w-*` class returns to a dashboard `page.tsx` or `loading.tsx`.
+- The counter page polls its status through the shared `usePolling`, so it checks once on open and again as soon as a hidden tab comes back. Added the `--gold` and `--gold-foreground` tokens that `Badge`'s gold variant reads. The white boxes behind QR codes are kept, with a note that scanners need the contrast.
+- The hosted pay page shows its three steps as numbered headings (Pay, Add your payment screenshot, Tell the seller), ticks the screenshot step once one is attached, says "Sending…" or "Saving…" while a tap is working, and moves focus back to the upload control when "I've paid" is tapped with no screenshot.
+- The counter page shows a customer's claim in the warning tone with a "Check screenshot" link to the confirm page, reminds the vendor to mark paid only once the money shows in their bank, and says "Updates stopped" with a Refresh button when status polling stops.
+- The confirm page and screenshot dialog colour the amount check (success when found, warning when not), and the done state after accepting a payment shows a success tick.
 
 - Moved `@merqo/ui` to v0.74.1. `DialogContent` and `AlertDialogContent` default to a `minmax(0,1fr)` grid column, so a wide child can no longer widen a dialog.
 - Moved `@merqo/ui` to v0.74.0. Its `Footer` no longer reserves bottom space for `BackToTop` unless asked, so footers on phones are shorter. `SiteFooter` gains a `reserveBackToTop` prop, passed only by the landing page, the one page that renders `BackToTop`.

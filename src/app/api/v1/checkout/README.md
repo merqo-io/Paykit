@@ -27,6 +27,12 @@ Both are bearer-secret authenticated (`verifyKitAuth`).
   return it, `null` when the kit sent none. It is for matching a detected
   payment and never stops a person claiming or confirming. A time already
   past is accepted.
+  `POST` also takes an optional `payment_reference` (`A-Z`, `0-9` and dash,
+  1 to 25 characters, else 400): the bill number a PayNow QR carries, so a
+  vendor can match a bank notification to an order. Without it the QR carries
+  `order_ref`, as before. Pointer (link or image) configs ignore it. It is not
+  part of the idempotency key: a replay with the same `order_ref` returns the
+  stored checkout whatever reference it sends.
   `POST` also takes optional `return_url` and `title` for the hosted pay
   page (`src/app/pay/[id]/`). A `return_url` is checked against the calling
   kit's `kit_api_keys.return_origin` before anything is written (400 when it

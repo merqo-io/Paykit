@@ -7,11 +7,15 @@ import { resolvePlanView } from "@/lib/plan-view";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
 import { merqoBaseUrl } from "@merqo/ui/kit-api";
 import {
+  type ComparisonRow,
   ElevatedCard,
+  fetchPlanCatalog,
+  PageContainer,
   PageHeader,
+  PaywallFaq,
+  PlanComparisonTable,
   PricingLadder,
   Section,
-  fetchPlanCatalog,
 } from "@merqo/ui";
 
 export const metadata: Metadata = {
@@ -25,23 +29,74 @@ export const revalidate = 0;
 // paid vendor sits on that entry. Free has no ladder entry of its own.
 const PAID_SLUG = "qkit";
 
-function describePlans(plan: string): Record<string, ReactNode> {
-  return {
-    [plan === "pro" ? PAID_SLUG : plan]: (
-      <span className="font-semibold text-primary">Your current plan</span>
-    ),
-  };
+const FREE_TEXT = `Record and confirm payments, see the last ${FREE_LIST_DAYS} days, and check today and yesterday's revenue.`;
+const PAID_TEXT =
+  "Full payment history with search, every report, CSV export and refund tracking.";
+
+const PAYKIT_ROWS: ComparisonRow[] = [
+  {
+    feature: "Record and confirm payments",
+    free: "Included",
+    pro: "Included",
+  },
+  {
+    feature: "Payment history",
+    free: `Last ${FREE_LIST_DAYS} days`,
+    pro: "Full history with search",
+  },
+  {
+    feature: "Revenue reports",
+    free: "Today and yesterday",
+    pro: "All reports",
+  },
+  { feature: "CSV export", free: "Not included", pro: "Included" },
+  { feature: "Refund tracking", free: "Not included", pro: "Included" },
+];
+
+// Every catalog plan needs text, or the ladder falls back to QKit copy.
+function describePlans(
+  plan: string,
+  plans: { slug: string; monthly_cents: number }[],
+): Record<string, ReactNode> {
+  const current = plan === "pro" ? PAID_SLUG : plan;
+  const entries = [
+    ["free", FREE_TEXT],
+    [PAID_SLUG, PAID_TEXT],
+    ...plans.map((p) => [
+      p.slug,
+      p.monthly_cents === 0 ? FREE_TEXT : PAID_TEXT,
+    ]),
+  ] as [string, string][];
+  return Object.fromEntries(
+    entries.map(([slug, text]) => [
+      slug,
+      slug === current ? (
+        <>
+          <span className="block font-semibold text-primary">
+            Your current plan
+          </span>
+          {text}
+        </>
+      ) : (
+        text
+      ),
+    ]),
+  );
 }
 
 // Names come from the catalog so the line follows merqo's pricing; the
 // literal fallback only shows when the catalog could not be loaded.
-function paidPlansLine(catalog: { plans: { name: string }[] } | null): string {
-  const names = catalog?.plans.map((p) => p.name) ?? [];
+function paidPlansLine(
+  catalog: { plans: { name: string; monthly_cents: number }[] } | null,
+): string {
+  const names =
+    catalog?.plans.filter((p) => p.monthly_cents > 0).map((p) => p.name) ?? [];
   if (names.length === 0) {
     return "Pro includes everything in PayKit.";
   }
   if (names.length === 1) return `${names[0]} includes everything in PayKit.`;
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} both include everything in PayKit.`;
+  const verb = names.length === 2 ? "both include" : "all include";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} ${verb} everything in PayKit.`;
 }
 
 function catalogInit(): RequestInit | undefined {
@@ -68,7 +123,7 @@ export default async function PlanPage() {
   const accountHref = `${merqoBaseUrl()}/dashboard`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <PageContainer width="form" className="space-y-6">
       <PageHeader responsive title="Plan" className="mb-0" />
 
       <ElevatedCard as="section" className="space-y-2 p-6">
@@ -115,12 +170,20 @@ export default async function PlanPage() {
       ) : null}
 
       {catalog ? (
-        <PricingLadder
-          catalog={catalog}
-          highlight={PAID_SLUG}
-          descriptions={describePlans(view.plan)}
-          showEventPass={false}
-        />
+        <>
+          <PricingLadder
+            catalog={catalog}
+            highlight={PAID_SLUG}
+            descriptions={describePlans(view.plan, catalog.plans)}
+            showEventPass={false}
+            headline={`See every payment, not just the last ${FREE_LIST_DAYS} days`}
+            showBillingToggle
+            showComparison={false}
+            showFaq={false}
+          />
+          <PlanComparisonTable rows={PAYKIT_ROWS} />
+          <PaywallFaq />
+        </>
       ) : (
         <p className="text-sm text-muted-foreground">
           Prices are unavailable right now. Your plan is unaffected.{" "}
@@ -129,6 +192,6 @@ export default async function PlanPage() {
           </a>
         </p>
       )}
-    </div>
+    </PageContainer>
   );
 }

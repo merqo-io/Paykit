@@ -27,14 +27,16 @@ export function ResolveButtons({
   }
 
   if (state?.status === "done") {
+    const accepted = state.outcome === "confirmed";
     return (
       <DoneNotice
         message={
-          state.outcome === "confirmed"
+          accepted
             ? "Payment accepted."
             : "Payment declined. The customer can try again."
         }
         backTo={returnTo}
+        tone={accepted ? "success" : "neutral"}
       />
     );
   }
@@ -46,6 +48,7 @@ export function ResolveButtons({
         size="lg"
         className="h-14 w-full text-lg"
         disabled={pending}
+        aria-busy={pending || undefined}
         onClick={() => run("confirm")}
       >
         {acceptLabel}

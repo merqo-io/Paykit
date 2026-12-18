@@ -5,12 +5,13 @@ import { RecoverDepositButton } from "./recover-deposit-button";
 import { notFound } from "next/navigation";
 import {
   ElevatedCard,
+  formatDate,
   Money,
+  PageContainer,
   PageHeader,
+  qrSvg,
   Section,
   Timestamp,
-  formatDate,
-  qrSvg,
 } from "@merqo/ui";
 import { getVendorSession } from "@/lib/vendor-session";
 import { getBooking } from "@/lib/bookings";
@@ -68,7 +69,7 @@ export default async function BookingDetailPage({
     !booking.balance_transaction_id;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <PageContainer width="form" className="space-y-6">
       <PageHeader
         responsive
         title={booking.customer_name}
@@ -177,6 +178,6 @@ export default async function BookingDetailPage({
           />
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

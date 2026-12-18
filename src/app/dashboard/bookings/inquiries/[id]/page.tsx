@@ -5,9 +5,10 @@ import { getVendorSession } from "@/lib/vendor-session";
 import { getInquiry } from "@/lib/inquiry-inbox";
 import {
   ElevatedCard,
-  PageHeader,
   formatDate,
   formatDateTime,
+  PageContainer,
+  PageHeader,
 } from "@merqo/ui";
 import { CustomerPhone } from "../../customer-phone";
 import { InquiryStatusBadge, TermsSnapshot } from "../../inquiry-badges";
@@ -33,7 +34,7 @@ export default async function InquiryDetailPage({
   const received = formatDateTime(inquiry.created_at);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <PageContainer width="form" className="space-y-6">
       <PageHeader
         responsive
         title={inquiry.customer_name}
@@ -83,6 +84,6 @@ export default async function InquiryDetailPage({
         )}
         <InquiryDetailActions inquiryId={inquiry.id} status={inquiry.status} />
       </div>
-    </div>
+    </PageContainer>
   );
 }

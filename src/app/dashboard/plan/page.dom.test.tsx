@@ -101,7 +101,7 @@ describe("PlanPage", () => {
       expect.stringMatching(/^https?:\/\//),
       undefined,
     );
-    expect(screen.getByText(/43\.21/)).toBeInTheDocument();
+    expect(screen.getAllByText(/43\.21/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/pilot/i)).not.toBeInTheDocument();
   });
@@ -126,7 +126,7 @@ describe("PlanPage", () => {
 
     render(await PlanPage());
 
-    expect(screen.getByText(/43\.21/)).toBeInTheDocument();
+    expect(screen.getAllByText(/43\.21/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/event pass/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/per cup/i)).not.toBeInTheDocument();
   });
@@ -294,6 +294,39 @@ describe("PlanPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("never names a free catalog plan in the paid-plans line", async () => {
+    readVendorPlanMock.mockResolvedValue("free");
+    txCountThisMonthMock.mockResolvedValue(0);
+    fetchPlanCatalogMock.mockResolvedValue({
+      ...catalog,
+      plans: [
+        {
+          slug: "free",
+          kind: "free",
+          name: "Free",
+          monthly_cents: 0,
+          annual_cents: 0,
+          kits: [],
+        },
+        {
+          slug: "pro",
+          kind: "kit",
+          name: "Pro",
+          monthly_cents: 1990,
+          annual_cents: 19900,
+          kits: ["paykit"],
+        },
+      ],
+    });
+
+    render(await PlanPage());
+
+    expect(
+      screen.getByText("Pro includes everything in PayKit."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Free and Pro/)).not.toBeInTheDocument();
+  });
+
   it("falls back to the literal Pro line when the catalog is unavailable", async () => {
     readVendorPlanMock.mockResolvedValue("free");
     txCountThisMonthMock.mockResolvedValue(0);
@@ -303,5 +336,32 @@ describe("PlanPage", () => {
     expect(
       screen.getByText("Pro includes everything in PayKit."),
     ).toBeInTheDocument();
+  });
+
+  it("renders the paywall headline, billing toggle, comparison and FAQ", async () => {
+    readVendorPlanMock.mockResolvedValue("free");
+    txCountThisMonthMock.mockResolvedValue(0);
+    fetchPlanCatalogMock.mockResolvedValue(proCatalog);
+
+    render(await PlanPage());
+
+    expect(
+      screen.getByRole("heading", {
+        name: "See every payment, not just the last 30 days",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Refund tracking", { selector: "td, th" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Full history with search")).toBeInTheDocument();
+    expect(screen.queryByText(/queue chaos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/TV queue screen/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/booth/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/option group/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /yearly/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Free compared with Pro" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Can I cancel?")).toBeInTheDocument();
   });
 });

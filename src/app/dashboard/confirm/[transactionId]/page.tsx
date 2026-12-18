@@ -4,7 +4,7 @@ import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch, familyReturnUrl } from "@/lib/return-to";
 import { requireOwnTransaction } from "@/lib/vendor-transaction";
 import { loadVendorProof } from "@/lib/ledger-proof";
-import { amountHint } from "@/lib/amount-hint";
+import { amountHint, amountHintTone } from "@/lib/amount-hint";
 // eslint-disable-next-line no-restricted-imports -- signing the private proof URL needs the service role; ownership is checked first
 import { createServiceClient } from "@/lib/supabase/server";
 import type { Transaction } from "@/lib/types";
@@ -44,7 +44,8 @@ function ProofSection({
   tx: Transaction;
   evidence: Evidence | null;
 }) {
-  const hint = evidence ? amountHint(evidence.signals.amount_match) : null;
+  const match = evidence?.signals.amount_match ?? null;
+  const hint = amountHint(match);
   const duplicate = evidence?.signals.duplicate_of;
 
   return (
@@ -59,13 +60,13 @@ function ProofSection({
         />
       )}
       {tx.status === "claimed" && !evidence?.proof_url && (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-base font-medium text-warning">
           No screenshot. Check your bank before you accept.
         </p>
       )}
       {(hint || duplicate) && (
-        <div className="space-y-1 text-center text-sm">
-          {hint && <p>{hint}</p>}
+        <div className="space-y-1 text-center text-base font-medium">
+          {hint && <p className={amountHintTone(match) ?? undefined}>{hint}</p>}
           {duplicate && (
             <p className="text-destructive">
               Same screenshot as another payment: {duplicate.order_ref}
