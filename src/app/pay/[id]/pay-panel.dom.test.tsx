@@ -20,6 +20,7 @@ vi.mock("@merqo/ui", async (importOriginal) => {
   return { ...actual, resizeToWebp: resizeMock };
 });
 
+import { buildPayNowPayload } from "@/lib/payments/paynow";
 import { PayPanel } from "./pay-panel";
 
 const TX_ID = "22222222-2222-2222-8222-222222222222";
@@ -33,6 +34,25 @@ const LINK: View = {
   url: "https://pay.example/kopitiam",
   label: "Pay with PayLah",
 };
+const MOBILE_QR: View = {
+  type: "qr",
+  payload: buildPayNowPayload({
+    mobile: "+6591234567",
+    payeeName: "Kopi",
+    amountCents: 500,
+    reference: "A1",
+  }),
+};
+const UEN_QR: View = {
+  type: "qr",
+  payload: buildPayNowPayload({
+    uen: "201912345A",
+    payeeName: "Kopi",
+    amountCents: 500,
+    reference: "A1",
+  }),
+};
+const GPAY_HINT = /Google Pay may not accept this QR/;
 const IMAGE: View = { type: "image", url: "https://img.example/qr.png" };
 
 function panel(
@@ -146,6 +166,19 @@ describe("PayPanel", () => {
   it("shows no title line when the kit sent none", () => {
     panel(QR, null);
     expect(screen.queryByText("Order from Kopi")).not.toBeInTheDocument();
+  });
+
+  it("warns that Google Pay may reject a phone-number PayNow QR", () => {
+    panel(MOBILE_QR);
+    expect(screen.getByText(GPAY_HINT)).toBeInTheDocument();
+  });
+
+  it("shows no Google Pay hint for a UEN QR, an image QR or a link", () => {
+    for (const view of [UEN_QR, QR, IMAGE, LINK]) {
+      const { unmount } = panel(view);
+      expect(screen.queryByText(GPAY_HINT)).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("shows a payment link as a button that opens a new tab and tells it nothing", () => {

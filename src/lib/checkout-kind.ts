@@ -1,25 +1,6 @@
+import { fields } from "@/lib/payments/tlv";
 import { buildPayNowPayload, sanitizePayeeName } from "@/lib/payments/paynow";
 type Kind = "qr" | "link" | "image";
-function fields(payload: string): Map<string, string> {
-  const bytes = new TextEncoder().encode(payload);
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  const result = new Map<string, string>();
-  let offset = 0;
-  while (offset < bytes.length) {
-    const header = decoder.decode(bytes.slice(offset, offset + 4));
-    if (!/^\d{4}$/.test(header)) throw new Error("Invalid TLV header");
-    const id = header.slice(0, 2),
-      length = Number(header.slice(2));
-    if (result.has(id) || offset + 4 + length > bytes.length)
-      throw new Error("Invalid TLV field");
-    result.set(
-      id,
-      decoder.decode(bytes.slice(offset + 4, offset + 4 + length)),
-    );
-    offset += 4 + length;
-  }
-  return result;
-}
 /** Drops the expiry and sanitises the name so payloads from before and after
  * those changes compare on their remaining fields. Accepted gap: names that
  * sanitise to the same string ("A&B" vs "AB", or two CJK-only names that both
