@@ -8,7 +8,7 @@ and its verifier.
 
 ## Contents
 
-- `deps-gate.sh` + `dep-audit-allow.txt` — the fail-closed dependency-audit gate run by `security.yml`, and its expiring advisory allowlist, which currently carries one entry: picomatch GHSA-fc5q-39xc-vjpf, expiring 2026-12-18, because no patched release exists.
+- `deps-gate.sh` + `dep-audit-allow.txt` — the fail-closed dependency-audit gate run by `security.yml`, and its expiring advisory allowlist, which currently carries one entry: picomatch GHSA-fc5q-39xc-vjpf, expiring 2027-03-18. Each entry carries an expiry date; once it passes the gate fails again, so renew by moving the date forward while no patched release exists, and delete the entry once one does.
 - `harness.json` — seeded file paths and SHA-256 baselines. The verifier compares its guarded subset against committed HEAD blobs; it does not inspect uncommitted guard edits. Of the workflows, only `ci.yml` is listed.
 - Hash note: the `harness.json` hashes were regenerated for the mutation-gate change to `.github/workflows/ci.yml` (type-only `src/lib/db-types/` skipped).
 - Hash note: husky's `pre-push` runs `pnpm exec vitest run --reporter=dot` (compact output) after `verify-harness.sh` and `pnpm run check`; only the `.husky/lib/pre-push.sh` hash changed for it.
