@@ -18,7 +18,8 @@ to await here.
   `VendorPaymentConfig`, returns a `CheckoutView` discriminated on how the
   customer should pay — `{type:"qr"}` (built PayNow payload) for `kind:
 "paynow"`, `{type:"link"}`/`{type:"image"}` for `kind: "pointer"`
-  (whichever of `url`/`qr_image_url` is set). `autoVerify()` is a reserved-
+  (whichever of `url`/`qr_image_url` is set). For `paynow`, `ctx.paymentReference`
+  (when given) is the bill number, else `ctx.orderRef`; `pointer` ignores it. `autoVerify()` is a reserved-
   but-dark stub — throws unconditionally; do not wire it to a real
   provider (see root `AGENTS.md`).
 - `provider.ts` — `PaymentProvider` interface, the `direct` provider

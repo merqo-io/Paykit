@@ -79,8 +79,8 @@ function replayConflict(
   return null;
 }
 
-// A replay keeps the stored QR, so a different bill number alone is not a
-// changed configuration: the kit may retry without the reference it first sent.
+// A replay keeps the stored QR, so a differing bill number alone is not a
+// configuration conflict: the kit may retry without the reference it first sent.
 function samePayload(kind: string, stored: string, wanted: string): boolean {
   if (stored === wanted) return true;
   return kind === "qr" && samePayNowIgnoringReference(stored, wanted);
