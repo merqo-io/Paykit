@@ -24,6 +24,7 @@ provide authorization.
   reads persisted display identity without guessing an unknown legacy pointer.
   Its `samePayNowIgnoringReference` compares two PayNow payloads while
   ignoring the bill number, the 26/04 expiry, payee-name sanitising and CRC.
+  Its TLV parser now lives in `payments/tlv.ts`.
 - `checkout-lookup.ts` — `toLookupResponse(row)`: maps a `transactions` row to
   the `GET /api/v1/checkout?order_ref=` wire shape, building `view` from the
   stored snapshot through `checkoutKind`, and passes `vendor_id` and
