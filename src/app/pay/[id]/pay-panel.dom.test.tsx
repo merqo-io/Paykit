@@ -9,11 +9,22 @@ const { claimMock, statusMock, leaveMock, resizeMock } = vi.hoisted(() => ({
   leaveMock: vi.fn(),
   resizeMock: vi.fn(),
 }));
+const qrRenders = vi.hoisted(() => vi.fn());
 
 vi.mock("./actions", () => ({
   claimHostedPayment: claimMock,
   getHostedPaymentStatus: statusMock,
 }));
+vi.mock("react-qr-code", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-qr-code")>();
+  const Original = actual.default;
+  return {
+    default: (props: React.ComponentPropsWithoutRef<typeof Original>) => {
+      qrRenders();
+      return <Original {...props} />;
+    },
+  };
+});
 vi.mock("./leave", () => ({ leaveTo: leaveMock }));
 vi.mock("@merqo/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@merqo/ui")>();
@@ -74,6 +85,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ status: "pending", returnUrl: RETURN_URL });
   leaveMock.mockReset();
+  qrRenders.mockReset();
   resizeMock.mockReset().mockImplementation(async (file: File) => ({
     blob: file,
     type: file.type,
@@ -90,7 +102,7 @@ describe("PayPanel expiry", () => {
 
   it("shows how long is left to pay", async () => {
     panel(QR, null, inMinutes(12));
-    expect(await screen.findByText("Pay within 12 mins")).toBeInTheDocument();
+    expect(await screen.findByText("Pay within 12:00")).toBeInTheDocument();
   });
 
   it("shows no countdown when there is no limit", () => {
@@ -98,10 +110,34 @@ describe("PayPanel expiry", () => {
     expect(screen.queryByText(/Pay within/)).not.toBeInTheDocument();
   });
 
+  it("counts down every second", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    panel(QR, null, inMinutes(2));
+    expect(await screen.findByText("Pay within 02:00")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.getByText("Pay within 01:57")).toBeInTheDocument();
+  });
+
+  it("keeps the same QR element across countdown ticks", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { container } = panel(QR, null, inMinutes(5));
+    expect(await screen.findByText("Pay within 05:00")).toBeInTheDocument();
+    const before = container.querySelector("svg");
+    const rendersBefore = qrRenders.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.getByText("Pay within 04:57")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toBe(before);
+    expect(qrRenders.mock.calls).toHaveLength(rendersBefore);
+  });
+
   it("swaps to the expired notice when the deadline passes while open", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     panel(QR, null, inMinutes(1));
-    expect(await screen.findByText("Pay within 1 min")).toBeInTheDocument();
+    expect(await screen.findByText("Pay within 01:00")).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(90_000);
     });
@@ -192,30 +228,22 @@ describe("PayPanel", () => {
     expect(screen.getByLabelText(/Upload .*screenshot/)).toHaveFocus();
   });
 
-  it("numbers the three steps and ticks the screenshot step once attached", async () => {
+  it("announces the screenshot once attached, with no numbered sections", async () => {
     panel();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Step 1: Pay" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: "Step 2: Add your payment screenshot",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: "Step 3: Tell the seller",
-      }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
     await attach(shot());
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Screenshot attached",
+    );
+  });
+
+  it("shows the seller's own QR image without a save button", () => {
+    panel(IMAGE);
     expect(
-      await screen.findByRole("heading", {
-        level: 2,
-        name: "Step 2, done: Add your payment screenshot",
-      }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Save QR image" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "I've paid" })).toBeEnabled();
   });
 
   it("says it is sending while the claim is on its way", async () => {
