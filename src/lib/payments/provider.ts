@@ -21,6 +21,7 @@ export interface PaymentProvider {
       amountCents: number;
       orderRef: string;
       paymentReference?: string;
+      qrExpiry?: string;
     },
   ): CheckoutView | null | Promise<CheckoutView | null>;
   getStatus(transactionId: string): Promise<ProviderCheckoutStatus>;

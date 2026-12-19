@@ -12,6 +12,7 @@ import { FormError } from "@merqo/ui";
 import { Button, buttonVariants, cn } from "@merqo/ui/primitives";
 
 import type { HostedPayment } from "@/lib/hosted-pay";
+import { payNowProxyType } from "@/lib/payments/tlv";
 
 const PROOF_ERROR_ID = "payment-proof-error";
 
@@ -204,6 +205,12 @@ export function PayCode({
         On this phone? Save the QR, then open your banking app and scan it from
         your photos.
       </p>
+      {payNowProxyType(view.payload) === "mobile" && (
+        <p className="mx-auto max-w-xs text-center text-base text-muted-foreground">
+          Scan with your bank app (DBS, UOB, OCBC, PayLah!). Google Pay may not
+          accept this QR.
+        </p>
+      )}
     </>
   );
 }

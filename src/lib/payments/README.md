@@ -14,6 +14,16 @@ to await here.
   Presented QR payload builder for PayNow. Ported verbatim from QKit's own
   `docs/superpowers/specs/2026-06-28-qkit-payments-seam-design.md` — do not
   reintroduce a QKit-local copy; QKit now calls PayKit for checkout.
+- `paynow.ts` also holds `sanitizePayeeName` (tag 59 keeps only `A-Za-z0-9`
+  and single spaces, cut to 25 characters, `MERCHANT` when nothing is left) and
+  `payNowExpiryDate` (the `YYYYMMDD` SGT date of the later of now + 24h and the
+  checkout expiry, written as sub-tag 26/04). Both exist because Google Pay SG
+  rejects the unsanitised, expiry-less payload. `buildPayNowPayload`'s
+  `rawName: true` and omitted `expiry` reproduce the older format so
+  `checkoutKind` can still verify payloads stored before this change.
+- `tlv.ts` — `fields` (the strict EMV TLV parser shared with `checkoutKind`) and
+  `payNowProxyType`, which reads a payload's PayNow proxy as `"mobile"`, `"uen"` or
+  `null` (unparseable). The pay page uses it to warn about Google Pay.
 - `adapter.ts` — `renderCheckout(config, ctx)`: given a
   `VendorPaymentConfig`, returns a `CheckoutView` discriminated on how the
   customer should pay — `{type:"qr"}` (built PayNow payload) for `kind:
