@@ -15,6 +15,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The pay page no longer says Google Pay may not accept a PayNow QR whose proxy is a phone number; Google Pay does scan these QRs.
 
+### Changed
+
+- Bumped `@merqo/ui` to 0.80.0: the founders offer on the plan page now reads "Limited spots" with no count, cap or end date.
+
 ### Fixed
 
 - The PayNow QR now carries an expiry date (26/04, Singapore time) and a merchant name limited to letters, digits and spaces (`MERCHANT` when none remain), so Google Pay Singapore accepts it. QRs issued before this change still verify and replay.
