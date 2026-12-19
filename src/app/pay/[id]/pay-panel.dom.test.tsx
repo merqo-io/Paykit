@@ -9,11 +9,22 @@ const { claimMock, statusMock, leaveMock, resizeMock } = vi.hoisted(() => ({
   leaveMock: vi.fn(),
   resizeMock: vi.fn(),
 }));
+const qrRenders = vi.hoisted(() => vi.fn());
 
 vi.mock("./actions", () => ({
   claimHostedPayment: claimMock,
   getHostedPaymentStatus: statusMock,
 }));
+vi.mock("react-qr-code", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-qr-code")>();
+  const Original = actual.default;
+  return {
+    default: (props: React.ComponentPropsWithoutRef<typeof Original>) => {
+      qrRenders();
+      return <Original {...props} />;
+    },
+  };
+});
 vi.mock("./leave", () => ({ leaveTo: leaveMock }));
 vi.mock("@merqo/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@merqo/ui")>();
@@ -74,6 +85,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ status: "pending", returnUrl: RETURN_URL });
   leaveMock.mockReset();
+  qrRenders.mockReset();
   resizeMock.mockReset().mockImplementation(async (file: File) => ({
     blob: file,
     type: file.type,
@@ -106,6 +118,20 @@ describe("PayPanel expiry", () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
     expect(screen.getByText("Pay within 01:57")).toBeInTheDocument();
+  });
+
+  it("keeps the same QR element across countdown ticks", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { container } = panel(QR, null, inMinutes(5));
+    expect(await screen.findByText("Pay within 05:00")).toBeInTheDocument();
+    const before = container.querySelector("svg");
+    const rendersBefore = qrRenders.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.getByText("Pay within 04:57")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toBe(before);
+    expect(qrRenders.mock.calls).toHaveLength(rendersBefore);
   });
 
   it("swaps to the expired notice when the deadline passes while open", async () => {

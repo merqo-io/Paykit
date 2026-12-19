@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { Money, resizeToWebp, useAsyncAction, usePolling } from "@merqo/ui";
 
 import { callHandler } from "@/lib/utils";
@@ -122,32 +128,6 @@ function useConfirmedElsewhere(
   return live;
 }
 
-// The clock starts after mount, so server and first client render match.
-function useExpiry(expiresAt: string | null, active: boolean) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    if (!expiresAt || !active) return;
-    const first = setTimeout(() => setNow(Date.now()), 0);
-    // Timers cap at 2^31 ms; the 1 s tick covers anything further out.
-    const due = setTimeout(
-      () => setNow(Date.now()),
-      Math.min(
-        Math.max(Date.parse(expiresAt) - Date.now(), 0) + 1,
-        2 ** 31 - 1,
-      ),
-    );
-    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => {
-      clearTimeout(first);
-      clearTimeout(due);
-      clearInterval(timer);
-    };
-  }, [expiresAt, active]);
-  const lapsed =
-    active && now !== null && isHostedExpired("pending", expiresAt, now);
-  return { now, lapsed };
-}
-
 function formatRemaining(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -158,13 +138,40 @@ function formatRemaining(ms: number): string {
     : `${String(m).padStart(2, "0")}:${sec}`;
 }
 
+// Owns the per-second clock so only this line re-renders each tick, not the
+// QR the customer may be saving. The clock starts after mount, so server and
+// first client render match.
 function PayWithin({
   expiresAt,
-  now,
+  onLapsed,
 }: {
   expiresAt: string | null;
-  now: number | null;
+  onLapsed: () => void;
 }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (!expiresAt) return;
+    const tick = () => {
+      const t = Date.now();
+      if (isHostedExpired("pending", expiresAt, t)) onLapsed();
+      else setNow(t);
+    };
+    const first = setTimeout(tick, 0);
+    // Timers cap at 2^31 ms; the 1 s tick covers anything further out.
+    const due = setTimeout(
+      tick,
+      Math.min(
+        Math.max(Date.parse(expiresAt) - Date.now(), 0) + 1,
+        2 ** 31 - 1,
+      ),
+    );
+    const timer = setInterval(tick, TICK_MS);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(due);
+      clearInterval(timer);
+    };
+  }, [expiresAt, onLapsed]);
   if (!expiresAt || now === null) return null;
   return (
     <p className="font-mono text-[13px] text-muted-foreground tabular-nums">
@@ -179,14 +186,14 @@ function AmountBlock({
   sellerName,
   amountCents,
   expiresAt,
-  now,
+  onLapsed,
 }: {
   heading: string;
   title: string | null;
   sellerName: string | null;
   amountCents: number;
   expiresAt: string | null;
-  now: number | null;
+  onLapsed: () => void;
 }) {
   return (
     <header className="flex flex-col items-center gap-1 text-center">
@@ -206,7 +213,7 @@ function AmountBlock({
           Paying {sellerName}
         </p>
       )}
-      <PayWithin expiresAt={expiresAt} now={now} />
+      <PayWithin expiresAt={expiresAt} onLapsed={onLapsed} />
     </header>
   );
 }
@@ -236,6 +243,7 @@ export function PayPanel({
   const [claimError, setClaimError] = useState<string | null>(null);
   const [recorded, setRecorded] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [lapsed, setLapsed] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
   const proofInputRef = useRef<HTMLInputElement>(null);
   const proofRef = useRef<Proof | null>(null);
@@ -251,7 +259,7 @@ export function PayPanel({
   const live = useConfirmedElsewhere(id, token, !recorded, () =>
     setRecorded(true),
   );
-  const { now, lapsed } = useExpiry(expiresAt, live);
+  const onLapsed = useCallback(() => setLapsed(true), []);
 
   async function saveQrImage() {
     const svg = qrWrapperRef.current?.querySelector("svg");
@@ -328,7 +336,7 @@ export function PayPanel({
     });
   }
 
-  if (refused || lapsed) return <Notice {...EXPIRED_NOTICE} />;
+  if (refused || (lapsed && live)) return <Notice {...EXPIRED_NOTICE} />;
 
   if (recorded || !view) {
     return <EndNotice recorded={recorded} sellerName={sellerName} />;
@@ -347,7 +355,7 @@ export function PayPanel({
         sellerName={sellerName}
         amountCents={amountCents}
         expiresAt={expiresAt}
-        now={now}
+        onLapsed={onLapsed}
       />
 
       <PayCode
