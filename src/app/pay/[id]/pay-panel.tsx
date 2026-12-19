@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { Money, resizeToWebp, useAsyncAction, usePolling } from "@merqo/ui";
 
 import { callHandler } from "@/lib/utils";
@@ -14,13 +20,12 @@ import {
   PayCode,
   ProofSummary,
   ProofUpload,
-  Step,
   type Proof,
 } from "./pay-steps";
 import { renderSvgToPngBlob } from "./qr-image";
 
 const POLL_MS = 5000;
-const TICK_MS = 30_000;
+const TICK_MS = 1000;
 const PROOF_MAX_BYTES = 1024 * 1024;
 const PROOF_TYPES = ["image/webp", "image/jpeg", "image/png"];
 
@@ -123,47 +128,54 @@ function useConfirmedElsewhere(
   return live;
 }
 
-// The clock starts after mount, so server and first client render match.
-function useExpiry(expiresAt: string | null, active: boolean) {
+function formatRemaining(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = String(total % 60).padStart(2, "0");
+  return h > 0
+    ? `${h}:${String(m).padStart(2, "0")}:${sec}`
+    : `${String(m).padStart(2, "0")}:${sec}`;
+}
+
+// Owns the per-second clock so only this line re-renders each tick, not the
+// QR the customer may be saving. The clock starts after mount, so server and
+// first client render match.
+function PayWithin({
+  expiresAt,
+  onLapsed,
+}: {
+  expiresAt: string | null;
+  onLapsed: () => void;
+}) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    if (!expiresAt || !active) return;
-    const first = setTimeout(() => setNow(Date.now()), 0);
-    // Timers cap at 2^31 ms; the 30 s tick covers anything further out.
+    if (!expiresAt) return;
+    const tick = () => {
+      const t = Date.now();
+      if (isHostedExpired("pending", expiresAt, t)) onLapsed();
+      else setNow(t);
+    };
+    const first = setTimeout(tick, 0);
+    // Timers cap at 2^31 ms; the 1 s tick covers anything further out.
     const due = setTimeout(
-      () => setNow(Date.now()),
+      tick,
       Math.min(
         Math.max(Date.parse(expiresAt) - Date.now(), 0) + 1,
         2 ** 31 - 1,
       ),
     );
-    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+    const timer = setInterval(tick, TICK_MS);
     return () => {
       clearTimeout(first);
       clearTimeout(due);
       clearInterval(timer);
     };
-  }, [expiresAt, active]);
-  const lapsed =
-    active && now !== null && isHostedExpired("pending", expiresAt, now);
-  return { now, lapsed };
-}
-
-function PayWithin({
-  expiresAt,
-  now,
-}: {
-  expiresAt: string | null;
-  now: number | null;
-}) {
+  }, [expiresAt, onLapsed]);
   if (!expiresAt || now === null) return null;
-  const minutes = Math.max(
-    1,
-    Math.ceil((Date.parse(expiresAt) - now) / 60_000),
-  );
   return (
-    <p className="text-base text-muted-foreground">
-      Pay within {minutes} {minutes === 1 ? "min" : "mins"}
+    <p className="font-mono text-[13px] text-muted-foreground tabular-nums">
+      Pay within {formatRemaining(Date.parse(expiresAt) - now)}
     </p>
   );
 }
@@ -174,38 +186,35 @@ function AmountBlock({
   sellerName,
   amountCents,
   expiresAt,
-  now,
+  onLapsed,
 }: {
   heading: string;
   title: string | null;
   sellerName: string | null;
   amountCents: number;
   expiresAt: string | null;
-  now: number | null;
+  onLapsed: () => void;
 }) {
   return (
-    <>
-      <header className="space-y-1 text-center">
-        <h1 className="font-display text-xl font-semibold text-balance">
-          {heading}
-        </h1>
-        {title && (
-          <p className="break-words text-base text-muted-foreground">{title}</p>
-        )}
-      </header>
-
-      <div className="space-y-1 text-center">
-        {sellerName && (
-          <p className="break-words text-xl font-semibold">
-            Paying {sellerName}
-          </p>
-        )}
-        <p className="font-mono text-4xl font-bold">
-          <Money cents={amountCents} />
+    <header className="flex flex-col items-center gap-1 text-center">
+      <h1 className="text-[13px] font-medium text-muted-foreground">
+        {heading}
+      </h1>
+      {title && (
+        <p className="font-display text-xl font-semibold break-words text-balance">
+          {title}
         </p>
-        <PayWithin expiresAt={expiresAt} now={now} />
-      </div>
-    </>
+      )}
+      <p className="font-mono text-4xl font-bold">
+        <Money cents={amountCents} />
+      </p>
+      {sellerName && (
+        <p className="text-[13px] break-words text-muted-foreground">
+          Paying {sellerName}
+        </p>
+      )}
+      <PayWithin expiresAt={expiresAt} onLapsed={onLapsed} />
+    </header>
   );
 }
 
@@ -234,6 +243,7 @@ export function PayPanel({
   const [claimError, setClaimError] = useState<string | null>(null);
   const [recorded, setRecorded] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [lapsed, setLapsed] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
   const proofInputRef = useRef<HTMLInputElement>(null);
   const proofRef = useRef<Proof | null>(null);
@@ -249,7 +259,7 @@ export function PayPanel({
   const live = useConfirmedElsewhere(id, token, !recorded, () =>
     setRecorded(true),
   );
-  const { now, lapsed } = useExpiry(expiresAt, live);
+  const onLapsed = useCallback(() => setLapsed(true), []);
 
   async function saveQrImage() {
     const svg = qrWrapperRef.current?.querySelector("svg");
@@ -302,7 +312,7 @@ export function PayPanel({
   function submit() {
     if (!proof) {
       setPhotoError("A payment screenshot is required.");
-      // Takes the customer back to the step they skipped, which may be off
+      // Takes the customer to the upload they skipped, which may be off
       // screen on a small phone, and reads the error out with it.
       proofInputRef.current?.focus();
       return;
@@ -326,7 +336,7 @@ export function PayPanel({
     });
   }
 
-  if (refused || lapsed) return <Notice {...EXPIRED_NOTICE} />;
+  if (refused || (lapsed && live)) return <Notice {...EXPIRED_NOTICE} />;
 
   if (recorded || !view) {
     return <EndNotice recorded={recorded} sellerName={sellerName} />;
@@ -338,50 +348,42 @@ export function PayPanel({
   const attachIsNext = view.type !== "link" && !proof;
 
   return (
-    <section className="space-y-6 py-2">
+    <section className="flex flex-col gap-4">
       <AmountBlock
         heading={headingFor(view)}
         title={title}
         sellerName={sellerName}
         amountCents={amountCents}
         expiresAt={expiresAt}
-        now={now}
+        onLapsed={onLapsed}
       />
 
-      <ol className="space-y-6">
-        <Step n={1} title="Pay">
-          <PayCode
-            view={view}
-            qrWrapperRef={qrWrapperRef}
-            saving={saving}
-            saveError={saveError}
-            onSave={saveQrImage}
-            highlighted={payIsNext}
-          />
-        </Step>
+      <PayCode
+        view={view}
+        qrWrapperRef={qrWrapperRef}
+        saving={saving}
+        saveError={saveError}
+        onSave={saveQrImage}
+        highlighted={payIsNext}
+      />
 
-        <Step n={2} title="Add your payment screenshot" done={proof !== null}>
-          <div className="space-y-2">
-            {proof && <ProofSummary proof={proof} />}
-            <ProofUpload
-              proof={proof}
-              photoError={photoError}
-              highlighted={attachIsNext}
-              inputRef={proofInputRef}
-              onChange={onFileSelected}
-            />
-          </div>
-        </Step>
+      <div className="flex flex-col gap-2">
+        {proof && <ProofSummary proof={proof} />}
+        <ProofUpload
+          proof={proof}
+          photoError={photoError}
+          highlighted={attachIsNext}
+          inputRef={proofInputRef}
+          onChange={onFileSelected}
+        />
+      </div>
 
-        <Step n={3} title="Tell the seller">
-          <ClaimControls
-            busy={busy}
-            ready={proof !== null}
-            claimError={claimError}
-            onSubmit={submit}
-          />
-        </Step>
-      </ol>
+      <ClaimControls
+        busy={busy}
+        ready={proof !== null}
+        claimError={claimError}
+        onSubmit={submit}
+      />
     </section>
   );
 }
