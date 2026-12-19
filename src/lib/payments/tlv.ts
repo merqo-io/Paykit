@@ -18,16 +18,3 @@ export function fields(payload: string): Map<string, string> {
   }
   return result;
 }
-
-export type PayNowProxyType = "mobile" | "uen";
-
-export function payNowProxyType(payload: string): PayNowProxyType | null {
-  try {
-    const type = fields(fields(payload).get("26") ?? "").get("01");
-    if (type === "0") return "mobile";
-    if (type === "2") return "uen";
-    return null;
-  } catch {
-    return null;
-  }
-}

@@ -21,9 +21,7 @@ to await here.
   rejects the unsanitised, expiry-less payload. `buildPayNowPayload`'s
   `rawName: true` and omitted `expiry` reproduce the older format so
   `checkoutKind` can still verify payloads stored before this change.
-- `tlv.ts` — `fields` (the strict EMV TLV parser shared with `checkoutKind`) and
-  `payNowProxyType`, which reads a payload's PayNow proxy as `"mobile"`, `"uen"` or
-  `null` (unparseable). The pay page uses it to warn about Google Pay.
+- `tlv.ts` — `fields`, the strict EMV TLV parser shared with `checkoutKind`.
 - `adapter.ts` — `renderCheckout(config, ctx)`: given a
   `VendorPaymentConfig`, returns a `CheckoutView` discriminated on how the
   customer should pay — `{type:"qr"}` (built PayNow payload) for `kind:
