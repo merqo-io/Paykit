@@ -20,7 +20,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@merqo/ui": "github:merqo-io/merqo-ui#8b9149f3612431784ed3c973711b9dfc43434627",
+    "@merqo/ui": "github:merqo-io/merqo-ui#30a06b53cfff474c4d899e79fdaaf5def1a8ee56",
     "@sentry/nextjs": "10.76.2",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "2.110.4",
@@ -65,7 +65,7 @@
     "tailwindcss": "^4.0.0",
     "tw-animate-css": "^1.2.5",
     "typescript": "^5.7.3",
-    "vite": "6.4.5",
+    "vite": "6.4.6",
     "vitest": "4.1.12"
   }
 }
