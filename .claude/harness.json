@@ -8,7 +8,7 @@
   "richReadme": true,
   "seeded_files": {
     "AGENTS.md": {
-      "origin_hash": "044922ff4cce2830dbfb4a8440ef645c24dab59f64618706d14a9c7e1904b40f",
+      "origin_hash": "3ad2d6ffa27652c2e9164b07d375da89b5202b12e58efb530a264e07ad937d0d",
       "path": "AGENTS.md"
     },
     ".claude/settings.json": {
@@ -100,7 +100,7 @@
       "path": ".gitleaks.toml"
     },
     ".github/workflows/ci.yml": {
-      "origin_hash": "ea25de9c3fac5f65c71fede70811c83bce889c2c9010cc60b420e1afc8500647",
+      "origin_hash": "c594d8117f4f857dd81bccbed3778ac4034d5a1342d0a820ef8b317a0a7da8c9",
       "path": ".github/workflows/ci.yml"
     },
     ".claude/verify-harness.sh": {
@@ -116,7 +116,7 @@
       "path": ".claude/deps-gate.sh"
     },
     ".claude/dep-audit-allow.txt": {
-      "origin_hash": "26cc660d71ac6dd46cb6be754e9cf94f12f287d99e0277e808a48a04a1f4c7e1",
+      "origin_hash": "381204b06557a99cde77eba697ff54d56044c974f4343b1ccdb9444e527f9a3e",
       "path": ".claude/dep-audit-allow.txt"
     }
   },
