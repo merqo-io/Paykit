@@ -46,7 +46,10 @@ export async function GET(request: Request) {
   const { error } = await supabase.auth.exchangeCodeForSession(query.data.code);
   if (error) {
     console.error("auth callback: code exchange failed", {
-      message: logValueSchema.parse(error.message),
+      // Redacted before capping, so truncation can't leave part of the code behind.
+      message: logValueSchema.parse(
+        error.message.replaceAll(query.data.code, "[redacted]"),
+      ),
       code: error.code,
       status: error.status,
     });

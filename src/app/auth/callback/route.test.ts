@@ -19,13 +19,18 @@ beforeEach(() => {
 });
 
 const errorLog = vi.spyOn(console, "error");
+const otherLogs = (["log", "info", "warn"] as const).map((method) =>
+  vi.spyOn(console, method),
+);
 
 beforeEach(() => {
   errorLog.mockReset().mockImplementation(() => {});
+  for (const spy of otherLogs) spy.mockReset().mockImplementation(() => {});
 });
 
+// Every path, success included: the error log is the only output allowed.
 afterEach(() => {
-  errorLog.mockReset();
+  for (const spy of otherLogs) expect(spy).not.toHaveBeenCalled();
 });
 
 function req(url: string) {
@@ -188,22 +193,24 @@ describe("GET /auth/callback", () => {
   it("logs why the code exchange failed without the code value", async () => {
     exchangeCodeForSessionMock.mockResolvedValue({
       error: {
-        message: "code verifier missing",
+        message: `bad code secret-code\r\nagain secret-code ${"x".repeat(300)}`,
         code: "validation_failed",
         status: 400,
+        access_token: "leaked-token",
       },
     });
     const { GET } = await import("./route");
     await GET(req("http://localhost/auth/callback?code=secret-code"));
-    expect(errorLog).toHaveBeenCalledWith(
-      "auth callback: code exchange failed",
-      {
-        message: "code verifier missing",
-        code: "validation_failed",
-        status: 400,
-      },
-    );
-    expect(JSON.stringify(errorLog.mock.calls)).not.toContain("secret-code");
+    expect(errorLog.mock.calls).toStrictEqual([
+      [
+        "auth callback: code exchange failed",
+        {
+          message: `bad code [redacted]  again [redacted] ${"x".repeat(162)}`,
+          code: "validation_failed",
+          status: 400,
+        },
+      ],
+    ]);
   });
 
   it("strips control characters and caps long error params", async () => {
