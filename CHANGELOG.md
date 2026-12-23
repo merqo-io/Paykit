@@ -35,6 +35,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Dependency security fixes: `vite` 6.4.5 to 6.4.6 (GHSA-p4f5-76q4-ffq7, dev-server RCE); transitive `semver` (6.3.1 to 6.3.2, 7.7.4 and 7.8.5 to 7.8.6), `glob` (13.0.6 to 13.0.7), `terser` (5.51.2 to 5.51.3) and `minimatch` (10.2.6 to 11.0.8) pinned through `pnpm-workspace.yaml` overrides.
 - Dependency security fix: `parse5` 8.0.1 (pulled in by `jsdom`) now resolves to 8.1.1 through a `pnpm-workspace.yaml` override, fixing GHSA-wp8c-jm64-5g84 (denial of service).
 - Dependency security fixes: every `glob` copy from 9.0.0 through 14.0.5 now resolves to 14.0.6 (GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and `minimatch` 11.0.10 and earlier resolves to 11.0.11, through `pnpm-workspace.yaml` overrides.
+- Dependency security fix: `es-toolkit` 1.49.0 (reached through `recharts`, used by the revenue chart) now resolves to 1.53.1 through a `pnpm-workspace.yaml` override, fixing GHSA-mc5p-3gj7-h877.
 
 ### Changed
 
