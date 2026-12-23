@@ -16,7 +16,7 @@ export function EarningsPanel({
   report: EarningsReport;
   year: number;
 }) {
-  const isEmpty = report.total_revenue_cents === 0 && report.lines.length === 0;
+  const isEmpty = report.lines.length === 0;
 
   return (
     <div className="space-y-6">
@@ -44,8 +44,10 @@ export function EarningsPanel({
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Revenue from confirmed payments, grouped by event date. Use it as a
-        record for your own bookkeeping, not as a profit figure or a tax filing.
+        Revenue from confirmed payments after refunds, grouped by event date. A
+        refund counts against the date of the payment it was made on. Use it as
+        a record for your own bookkeeping, not as a profit figure or a tax
+        filing.
       </p>
 
       {isEmpty ? (
@@ -60,19 +62,33 @@ export function EarningsPanel({
               Total revenue
             </p>
             <p className="mt-1 text-2xl font-semibold">
-              <Money cents={report.total_revenue_cents} />
+              <Money cents={report.net_cents} />
             </p>
+            {report.refunded_cents > 0 && (
+              <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                <div className="flex gap-2">
+                  <dt>Before refunds</dt>
+                  <dd>
+                    <Money cents={report.gross_cents} />
+                  </dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt>Refunded</dt>
+                  <dd>
+                    <Money cents={report.refunded_cents} />
+                  </dd>
+                </div>
+              </dl>
+            )}
           </div>
 
           <div className="rounded-xl border">
             <EarningsMonthsTable months={report.months} />
           </div>
 
-          {report.lines.length > 0 && (
-            <div className="rounded-xl border">
-              <EarningsLinesTable lines={report.lines} />
-            </div>
-          )}
+          <div className="rounded-xl border">
+            <EarningsLinesTable lines={report.lines} />
+          </div>
         </>
       )}
     </div>

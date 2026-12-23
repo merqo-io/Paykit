@@ -18,6 +18,11 @@ transaction with no linked booking (PayKit also serves one-shot,
 non-booking checkouts) falls back to its own `created_at` date instead of
 being silently dropped.
 
+Amounts are net of refunds. A refund counts against the event date of the
+payment it was made on, not the day it was recorded. When the year has refunds
+the total also shows the amount before refunds and the amount refunded, and the
+CSV carries revenue, refunded and net columns.
+
 ## Contents
 
 - `page.tsx` — `EarningsRedirect({searchParams})`: sends the old

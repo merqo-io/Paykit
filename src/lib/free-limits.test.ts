@@ -78,6 +78,7 @@ describe("resolveListRange", () => {
 const NOW = new Date("2026-11-16T02:00:00Z");
 
 const tx = (created_at: string, amount_cents = 100, status = "confirmed") => ({
+  id: created_at,
   status,
   amount_cents,
   created_at,
@@ -120,6 +121,7 @@ describe("sumFreeRevenue", () => {
         tx("2026-11-16T01:00:00Z", 250),
         tx("2026-11-15T15:59:00Z", 300),
       ],
+      new Map(),
       NOW,
     );
     expect(totals.today).toEqual({ cents: 750, count: 2 });
@@ -129,6 +131,7 @@ describe("sumFreeRevenue", () => {
   it("keeps 23:59 SGT yesterday and drops 23:59 SGT two days ago", () => {
     const totals = sumFreeRevenue(
       [tx("2026-11-15T15:59:00Z", 100), tx("2026-11-14T15:59:00Z", 900)],
+      new Map(),
       NOW,
     );
     expect(totals.yesterday).toEqual({ cents: 100, count: 1 });
@@ -138,15 +141,34 @@ describe("sumFreeRevenue", () => {
   it("includes 00:00 SGT yesterday and excludes the next Singapore date", () => {
     const totals = sumFreeRevenue(
       [tx("2026-11-14T16:00:00Z", 100), tx("2026-11-16T16:00:00Z", 900)],
+      new Map(),
       NOW,
     );
     expect(totals.yesterday.cents).toBe(100);
     expect(totals.today.cents).toBe(0);
   });
 
+  it("nets refunds off the day of the payment and still counts it", () => {
+    const totals = sumFreeRevenue(
+      [
+        tx("2026-11-16T01:00:00Z", 500),
+        tx("2026-11-16T01:30:00Z", 200),
+        tx("2026-11-15T15:00:00Z", 300),
+      ],
+      new Map([
+        ["2026-11-16T01:30:00Z", 200],
+        ["2026-11-15T15:00:00Z", 100],
+      ]),
+      NOW,
+    );
+    expect(totals.today).toEqual({ cents: 500, count: 2 });
+    expect(totals.yesterday).toEqual({ cents: 200, count: 1 });
+  });
+
   it("ignores unconfirmed transactions", () => {
     const totals = sumFreeRevenue(
       [tx("2026-11-16T01:00:00Z", 100, "pending")],
+      new Map(),
       NOW,
     );
     expect(totals.today).toEqual({ cents: 0, count: 0 });

@@ -13,10 +13,14 @@ const REPORT: EarningsReport = {
       key: "booking:b1",
       label: "Jane Tan",
       event_date: "2026-12-25",
-      revenue_cents: 100000,
+      gross_cents: 100000,
+      refunded_cents: 0,
+      net_cents: 100000,
     },
   ],
-  total_revenue_cents: 100000,
+  gross_cents: 100000,
+  refunded_cents: 0,
+  net_cents: 100000,
 };
 
 let blobCalls: Array<{ parts: string[]; options: BlobPropertyBag }> = [];

@@ -1,11 +1,13 @@
 import { sgDayKey } from "@merqo/ui";
+import type { RefundedCents } from "@/lib/refunds";
 import type { Transaction } from "@/lib/types";
 
 export type DailyRevenue = { date: string; cents: number; count: number };
 
-/** Aggregates confirmed transactions into per-day totals + counts (Singapore date, sorted ascending). Non-confirmed transactions are excluded — they haven't become revenue yet. `count` feeds the stats page's transaction-count tile, so it stays derived here rather than requiring a second pass over `transactions` at the call site. */
+/** Aggregates confirmed transactions into per-day totals net of refunds, plus counts (Singapore date of the payment, sorted ascending). Non-confirmed transactions are excluded — they haven't become revenue yet. `count` feeds the stats page's transaction-count tile, so it stays derived here rather than requiring a second pass over `transactions` at the call site. */
 export function aggregateRevenueByDay(
   transactions: Transaction[],
+  refunded: RefundedCents,
 ): DailyRevenue[] {
   const totals = new Map<string, { cents: number; count: number }>();
   for (const tx of transactions) {
@@ -14,7 +16,7 @@ export function aggregateRevenueByDay(
     if (!date) continue;
     const prior = totals.get(date) ?? { cents: 0, count: 0 };
     totals.set(date, {
-      cents: prior.cents + tx.amount_cents,
+      cents: prior.cents + tx.amount_cents - (refunded.get(tx.id) ?? 0),
       count: prior.count + 1,
     });
   }
