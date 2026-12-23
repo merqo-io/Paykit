@@ -52,6 +52,24 @@ function RetryNotice() {
   );
 }
 
+// The expired notice says "do not pay", which is wrong for someone whose
+// payment was declined, so it is not shown while that is unknown.
+function ExpiredOrder({
+  declined,
+  sellerName,
+}: {
+  declined: boolean | null;
+  sellerName: string | null;
+}) {
+  if (declined === null) return <RetryNotice />;
+  if (!declined) return <PageNotice {...EXPIRED_NOTICE} />;
+  return (
+    <main>
+      <DeclinedExpiredNotice sellerName={sellerName} />
+    </main>
+  );
+}
+
 /**
  * The hosted pay page: where a calling kit sends its customer to pay. Public,
  * with no sign-in. The `k` token in the link is the whole authorization, so
@@ -90,17 +108,12 @@ export default async function PayPage({ params, searchParams }: Props) {
   }
 
   const declined =
-    payment.status === "pending" &&
-    (await wasDeclinedByVendor(supabase, payment.id));
+    payment.status === "pending"
+      ? await wasDeclinedByVendor(supabase, payment.id)
+      : false;
 
   if (isHostedExpired(payment.status, payment.expiresAt))
-    return declined ? (
-      <main>
-        <DeclinedExpiredNotice sellerName={payment.sellerName} />
-      </main>
-    ) : (
-      <PageNotice {...EXPIRED_NOTICE} />
-    );
+    return <ExpiredOrder declined={declined} sellerName={payment.sellerName} />;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col px-5 py-6">

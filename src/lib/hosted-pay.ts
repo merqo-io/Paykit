@@ -137,12 +137,13 @@ export async function loadHostedPayment(
  * reloaded pay page still warns a customer who may have paid. Only a decline
  * from the vendor dashboard counts: an `unclaimed` row without that detail is
  * the customer's own Undo through the kit API. Takes no token, so call it only
- * after `loadHostedPayment` has matched one. A failed read answers false.
+ * after `loadHostedPayment` has matched one. Null means the read failed, which
+ * a caller about to say "do not pay" must not take for "not declined".
  */
 export async function wasDeclinedByVendor(
   supabase: ServiceClient,
   transactionId: string,
-): Promise<boolean> {
+): Promise<boolean | null> {
   const { data, error } = await supabase
     .from("payment_audit")
     .select("action, detail")
@@ -153,7 +154,7 @@ export async function wasDeclinedByVendor(
     .maybeSingle();
   if (error) {
     console.error("hosted pay: decline read failed", error.message);
-    return false;
+    return null;
   }
   if (data?.action !== "unclaimed") return false;
   const { detail } = data;

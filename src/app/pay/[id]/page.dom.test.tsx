@@ -327,7 +327,21 @@ describe("PayPage after a seller's decline", () => {
     expect(screen.queryByTestId("pay-panel")).not.toBeInTheDocument();
   });
 
-  it("logs a failed audit read and renders as not declined", async () => {
+  it("asks for a retry, not the expired notice, when the audit read of an expired order fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    auditMock.mockResolvedValue({ data: null, error: { message: "boom" } });
+    expired();
+    render(await page());
+    expect(
+      screen.getByRole("heading", { name: "Could not load payment" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/do not pay again/)).toBeInTheDocument();
+    expect(screen.queryByText(/Do not pay for it/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pay-panel")).not.toBeInTheDocument();
+    log.mockRestore();
+  });
+
+  it("logs a failed audit read and renders an unexpired order as not declined", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     auditMock.mockResolvedValue({ data: null, error: { message: "boom" } });
     render(await page());

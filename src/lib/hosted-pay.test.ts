@@ -356,4 +356,20 @@ describe("wasDeclinedByVendor", () => {
       ["limit", 1],
     ]);
   });
+
+  it("answers null, not false, when the read fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const query: Record<string, unknown> = {};
+    for (const name of ["from", "select", "eq", "in", "order", "limit"])
+      query[name] = () => query;
+    query.maybeSingle = async () => ({
+      data: null,
+      error: { message: "boom" },
+    });
+
+    await expect(
+      wasDeclinedByVendor(query as never, TX_ID),
+    ).resolves.toBeNull();
+    log.mockRestore();
+  });
 });
