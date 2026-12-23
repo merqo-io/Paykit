@@ -9,6 +9,9 @@ const {
   eqMock,
   selectMock,
   fromMock,
+  txMaybeSingleMock,
+  txEqMock,
+  txSelectMock,
   afterMock,
   recordOpsEventMock,
 } = vi.hoisted(() => {
@@ -17,8 +20,18 @@ const {
     maybeSingle: maybeSingleMock,
   }));
   const selectMock = vi.fn((..._args: unknown[]) => ({ eq: eqMock }));
-  const fromMock = vi.fn((..._args: unknown[]) => ({ select: selectMock }));
+  const txMaybeSingleMock = vi.fn();
+  const txEqMock = vi.fn((..._args: unknown[]) => ({
+    maybeSingle: txMaybeSingleMock,
+  }));
+  const txSelectMock = vi.fn((..._args: unknown[]) => ({ eq: txEqMock }));
+  const fromMock = vi.fn((table: string) => ({
+    select: table === "transactions" ? txSelectMock : selectMock,
+  }));
   return {
+    txMaybeSingleMock,
+    txEqMock,
+    txSelectMock,
     maybeSingleMock,
     eqMock,
     selectMock,
@@ -58,11 +71,41 @@ function configured(
   maybeSingleMock.mockResolvedValue({ data: row, error: null });
 }
 
+/** Runs the callback to completion, skipping the waits between attempts. */
+async function notifyAndSettle(): Promise<void> {
+  vi.useFakeTimers();
+  const done = notifyKitPaymentStatus(TX);
+  await vi.runAllTimersAsync();
+  await done;
+}
+
+function currentStatus(status: string) {
+  txMaybeSingleMock.mockResolvedValue({ data: { status }, error: null });
+}
+
+const sentStatuses = () =>
+  fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).status);
+
+function hang() {
+  fetchMock.mockImplementation(
+    (_url: unknown, init: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () =>
+          reject(new Error("aborted")),
+        );
+      }),
+  );
+}
+
 beforeEach(() => {
   maybeSingleMock.mockReset();
   eqMock.mockClear();
   selectMock.mockClear();
   fromMock.mockClear();
+  txMaybeSingleMock.mockReset();
+  txEqMock.mockClear();
+  txSelectMock.mockClear();
+  currentStatus(TX.status);
   afterMock.mockReset();
   recordOpsEventMock.mockReset();
   fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
@@ -104,7 +147,7 @@ describe("notifyKitPaymentStatus", () => {
   it("records a payment_callback_failed event on a non-2xx answer", async () => {
     configured();
     fetchMock.mockResolvedValue({ ok: false, status: 502 });
-    await notifyKitPaymentStatus(TX);
+    await notifyAndSettle();
     expect(recordOpsEventMock).toHaveBeenCalledWith(expect.anything(), {
       vendorId: TX.vendor_id,
       kind: "payment_callback_failed",
@@ -116,7 +159,7 @@ describe("notifyKitPaymentStatus", () => {
   it("records a network_error event when the request rejects", async () => {
     configured();
     fetchMock.mockRejectedValue(new Error("network down"));
-    await notifyKitPaymentStatus(TX);
+    await notifyAndSettle();
     expect(recordOpsEventMock).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -175,7 +218,7 @@ describe("notifyKitPaymentStatus", () => {
         'Headers.append: "Bearer shared-secret" is an invalid header value.',
       ),
     );
-    await expect(notifyKitPaymentStatus(TX)).resolves.toBeUndefined();
+    await expect(notifyAndSettle()).resolves.toBeUndefined();
     expect(errorSpy).toHaveBeenCalled();
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("shared-secret");
   });
@@ -212,8 +255,9 @@ describe("notifyKitPaymentStatus", () => {
     await vi.advanceTimersByTimeAsync(4000);
     expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1000);
-    await expect(done).resolves.toBeUndefined();
     expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+    await vi.runAllTimersAsync();
+    await expect(done).resolves.toBeUndefined();
   });
 
   it.each(["http://qkit.test/api/paykit/payment-status", "not a url"])(
@@ -255,39 +299,210 @@ describe("notifyKitPaymentStatus", () => {
   it("does not throw when the callback request rejects", async () => {
     configured();
     fetchMock.mockRejectedValue(new Error("network down"));
-    await expect(notifyKitPaymentStatus(TX)).resolves.toBeUndefined();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expect(notifyAndSettle()).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("does not throw on a non-2xx answer, and never logs the secret", async () => {
     configured();
     fetchMock.mockResolvedValue({ ok: false, status: 500 });
-    await expect(notifyKitPaymentStatus(TX)).resolves.toBeUndefined();
+    await expect(notifyAndSettle()).resolves.toBeUndefined();
     expect(errorSpy).toHaveBeenCalled();
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("shared-secret");
   });
+});
 
-  it("gives up after 5 seconds", async () => {
+describe("notifyKitPaymentStatus retries", () => {
+  it("does not read the transaction or retry when the first attempt works", async () => {
+    configured();
+    await notifyAndSettle();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(txSelectMock).not.toHaveBeenCalled();
+    expect(recordOpsEventMock).not.toHaveBeenCalled();
+  });
+
+  it.each([408, 429, 500, 503])(
+    "retries after HTTP %i and records nothing once a retry works",
+    async (status) => {
+      configured();
+      fetchMock.mockResolvedValueOnce({ ok: false, status });
+      await notifyAndSettle();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(txSelectMock).toHaveBeenCalledWith("status");
+      expect(txEqMock).toHaveBeenCalledWith("id", TX.id);
+      expect(recordOpsEventMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("retries after a network error", async () => {
+    configured();
+    fetchMock.mockRejectedValueOnce(new Error("network down"));
+    await notifyAndSettle();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(recordOpsEventMock).not.toHaveBeenCalled();
+  });
+
+  it("retries after a timeout", async () => {
+    configured();
+    hang();
+    fetchMock.mockImplementationOnce(fetchMock.getMockImplementation()!);
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    await notifyAndSettle();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(recordOpsEventMock).not.toHaveBeenCalled();
+  });
+
+  it.each([400, 401, 403, 404, 409])(
+    "does not retry HTTP %i, and records it once",
+    async (status) => {
+      configured();
+      fetchMock.mockResolvedValue({ ok: false, status });
+      await notifyAndSettle();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(recordOpsEventMock).toHaveBeenCalledTimes(1);
+      expect(recordOpsEventMock).toHaveBeenCalledWith(expect.anything(), {
+        vendorId: TX.vendor_id,
+        kind: "payment_callback_failed",
+        ref: TX.id,
+        code: `http_${status}`,
+      });
+    },
+  );
+
+  it("waits 1 second before the second attempt and 3 before the third", async () => {
     vi.useFakeTimers();
     configured();
-    fetchMock.mockImplementation(
-      (_url: unknown, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener("abort", () =>
-            reject(new Error("aborted")),
-          );
-        }),
-    );
+    fetchMock.mockResolvedValue({ ok: false, status: 503 });
     const done = notifyKitPaymentStatus(TX);
-    await vi.advanceTimersByTimeAsync(5000);
-    await expect(done).resolves.toBeUndefined();
-    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await done;
+  });
+
+  it("sends the status the transaction has at the time of each retry", async () => {
+    configured();
+    fetchMock.mockResolvedValue({ ok: false, status: 503 });
+    txMaybeSingleMock
+      .mockResolvedValueOnce({ data: { status: "confirmed" }, error: null })
+      .mockResolvedValueOnce({ data: { status: "pending" }, error: null });
+    await notifyAndSettle();
+    expect(sentStatuses()).toEqual(["claimed", "confirmed", "pending"]);
+  });
+
+  it("stops when the transaction is gone, and records the failure once", async () => {
+    configured();
+    fetchMock.mockResolvedValue({ ok: false, status: 503 });
+    txMaybeSingleMock.mockResolvedValue({ data: null, error: null });
+    await notifyAndSettle();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(recordOpsEventMock).toHaveBeenCalledTimes(1);
+    expect(recordOpsEventMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ code: "http_503" }),
+    );
+  });
+
+  it.each([
+    ["answers with an error", { data: null, error: { message: "reset" } }],
+    ["rejects", new Error("database unavailable")],
+  ])(
+    "sends no stale status when the status read %s, and tries again",
+    async (_, outcome) => {
+      configured();
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
+      currentStatus("confirmed");
+      if (outcome instanceof Error)
+        txMaybeSingleMock.mockRejectedValueOnce(outcome);
+      else txMaybeSingleMock.mockResolvedValueOnce(outcome);
+      await notifyAndSettle();
+      expect(sentStatuses()).toEqual(["claimed", "confirmed"]);
+      expect(recordOpsEventMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("records the last failure once after the last attempt", async () => {
+    configured();
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue({ ok: false, status: 502 });
+    await notifyAndSettle();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(recordOpsEventMock).toHaveBeenCalledTimes(1);
+    expect(recordOpsEventMock).toHaveBeenCalledWith(expect.anything(), {
+      vendorId: TX.vendor_id,
+      kind: "payment_callback_failed",
+      ref: TX.id,
+      code: "http_502",
+    });
+  });
+
+  it("gives up 19 seconds after the first request when every attempt hangs", async () => {
+    vi.useFakeTimers();
+    configured();
+    hang();
+    let settled = false;
+    const done = notifyKitPaymentStatus(TX).then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(18_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(recordOpsEventMock).toHaveBeenCalledTimes(1);
     expect(recordOpsEventMock).toHaveBeenCalledWith(expect.anything(), {
       vendorId: TX.vendor_id,
       kind: "payment_callback_failed",
       ref: TX.id,
       code: "timeout",
     });
+  });
+});
+
+describe("notifyKitPaymentStatus configuration failures", () => {
+  it.each([
+    [
+      "the kit_api_keys read returns an error",
+      { data: null, error: { message: "connection reset" } },
+      "callback_lookup_failed",
+    ],
+    [
+      "the kit has only a callback address",
+      {
+        data: { ...NO_CALLBACK, callback_url: CALLBACK_URL },
+        error: null,
+      },
+      "callback_config_incomplete",
+    ],
+    [
+      "the kit has only a callback secret",
+      { data: { ...NO_CALLBACK, callback_secret: "hush" }, error: null },
+      "callback_config_incomplete",
+    ],
+  ])("records an event when %s", async (_, outcome, code) => {
+    maybeSingleMock.mockResolvedValue(outcome);
+    await notifyKitPaymentStatus(TX);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(recordOpsEventMock).toHaveBeenCalledTimes(1);
+    expect(recordOpsEventMock).toHaveBeenCalledWith(expect.anything(), {
+      vendorId: TX.vendor_id,
+      kind: "payment_callback_failed",
+      ref: TX.id,
+      code,
+    });
+  });
+
+  it("records nothing for a kit with no callback at all", async () => {
+    configured(NO_CALLBACK);
+    await notifyKitPaymentStatus(TX);
+    expect(recordOpsEventMock).not.toHaveBeenCalled();
   });
 });
 
