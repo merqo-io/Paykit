@@ -134,11 +134,18 @@ provide authorization.
   `Authorization: Bearer <callback_secret>`, both read from `kit_api_keys`.
   Best effort: a kit with neither column set is skipped silently, a kit with
   only one set is skipped with a log line, an address that is not plain https
-  (or carries credentials) is refused, the request is abandoned 5 seconds
-  after it is sent and nothing is thrown. A request error is logged by name
-  only, since its message can quote the secret. A request that was sent and
-  failed is recorded through `recordOpsEvent` as `payment_callback_failed`
-  (`http_<status>`, `timeout` or `network_error`). `schedulePaymentStatusCallback(tx)` registers it with
+  (or carries credentials) is refused and nothing is thrown. A request error is
+  logged by name only, since its message can quote the secret. Each attempt is
+  abandoned after 5 seconds. A timeout, network error, 408, 429 or 5xx is tried
+  again after 1 second and then 3 (at most three attempts, 19 seconds of sending
+  and waiting); any other 4xx is not. Before each retry the transaction's status
+  is re-read and that is what is sent; a missing row stops the retries, and a
+  failed read skips that attempt. `recordOpsEvent` gets one
+  `payment_callback_failed` per callback that could not be delivered, with the
+  last failure as its code (`http_<status>`, `timeout` or `network_error`), or
+  `callback_lookup_failed` (the `kit_api_keys` read failed) or
+  `callback_config_incomplete` (only one of the two columns is set).
+  `schedulePaymentStatusCallback(tx)` registers it with
   `after`, so it runs once the response has gone out. The body is a hint: the
   receiving kit reads the status back with `GET /api/v1/checkout?order_ref=`.
 - `inquiry-schemas.ts`: Zod for booking inquiries: `inquiryFormSettingsSchema`
