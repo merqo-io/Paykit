@@ -2,14 +2,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const { loadMock, allowedMock, notFoundMock, redirectMock } = vi.hoisted(
-  () => ({
+const { loadMock, allowedMock, notFoundMock, redirectMock, auditMock } =
+  vi.hoisted(() => ({
     loadMock: vi.fn(),
     allowedMock: vi.fn(),
     notFoundMock: vi.fn(),
     redirectMock: vi.fn(),
-  }),
-);
+    auditMock: vi.fn(),
+  }));
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.5" }),
@@ -19,7 +19,17 @@ vi.mock("next/navigation", () => ({
   redirect: redirectMock,
 }));
 vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: async () => ({}),
+  createServiceClient: async () => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      in: () => query,
+      order: () => query,
+      limit: () => query,
+      maybeSingle: auditMock,
+    };
+    return { from: () => query };
+  },
 }));
 vi.mock("@/lib/hosted-pay", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/hosted-pay")>()),
@@ -69,6 +79,7 @@ function page(...given: [k?: string | string[]]) {
 }
 
 beforeEach(() => {
+  auditMock.mockReset().mockResolvedValue({ data: null, error: null });
   allowedMock.mockReset().mockResolvedValue("allowed");
   loadMock
     .mockReset()
@@ -273,5 +284,67 @@ describe("PayPage", () => {
     loadMock.mockResolvedValue({ ok: false, reason: "unavailable" });
     render(await page());
     expect(screen.getByText(/show a new QR/)).toBeVisible();
+  });
+});
+
+describe("PayPage after a seller's decline", () => {
+  const audit = (action: string, detail: unknown = null) =>
+    auditMock.mockResolvedValue({ data: { action, detail }, error: null });
+  const decline = () => audit("unclaimed", { by: "vendor_dashboard" });
+  const expired = () =>
+    loadMock.mockResolvedValue({
+      ok: true,
+      row: ROW,
+      payment: { ...PAYMENT, expiresAt: "2020-01-01T00:00:00Z" },
+    });
+  const panelText = () => screen.getByTestId("pay-panel").textContent;
+
+  it("tells the panel about the decline after a reload, with a return address too", async () => {
+    decline();
+    render(await page());
+    expect(panelText()).toContain('"initialDeclined":true');
+  });
+
+  it.each([
+    ["the customer's own Undo", "unclaimed", null],
+    ["a claim made again since", "claimed", { via: "pay_page" }],
+  ])("shows no decline for %s", async (_name, action, detail) => {
+    audit(action, detail);
+    render(await page());
+    expect(panelText()).not.toContain("initialDeclined");
+  });
+
+  it("shows the declined copy, not the expired notice, once the order has expired", async () => {
+    decline();
+    expired();
+    render(await page());
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Kopitiam Cart could not confirm your payment.",
+    );
+    expect(alert).toHaveTextContent("Already paid? Do not pay again.");
+    expect(screen.queryByText(/Do not pay for it/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pay-panel")).not.toBeInTheDocument();
+  });
+
+  it("logs a failed audit read and renders as not declined", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    auditMock.mockResolvedValue({ data: null, error: { message: "boom" } });
+    render(await page());
+    expect(panelText()).not.toContain("initialDeclined");
+    expect(log).toHaveBeenCalledWith("hosted pay: decline read failed", "boom");
+    log.mockRestore();
+  });
+
+  it("does not read the audit trail for a claimed payment or a bad token", async () => {
+    loadMock.mockResolvedValue({
+      ok: true,
+      row: ROW,
+      payment: { ...PAYMENT, status: "claimed", returnUrl: null },
+    });
+    render(await page());
+    loadMock.mockResolvedValue({ ok: false, reason: "not_found" });
+    await expect(page()).rejects.toThrow("not found");
+    expect(auditMock).not.toHaveBeenCalled();
   });
 });

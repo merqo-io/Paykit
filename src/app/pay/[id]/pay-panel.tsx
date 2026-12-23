@@ -18,6 +18,8 @@ import { leaveTo } from "./leave";
 import {
   claimedNotice,
   confirmedNotice,
+  declineCopy,
+  DeclinedExpiredNotice,
   EXPIRED_NOTICE,
   Notice,
 } from "./notice";
@@ -31,6 +33,10 @@ import {
 import { renderSvgToPngBlob } from "./qr-image";
 
 const POLL_MS = 5000;
+// A seller who has not answered in this long is likely busy: ask less often.
+const SLOW_AFTER_MS = 2 * 60 * 1000;
+const SLOW_POLL_MS = 20_000;
+const STALE_AFTER_FAILURES = 5;
 const TICK_MS = 1000;
 const PROOF_MAX_BYTES = 1024 * 1024;
 const PROOF_TYPES = ["image/webp", "image/jpeg", "image/png"];
@@ -99,13 +105,6 @@ function UnavailableNotice({ sellerName }: { sellerName: string | null }) {
   );
 }
 
-function declineCopy(sellerName: string | null) {
-  return {
-    title: `${sellerName ?? "The seller"} could not confirm your payment.`,
-    paid: `Already paid? Do not pay again. Show ${sellerName ?? "the seller"} the payment in your bank app`,
-  };
-}
-
 function DeclinedAlert({ sellerName }: { sellerName: string | null }) {
   const { title, paid } = declineCopy(sellerName);
   return (
@@ -113,21 +112,6 @@ function DeclinedAlert({ sellerName }: { sellerName: string | null }) {
       <p className="text-base font-semibold">{title}</p>
       <p className="text-base">{paid}, or send a clearer screenshot.</p>
     </Card>
-  );
-}
-
-// An expired order takes no new claim, but the plain expired notice says "do
-// not pay", which misleads someone who already has.
-function DeclinedExpiredNotice({ sellerName }: { sellerName: string | null }) {
-  const { title, paid } = declineCopy(sellerName);
-  return (
-    <div role="alert">
-      <Notice
-        title={title}
-        detail={`${paid}.`}
-        next={`This order has expired. Talk to ${sellerName ?? "the seller"}.`}
-      />
-    </div>
   );
 }
 
@@ -142,14 +126,27 @@ function useLiveStatus(
 ) {
   const [phase, setPhase] = useState(initialPhase);
   const [left, setLeft] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [stale, setStale] = useState(false);
+  const failuresRef = useRef(0);
   const phaseRef = useRef(initialPhase);
   const versionRef = useRef(0);
   const moveTo = useCallback((next: Phase) => {
     if (phaseRef.current === next) return;
     phaseRef.current = next;
     versionRef.current += 1;
+    failuresRef.current = 0;
+    setStale(false);
     setPhase(next);
   }, []);
+  useEffect(() => {
+    if (phase !== "claimed") return;
+    const due = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => {
+      clearTimeout(due);
+      setSlow(false);
+    };
+  }, [phase]);
   const live = !left && phase !== "confirmed";
   usePolling(
     async () => {
@@ -157,7 +154,17 @@ function useLiveStatus(
       const current = await getHostedPaymentStatus(id, token).catch(() => null);
       // An answer asked for before the page moved on is out of date: a
       // "pending" read from before the claim committed is not a decline.
-      if (!current || asked !== versionRef.current) return;
+      if (asked !== versionRef.current) return;
+      // No answer says nothing about the payment; after a run of them the
+      // waiting customer is told the page may be stuck.
+      if (!current) {
+        if (phaseRef.current !== "claimed") return;
+        failuresRef.current += 1;
+        if (failuresRef.current >= STALE_AFTER_FAILURES) setStale(true);
+        return;
+      }
+      failuresRef.current = 0;
+      setStale(false);
       if (current.status === "pending") {
         if (phaseRef.current !== "claimed") return;
         moveTo("open");
@@ -167,9 +174,9 @@ function useLiveStatus(
         leaveTo(current.returnUrl);
       } else moveTo(current.status);
     },
-    { intervalMs: POLL_MS, enabled: live },
+    { intervalMs: slow ? SLOW_POLL_MS : POLL_MS, enabled: live },
   );
-  return { phase, moveTo };
+  return { phase, stale, moveTo };
 }
 
 function formatRemaining(ms: number): string {
@@ -271,6 +278,7 @@ export function PayPanel({
   expiresAt,
   view,
   initialClaimed = false,
+  initialDeclined = false,
 }: {
   id: string;
   token: string;
@@ -280,6 +288,7 @@ export function PayPanel({
   expiresAt: string | null;
   view: HostedPayment["view"];
   initialClaimed?: boolean;
+  initialDeclined?: boolean;
 }) {
   const { pending: busy, run } = useAsyncAction(callHandler);
   const [proof, setProof] = useState<Proof | null>(null);
@@ -287,7 +296,7 @@ export function PayPanel({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
-  const [declined, setDeclined] = useState(false);
+  const [declined, setDeclined] = useState(initialDeclined);
   const [refused, setRefused] = useState(false);
   const [lapsed, setLapsed] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
@@ -302,7 +311,7 @@ export function PayPanel({
 
   useEffect(() => () => releasePreview(proofRef.current), []);
 
-  const { phase, moveTo } = useLiveStatus(
+  const { phase, stale, moveTo } = useLiveStatus(
     id,
     token,
     initialClaimed ? "claimed" : "open",
@@ -394,10 +403,13 @@ export function PayPanel({
   }
 
   if (phase !== "open") {
-    const notice = phase === "claimed" ? claimedNotice : confirmedNotice;
+    const notice =
+      phase === "claimed"
+        ? claimedNotice(sellerName, stale)
+        : confirmedNotice(sellerName);
     return (
       <div role="status">
-        <Notice {...notice(sellerName)} />
+        <Notice {...notice} />
       </div>
     );
   }

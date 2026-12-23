@@ -6,11 +6,14 @@ export const EXPIRED_NOTICE = {
 
 // Claimed means the customer's word only, so this must not read as finished:
 // the seller can still decline, and the open page is how the customer hears.
-export function claimedNotice(sellerName: string | null) {
+export function claimedNotice(sellerName: string | null, stale = false) {
+  const next = "Keep this page open to see the answer.";
   return {
     title: "Checking your payment",
     detail: `${sellerName ?? "The seller"} has been told and is checking. This page updates by itself.`,
-    next: "Keep this page open to see the answer.",
+    next: stale
+      ? `${next} If this page does not change, refresh it or ask the seller.`
+      : next,
   };
 }
 
@@ -45,5 +48,31 @@ export function Notice({
       <p className="text-base text-muted-foreground">{detail}</p>
       {next && <p className="text-base">{next}</p>}
     </section>
+  );
+}
+
+export function declineCopy(sellerName: string | null) {
+  return {
+    title: `${sellerName ?? "The seller"} could not confirm your payment.`,
+    paid: `Already paid? Do not pay again. Show ${sellerName ?? "the seller"} the payment in your bank app`,
+  };
+}
+
+// An expired order takes no new claim, but the plain expired notice says "do
+// not pay", which misleads someone who already has.
+export function DeclinedExpiredNotice({
+  sellerName,
+}: {
+  sellerName: string | null;
+}) {
+  const { title, paid } = declineCopy(sellerName);
+  return (
+    <div role="alert">
+      <Notice
+        title={title}
+        detail={`${paid}.`}
+        next={`This order has expired. Talk to ${sellerName ?? "the seller"}.`}
+      />
+    </div>
   );
 }

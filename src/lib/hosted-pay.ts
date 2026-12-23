@@ -132,12 +132,46 @@ export async function loadHostedPayment(
   };
 }
 
+/**
+ * Whether the seller declined the latest claim on a pending payment, so a
+ * reloaded pay page still warns a customer who may have paid. Only a decline
+ * from the vendor dashboard counts: an `unclaimed` row without that detail is
+ * the customer's own Undo through the kit API. Takes no token, so call it only
+ * after `loadHostedPayment` has matched one. A failed read answers false.
+ */
+export async function wasDeclinedByVendor(
+  supabase: ServiceClient,
+  transactionId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("payment_audit")
+    .select("action, detail")
+    .eq("transaction_id", transactionId)
+    .in("action", ["claimed", "unclaimed", "confirmed"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.error("hosted pay: decline read failed", error.message);
+    return false;
+  }
+  if (data?.action !== "unclaimed") return false;
+  const { detail } = data;
+  return (
+    typeof detail === "object" &&
+    detail !== null &&
+    !Array.isArray(detail) &&
+    detail.by === "vendor_dashboard"
+  );
+}
+
 export type HostedPayAction = "view" | "status" | "claim";
 
 const WINDOW_SECONDS = 60;
 
 // Calls allowed per minute. The open page asks for its status every 5
-// seconds, which is 12 a minute for one customer. A whole queue at one stall
+// seconds, which is 12 a minute for one customer, and drops to every 20
+// seconds once a claim has waited 2 minutes for the seller. A whole queue at one stall
 // can share an address (venue wifi, a mobile carrier's gateway), so the
 // per-address numbers leave room for some 50 customers paying at once; the
 // per-token numbers are what hold one link to a sane rate.

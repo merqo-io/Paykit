@@ -7,10 +7,16 @@ import {
   hostedPayAllowed,
   isWellFormedHostedRef,
   loadHostedPayment,
+  wasDeclinedByVendor,
 } from "@/lib/hosted-pay";
 import { isHostedExpired } from "@/lib/hosted-expiry";
 import { clientIp } from "@/lib/rate-limit";
-import { confirmedNotice, EXPIRED_NOTICE, Notice } from "./notice";
+import {
+  confirmedNotice,
+  DeclinedExpiredNotice,
+  EXPIRED_NOTICE,
+  Notice,
+} from "./notice";
 import { PayPanel } from "./pay-panel";
 
 interface Props {
@@ -83,8 +89,18 @@ export default async function PayPage({ params, searchParams }: Props) {
       return <PageNotice {...confirmedNotice(payment.sellerName)} />;
   }
 
+  const declined =
+    payment.status === "pending" &&
+    (await wasDeclinedByVendor(supabase, payment.id));
+
   if (isHostedExpired(payment.status, payment.expiresAt))
-    return <PageNotice {...EXPIRED_NOTICE} />;
+    return declined ? (
+      <main>
+        <DeclinedExpiredNotice sellerName={payment.sellerName} />
+      </main>
+    ) : (
+      <PageNotice {...EXPIRED_NOTICE} />
+    );
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col px-5 py-6">
@@ -99,6 +115,7 @@ export default async function PayPage({ params, searchParams }: Props) {
         // A claimed payment keeps the live panel, so a reload still hears
         // the seller's answer.
         initialClaimed={payment.status === "claimed" || undefined}
+        initialDeclined={declined || undefined}
       />
     </main>
   );

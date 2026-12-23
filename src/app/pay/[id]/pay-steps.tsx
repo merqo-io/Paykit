@@ -210,7 +210,7 @@ export function ClaimControls({
       </Button>
       {claimError && <InlineError message={claimError} />}
       <p className="text-center text-[13px] text-muted-foreground">
-        The seller checks your screenshot, then you go back to your order.
+        The seller checks your screenshot.
       </p>
     </div>
   );

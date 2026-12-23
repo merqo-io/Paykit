@@ -601,4 +601,67 @@ describe("PayPanel after a claim", () => {
     await tick(90_000);
     expectDeclinedAndExpired();
   });
+
+  const checkingText = () => screen.getByRole("status").textContent;
+  const STUCK = "If this page does not change, refresh it or ask the seller.";
+
+  it("shows the decline-expired copy and no QR when the second claim is refused as expired", async () => {
+    panel();
+    await claim();
+    await tick();
+    expect(screen.getByRole("alert")).toHaveTextContent(DECLINED);
+    claimMock.mockResolvedValue({
+      success: false,
+      error: "expired",
+      expired: true,
+    });
+    await claim();
+    expectDeclinedAndExpired();
+  });
+
+  it("opens with the decline warning when the server says it was declined", async () => {
+    panel(QR, null, null, { initialDeclined: true });
+    await tick(0);
+    expect(screen.getByRole("alert")).toHaveTextContent(DECLINED);
+    expect(
+      screen.getByRole("button", { name: "I've paid" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["claimed here", false],
+    ["already claimed on load", true],
+  ])(
+    "asks every 5 seconds for 2 minutes, then every 20, when %s",
+    async (_name, initialClaimed) => {
+      if (initialClaimed) statusMock.mockResolvedValue(claimed);
+      panel(QR, null, null, { initialClaimed });
+      if (!initialClaimed) await claim();
+      else await tick(0);
+      statusMock.mockResolvedValue(claimed);
+      statusMock.mockClear();
+      await tick(60_000);
+      expect(statusMock.mock.calls.length).toBeGreaterThanOrEqual(11);
+      await tick(65_000);
+      statusMock.mockClear();
+      await tick(100_000);
+      expect(statusMock.mock.calls.length).toBeGreaterThanOrEqual(5);
+      expect(statusMock.mock.calls.length).toBeLessThanOrEqual(6);
+    },
+  );
+
+  it("suggests a refresh after 5 failed reads, never a decline, until a good one", async () => {
+    panel();
+    statusMock.mockResolvedValue(claimed);
+    await claim();
+    statusMock.mockResolvedValue(null);
+    await tick(20_000);
+    expect(checkingText()).not.toContain(STUCK);
+    await tick(10_000);
+    expect(checkingText()).toContain(STUCK);
+    expect(screen.queryByRole("alert")).toBeNull();
+    statusMock.mockResolvedValue(claimed);
+    await tick();
+    expect(checkingText()).not.toContain(STUCK);
+  });
 });

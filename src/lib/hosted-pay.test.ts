@@ -3,6 +3,7 @@ import {
   hostedPayAllowed,
   isWellFormedHostedRef,
   loadHostedPayment,
+  wasDeclinedByVendor,
 } from "@/lib/hosted-pay";
 import { derivePayToken, payTokenKey } from "@/lib/pay-token";
 
@@ -326,5 +327,33 @@ describe("isWellFormedHostedRef", () => {
     ["a padded token", ID, `${token.slice(1)}=`],
   ])("rejects %s", (_name, id, t) => {
     expect(isWellFormedHostedRef(id, t)).toBe(false);
+  });
+});
+
+describe("wasDeclinedByVendor", () => {
+  it("reads the latest claim, unclaim or confirm row of that transaction", async () => {
+    const calls: unknown[][] = [];
+    const query: Record<string, unknown> = {};
+    for (const name of ["from", "select", "eq", "in", "order", "limit"])
+      query[name] = (...args: unknown[]) => {
+        calls.push([name, ...args]);
+        return query;
+      };
+    query.maybeSingle = async () => ({
+      data: { action: "unclaimed", detail: { by: "vendor_dashboard" } },
+      error: null,
+    });
+
+    await expect(wasDeclinedByVendor(query as never, TX_ID)).resolves.toBe(
+      true,
+    );
+    expect(calls).toEqual([
+      ["from", "payment_audit"],
+      ["select", "action, detail"],
+      ["eq", "transaction_id", TX_ID],
+      ["in", "action", ["claimed", "unclaimed", "confirmed"]],
+      ["order", "created_at", { ascending: false }],
+      ["limit", 1],
+    ]);
   });
 });
