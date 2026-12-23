@@ -3,7 +3,7 @@ import type {
   createServiceClient,
 } from "@/lib/supabase/server";
 import type { CheckoutEvidenceResponse } from "@/lib/api-schemas";
-import { loadCheckoutEvidence } from "@/lib/payment-evidence";
+import { loadCheckedEvidence } from "@/lib/payment-evidence";
 
 type VendorClient = Awaited<ReturnType<typeof createServerClient>>;
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
@@ -27,7 +27,11 @@ export async function transactionIdsWithProof(
 }
 
 export type VendorProof =
-  | { status: "ok"; evidence: CheckoutEvidenceResponse }
+  | {
+      status: "ok";
+      evidence: CheckoutEvidenceResponse;
+      duplicateUnchecked: boolean;
+    }
   | { status: "not_found" | "unavailable" };
 
 /**
@@ -52,8 +56,9 @@ export async function loadVendorProof(
   }
   if (!tx || tx.vendor_id !== vendorId) return { status: "not_found" };
 
-  const evidence = await loadCheckoutEvidence(serviceSupabase, tx);
-  if (!evidence) return { status: "unavailable" };
+  const checked = await loadCheckedEvidence(serviceSupabase, tx);
+  if (!checked || checked.proofUnsigned) return { status: "unavailable" };
+  const { evidence, duplicateUnchecked } = checked;
   if (!evidence.proof_url) return { status: "not_found" };
-  return { status: "ok", evidence };
+  return { status: "ok", evidence, duplicateUnchecked };
 }

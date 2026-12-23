@@ -1,15 +1,11 @@
 import { checkoutKind } from "@/lib/checkout-kind";
 import Image from "next/image";
-import { Badge, cn } from "@merqo/ui/primitives";
+import Link from "next/link";
+import { Button } from "@merqo/ui/primitives";
 
 import { ElevatedCard, Money } from "@merqo/ui";
-import type { Transaction, TxStatus } from "@/lib/types";
-
-// Same treatment as `dashboard/transactions/transaction-table.tsx` — `claimed`
-// is the one status that actually needs the vendor's attention right now.
-const STATUS_BADGE_CLASS: Partial<Record<TxStatus, string>> = {
-  claimed: "bg-mint/15 text-mint ring-1 ring-mint/30",
-};
+import { TransactionStatusBadge } from "../../transactions/transaction-status-badge";
+import type { Transaction } from "@/lib/types";
 
 // `qrMarkup` is rendered by the (server) page via @merqo/ui's `qrSvg` and
 // passed down as a plain string, rather than generated here: `qrSvg` is
@@ -18,10 +14,12 @@ export function TransactionStatusCard({
   label,
   transaction,
   qrMarkup,
+  bookingCancelled = false,
 }: {
   label: string;
   transaction: Transaction | null;
   qrMarkup: string | null;
+  bookingCancelled?: boolean;
 }) {
   return (
     <ElevatedCard className="p-4">
@@ -33,27 +31,62 @@ export function TransactionStatusCard({
       ) : (
         <>
           <div className="mt-2 flex items-center gap-2">
-            <Badge
-              variant={
-                transaction.status === "confirmed" ? "default" : "secondary"
-              }
-              className={cn(STATUS_BADGE_CLASS[transaction.status])}
-            >
-              {transaction.status}
-            </Badge>
+            <TransactionStatusBadge status={transaction.status} />
             <Money
               cents={transaction.amount_cents}
               className="text-sm font-medium"
             />
           </div>
-          <PaymentDisplay
+          {bookingCancelled && transaction.status !== "confirmed" ? (
+            <p className="mt-3 text-sm font-medium">
+              Booking cancelled. Do not collect this payment.
+            </p>
+          ) : (
+            <PaymentDisplay
+              transaction={transaction}
+              label={label}
+              qrMarkup={qrMarkup}
+            />
+          )}
+          <AcceptLink
             transaction={transaction}
             label={label}
-            qrMarkup={qrMarkup}
+            bookingCancelled={bookingCancelled}
           />
         </>
       )}
     </ElevatedCard>
+  );
+}
+
+// A claimed payment stays reviewable after a cancellation, since the money may
+// already have arrived; an unpaid one must not be collected.
+function AcceptLink({
+  transaction,
+  label,
+  bookingCancelled,
+}: {
+  transaction: Transaction;
+  label: string;
+  bookingCancelled: boolean;
+}) {
+  const claimed = transaction.status === "claimed";
+  if (!claimed && (transaction.status !== "pending" || bookingCancelled))
+    return null;
+  const text = claimed ? "Review payment" : "Mark as paid";
+  return (
+    <Button
+      asChild
+      variant="outline"
+      className="mt-3 min-h-11 w-full rounded-xl print:hidden"
+    >
+      <Link
+        href={`/dashboard/confirm/${transaction.id}`}
+        aria-label={`${text}: ${label.toLowerCase()}`}
+      >
+        {text}
+      </Link>
+    </Button>
   );
 }
 

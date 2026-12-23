@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const { sessionMock, ownMock, proofMock } = vi.hoisted(() => ({
   sessionMock: vi.fn(),
@@ -18,6 +18,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("../actions", () => ({ resolvePaymentAction: vi.fn() }));
 
 import ConfirmPage from "./page";
+import { resolvePaymentAction } from "../actions";
 
 const TX_ID = "11111111-1111-4111-8111-111111111111";
 const BACK = "https://qkit.merqo.io/dashboard/orders";
@@ -83,7 +84,7 @@ describe("ConfirmPage", () => {
   });
 
   it("tells the vendor when a claim has no screenshot, in the warning tone", async () => {
-    proofMock.mockResolvedValue({ status: "ok", evidence: null });
+    proofMock.mockResolvedValue({ status: "not_found" });
     await show("claimed");
     expect(screen.getByText(/No screenshot/).className).toContain(
       "text-warning",
@@ -114,13 +115,137 @@ describe("ConfirmPage", () => {
     expect(screen.queryByRole("button", { name: "Accept payment" })).toBeNull();
   });
 
-  it("omits Back when return_to is not allowed", async () => {
-    await show("confirmed", { return_to: "https://evil.example" });
-    expect(screen.queryByRole("link", { name: "Back" })).toBeNull();
-  });
+  it.each([
+    ["A-1", "Back to payments", "/dashboard/transactions?status=claimed"],
+    [
+      `booking:${TX_ID}:deposit`,
+      "Back to booking",
+      `/dashboard/bookings/${TX_ID}`,
+    ],
+    [
+      `booking:${TX_ID}:balance`,
+      "Back to booking",
+      `/dashboard/bookings/${TX_ID}`,
+    ],
+    [
+      "booking:nope:deposit",
+      "Back to payments",
+      "/dashboard/transactions?status=claimed",
+    ],
+  ])(
+    "links back inside PayKit for %s without a usable return_to",
+    async (order_ref, name, href) => {
+      ownMock.mockResolvedValue({ ...tx("confirmed"), order_ref });
+      render(
+        await ConfirmPage({
+          params: Promise.resolve({ transactionId: TX_ID }),
+          searchParams: Promise.resolve({
+            return_to: "https://evil.example",
+          }),
+        }),
+      );
+      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(
+        href,
+      );
+    },
+  );
 
   it("shows any other status read-only", async () => {
     await show("expired");
     expect(screen.queryByRole("button", { name: "Accept payment" })).toBeNull();
+  });
+});
+
+describe("ConfirmPage second look before accepting", () => {
+  const clean = { amount_match: true, duplicate_of: null };
+  const evidence = (signals: object) => ({
+    status: "ok",
+    evidence: { proof_url: "https://storage.example/proof.png", signals },
+  });
+  const accept = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Accept payment" }));
+
+  beforeEach(() => {
+    vi.mocked(resolvePaymentAction)
+      .mockReset()
+      .mockResolvedValue({ status: "done", outcome: "confirmed" });
+  });
+
+  it.each([true, null])(
+    "accepts a claim with a clean screenshot in one tap (match: %s)",
+    async (amount_match) => {
+      proofMock.mockResolvedValue(evidence({ ...clean, amount_match }));
+      await show("claimed");
+      accept();
+      await waitFor(() => expect(resolvePaymentAction).toHaveBeenCalled());
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it.each([
+    ["pending", null, /has not marked this as paid/],
+    ["claimed", null, /no payment screenshot/],
+    ["claimed", { ...clean, amount_match: false }, /amount was not found/],
+    [
+      "claimed",
+      { ...clean, duplicate_of: { order_ref: "B-2" } },
+      /same as another payment/,
+    ],
+  ] as const)(
+    "asks again for a %s payment (%#)",
+    async (status, signals, reason) => {
+      proofMock.mockResolvedValue(
+        signals ? evidence(signals) : { status: "not_found" },
+      );
+      await show(status);
+      accept();
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toMatch(reason);
+      expect(alert.textContent).toMatch(/can.t be undone/);
+      expect(resolvePaymentAction).not.toHaveBeenCalled();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Yes, accept payment" }),
+      );
+      await waitFor(() =>
+        expect(resolvePaymentAction).toHaveBeenCalledWith(
+          TX_ID,
+          "confirm",
+          undefined,
+        ),
+      );
+      expect(
+        await screen.findByRole("link", { name: "Back to payments" }),
+      ).toBeTruthy();
+    },
+  );
+
+  it("goes back without accepting", async () => {
+    await show("pending");
+    accept();
+    fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+    expect(screen.getByRole("button", { name: "Accept payment" })).toBeTruthy();
+    expect(resolvePaymentAction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "the duplicate check could not run",
+      { ...evidence(clean), duplicateUnchecked: true },
+      /couldn.t check whether this screenshot was used before/,
+    ],
+    [
+      "the screenshot could not be loaded",
+      { status: "unavailable" },
+      /screenshot could not be loaded/,
+    ],
+  ])("asks again when %s", async (_case, proof, reason) => {
+    proofMock.mockResolvedValue(proof);
+    await show("claimed");
+    expect(
+      screen.queryByText(/no payment screenshot|No screenshot/),
+    ).toBeNull();
+    accept();
+    expect(screen.getByRole("alert").textContent).toMatch(reason);
+    expect(resolvePaymentAction).not.toHaveBeenCalled();
   });
 });

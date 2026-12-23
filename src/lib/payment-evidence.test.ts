@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   hashProof,
+  loadCheckedEvidence,
   loadCheckoutEvidence,
   proofPath,
   storeScreenshotEvidence,
@@ -355,5 +356,46 @@ describe("loadCheckoutEvidence", () => {
   it("returns null instead of throwing when the client throws", async () => {
     evidenceRow.mockRejectedValue(new Error("network down"));
     expect(await loadCheckoutEvidence(fakeSupabase(), TX)).toBeNull();
+  });
+});
+
+describe("loadCheckedEvidence", () => {
+  const failed = { data: null, error: { message: "boom" } };
+
+  it.each([
+    ["scan", () => duplicateRows.mockResolvedValue(failed)],
+    [
+      "lookup",
+      () => {
+        duplicateRows.mockResolvedValue({
+          data: [{ transaction_id: OTHER_TX }],
+          error: null,
+        });
+        duplicateTransaction.mockResolvedValue(failed);
+      },
+    ],
+  ])("flags a failed duplicate %s", async (_name, fail) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fail();
+    const result = await loadCheckedEvidence(fakeSupabase(), TX);
+    expect(result?.duplicateUnchecked).toBe(true);
+    expect(result?.evidence.signals.duplicate_of).toBeNull();
+  });
+
+  it("flags nothing when the checks run", async () => {
+    expect(await loadCheckedEvidence(fakeSupabase(), TX)).toMatchObject({
+      duplicateUnchecked: false,
+      proofUnsigned: false,
+    });
+  });
+
+  it("flags a stored screenshot that cannot be signed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    createSignedUrl.mockResolvedValue({
+      data: null,
+      error: { message: "boom" },
+    });
+    const result = await loadCheckedEvidence(fakeSupabase(), TX);
+    expect(result?.proofUnsigned).toBe(true);
   });
 });
