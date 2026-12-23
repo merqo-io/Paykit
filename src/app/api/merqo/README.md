@@ -14,6 +14,8 @@ per-vendor entitlement push.
 - `vendor-activity/` — `GET` endpoint resolving one vendor's plan, triage
   status, and payment-activity metrics by email, for merqo's cross-kit
   `/admin/vendors/[email]` detail view.
+- `vendor-metrics/` — `GET` endpoint returning one vendor's own collected and
+  waiting-to-confirm figures for merqo's vendor dashboard tile.
 - `vendor-provision/` — `POST` endpoint reporting (never writing) whether a
   vendor already has a `vendor_payment_config` row, called whenever merqo
   grants a vendor PayKit access.
@@ -24,7 +26,7 @@ per-vendor entitlement push.
 
 ## Connectivity
 
-`metrics/`, `vendor-status/`, and `vendor-activity/` each expose a single
+`metrics/`, `vendor-status/`, `vendor-activity/` and `vendor-metrics/` each expose a single
 GET `route.ts` and share the same constant-time bearer-token check —
 `bearerOk(request)` (`@/lib/merqo-auth`; the sibling `src/app/api/cron/` route uses `cronBearerOk` instead) — against `MERQO_METRICS_SECRET`.
 `vendor-provision/` instead uses `provisionBearerOk(request)` (a thin

@@ -208,7 +208,9 @@ per-vendor `/admin/vendors/[email]` detail card) resolves one vendor's
 plan, triage status (reusing `src/lib/vendor-health.ts`'s existing
 `attention`/`stuck`/`quiet`/`new`/`healthy` vocabulary), and trailing-30d
 transaction/volume/refund-rate metrics by email — same bearer secret and
-email-lookup convention as `vendor-status`. The landing footer matches qkit's exactly (compact single-row
+email-lookup convention as `vendor-status`. `/api/merqo/vendor-metrics`
+gives the hub vendor dashboard tile the same vendor's collected money, net of
+refunds, and payments waiting to be confirmed. The landing footer matches qkit's exactly (compact single-row
 wordmark/tagline/copyright/FAQ/sign-in link, no CTA band above it), and the
 landing page's `BackToTop` button matches the cross-kit landing-page
 parity pass.
