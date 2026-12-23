@@ -11,6 +11,7 @@ import {
 } from "@/lib/free-limits";
 import { listAllTransactions, listConfirmedBetween } from "@/lib/transactions";
 import { listAllBookings } from "@/lib/bookings";
+import { listRefundedCents } from "@/lib/refunds";
 import { buildEarningsReport } from "@/lib/earnings-report";
 import { aggregateRevenueByDay } from "@/lib/revenue-report";
 import { RevenueChart } from "../stats/revenue-chart";
@@ -40,9 +41,11 @@ export default async function ReportsPage({
   if (!isPaid) {
     if (tab === "overview") {
       const { startIso, endIso } = freeRevenueWindow();
-      const totals = sumFreeRevenue(
-        await listConfirmedBetween(user.id, startIso, endIso),
-      );
+      const [transactions, refunded] = await Promise.all([
+        listConfirmedBetween(user.id, startIso, endIso),
+        listRefundedCents(user.id),
+      ]);
+      const totals = sumFreeRevenue(transactions, refunded);
       content = <FreeRevenueSummary {...totals} />;
     } else {
       content = (
@@ -53,7 +56,11 @@ export default async function ReportsPage({
       );
     }
   } else if (tab === "overview") {
-    const data = aggregateRevenueByDay(await listAllTransactions(user.id));
+    const [transactions, refunded] = await Promise.all([
+      listAllTransactions(user.id),
+      listRefundedCents(user.id),
+    ]);
+    const data = aggregateRevenueByDay(transactions, refunded);
     content =
       data.length === 0 ? (
         <EmptyState
@@ -64,13 +71,14 @@ export default async function ReportsPage({
         <RevenueChart data={data} />
       );
   } else {
-    const [transactions, bookings] = await Promise.all([
+    const [transactions, bookings, refunded] = await Promise.all([
       listAllTransactions(user.id),
       listAllBookings(user.id),
+      listRefundedCents(user.id),
     ]);
     content = (
       <EarningsPanel
-        report={buildEarningsReport(transactions, bookings, year)}
+        report={buildEarningsReport(transactions, bookings, refunded, year)}
         year={year}
       />
     );
@@ -81,7 +89,7 @@ export default async function ReportsPage({
       <PageHeader
         responsive
         title="Reports"
-        description="Revenue from confirmed payments across every kit."
+        description="Revenue from confirmed payments across every kit, after refunds."
       />
       <ReportsTabs active={tab} />
       {content}

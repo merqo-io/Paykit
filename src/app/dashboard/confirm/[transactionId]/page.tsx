@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ElevatedCard, Money } from "@merqo/ui";
+import { uuidSchema } from "@/lib/api-schemas";
 import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch, familyReturnUrl } from "@/lib/return-to";
 import { requireOwnTransaction } from "@/lib/vendor-transaction";
@@ -15,38 +16,58 @@ import { ResolveButtons } from "../resolve-buttons";
 
 export const metadata: Metadata = { title: "Confirm payment" };
 
-type Evidence = NonNullable<
-  Extract<
-    Awaited<ReturnType<typeof loadVendorProof>>,
-    { status: "ok" }
-  >["evidence"]
->;
+type Proof = Awaited<ReturnType<typeof loadVendorProof>>;
 
-async function loadEvidence(
+/** Null for a pending payment, which has no screenshot to read. */
+async function loadProof(
   tx: Transaction,
   supabase: Awaited<ReturnType<typeof getVendorSession>>["supabase"],
   vendorId: string,
-): Promise<Evidence | null> {
+): Promise<Proof | null> {
   if (tx.status === "pending") return null;
-  const proof = await loadVendorProof(
+  return loadVendorProof(
     supabase,
     await createServiceClient(),
     vendorId,
     tx.id,
   );
-  return proof.status === "ok" ? proof.evidence : null;
 }
 
-function ProofSection({
-  tx,
-  evidence,
+function MissingScreenshot({ unavailable }: { unavailable: boolean }) {
+  return (
+    <p className="text-center text-base font-medium text-warning">
+      {unavailable ? "Screenshot could not be loaded." : "No screenshot."} Check
+      your bank before you accept.
+    </p>
+  );
+}
+
+function Signals({
+  signals,
 }: {
-  tx: Transaction;
-  evidence: Evidence | null;
+  signals: Extract<Proof, { status: "ok" }>["evidence"]["signals"];
 }) {
-  const match = evidence?.signals.amount_match ?? null;
-  const hint = amountHint(match);
-  const duplicate = evidence?.signals.duplicate_of;
+  const hint = amountHint(signals.amount_match);
+  const duplicate = signals.duplicate_of;
+  if (!hint && !duplicate) return null;
+  return (
+    <div className="space-y-1 text-center text-base font-medium">
+      {hint && (
+        <p className={amountHintTone(signals.amount_match) ?? undefined}>
+          {hint}
+        </p>
+      )}
+      {duplicate && (
+        <p className="text-destructive">
+          Same screenshot as another payment: {duplicate.order_ref}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ProofSection({ tx, proof }: { tx: Transaction; proof: Proof | null }) {
+  const evidence = proof?.status === "ok" ? proof.evidence : null;
 
   return (
     <>
@@ -60,22 +81,48 @@ function ProofSection({
         />
       )}
       {tx.status === "claimed" && !evidence?.proof_url && (
-        <p className="text-center text-base font-medium text-warning">
-          No screenshot. Check your bank before you accept.
-        </p>
+        <MissingScreenshot unavailable={proof?.status === "unavailable"} />
       )}
-      {(hint || duplicate) && (
-        <div className="space-y-1 text-center text-base font-medium">
-          {hint && <p className={amountHintTone(match) ?? undefined}>{hint}</p>}
-          {duplicate && (
-            <p className="text-destructive">
-              Same screenshot as another payment: {duplicate.order_ref}
-            </p>
-          )}
-        </div>
-      )}
+      {evidence && <Signals signals={evidence.signals} />}
     </>
   );
+}
+
+/** Why accepting deserves a second look, or undefined for a claim backed by a clean screenshot. */
+function acceptWarning(
+  tx: Transaction,
+  proof: Proof | null,
+): string | undefined {
+  if (tx.status !== "claimed")
+    return "The customer has not marked this as paid.";
+  if (proof?.status === "unavailable")
+    return "The payment screenshot could not be loaded.";
+  if (proof?.status !== "ok") return "There is no payment screenshot.";
+  const { signals } = proof.evidence;
+  const reasons = [
+    signals.amount_match === false &&
+      "The amount was not found in the screenshot.",
+    signals.duplicate_of && "This screenshot is the same as another payment's.",
+    proof.duplicateUnchecked &&
+      "We couldn't check whether this screenshot was used before.",
+  ].filter(Boolean);
+  return reasons.length > 0 ? reasons.join(" ") : undefined;
+}
+
+// Where a vendor who did not arrive from another app goes once this is settled.
+function paykitLink(orderRef: string): { href: string; label: string } {
+  const [kind, id, part, ...rest] = orderRef.split(":");
+  const isBooking =
+    kind === "booking" &&
+    (part === "deposit" || part === "balance") &&
+    rest.length === 0 &&
+    uuidSchema.safeParse(id).success;
+  return isBooking
+    ? { href: `/dashboard/bookings/${id}`, label: "Back to booking" }
+    : {
+        href: "/dashboard/transactions?status=claimed",
+        label: "Back to payments",
+      };
 }
 
 const KNOWN_STATUSES = new Set(["pending", "claimed", "confirmed"]);
@@ -95,8 +142,9 @@ export default async function ConfirmPage({
     pathWithSearch(`/dashboard/confirm/${transactionId}`, rawSearch),
   );
   const tx = await requireOwnTransaction(supabase, user.id, transactionId);
-  const evidence = await loadEvidence(tx, supabase, user.id);
+  const proof = await loadProof(tx, supabase, user.id);
   const returnTo = familyReturnUrl(rawSearch.return_to) ?? undefined;
+  const doneLink = paykitLink(tx.order_ref);
 
   return (
     <PageShell title="Confirm payment" width="form">
@@ -117,16 +165,22 @@ export default async function ConfirmPage({
           </div>
         </div>
 
-        <ProofSection tx={tx} evidence={evidence} />
+        <ProofSection tx={tx} proof={proof} />
 
         {tx.status === "confirmed" && (
-          <DoneNotice message="Payment accepted." backTo={returnTo} />
+          <DoneNotice
+            message="Payment accepted."
+            backTo={returnTo ?? doneLink.href}
+            backLabel={returnTo ? undefined : doneLink.label}
+          />
         )}
         {(tx.status === "pending" || tx.status === "claimed") && (
           <ResolveButtons
             transactionId={tx.id}
             canDecline={tx.status === "claimed"}
             returnTo={returnTo}
+            acceptWarning={acceptWarning(tx, proof)}
+            doneLink={doneLink}
           />
         )}
       </ElevatedCard>

@@ -8,10 +8,26 @@ import {
   Timestamp,
   type DataTableColumn,
 } from "@merqo/ui";
+import { Button } from "@merqo/ui/primitives";
 import { ProofDialog } from "./proof-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { TransactionStatusBadge } from "./transaction-status-badge";
 import type { Transaction } from "@/lib/types";
+
+// The accept screen is where a claimed payment gets marked as received.
+function ReviewLink({ tx }: { tx: Transaction }) {
+  if (tx.status !== "claimed") return null;
+  return (
+    <Button asChild variant="outline" size="sm" className="min-h-11 rounded-xl">
+      <Link
+        href={`/dashboard/confirm/${tx.id}`}
+        aria-label={`Review payment ${tx.order_ref}`}
+      >
+        Review
+      </Link>
+    </Button>
+  );
+}
 
 // `columns` holds `cell` render callbacks and `getRowKey` is a function, so
 // this has to be a Client Component — a function prop can't cross the
@@ -40,7 +56,12 @@ const BASE_COLUMNS: DataTableColumn<Transaction>[] = [
   {
     header: "Status",
     className: "hidden sm:table-cell",
-    cell: (tx) => <TransactionStatusBadge status={tx.status} />,
+    cell: (tx) => (
+      <div className="flex flex-col items-start gap-1">
+        <TransactionStatusBadge status={tx.status} />
+        <ReviewLink tx={tx} />
+      </div>
+    ),
   },
   {
     header: "Created",
@@ -120,6 +141,7 @@ function actionsColumn(
     className: "sm:hidden",
     cell: (tx) => (
       <div className="flex flex-col items-start gap-2">
+        <ReviewLink tx={tx} />
         {proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null}
         {isPro ? <RefundedNote tx={tx} refundedCents={refundedCents} /> : null}
         {canRefund(tx, isPro, refundedCents) ? (
@@ -172,7 +194,9 @@ export function TransactionTable({
     ...BASE_COLUMNS,
     ...(withProof.size > 0 ? [proofColumn(withProof)] : []),
     ...(isPro ? [refundColumn(refundedCents)] : []),
-    ...(withProof.size > 0 || isPro
+    ...(withProof.size > 0 ||
+    isPro ||
+    transactions.some((tx) => tx.status === "claimed")
       ? [actionsColumn(withProof, isPro, refundedCents)]
       : []),
   ];

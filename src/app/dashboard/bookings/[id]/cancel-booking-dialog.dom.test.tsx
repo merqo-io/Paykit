@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { formatMoney } from "@merqo/ui";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -151,7 +152,7 @@ describe("CancelBookingDialog refund field", () => {
     );
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(
-      "Enter an amount greater than 0.",
+      /Enter an amount greater than 0\./,
     );
     expect(cancelBookingActionMock).not.toHaveBeenCalled();
   });
@@ -213,4 +214,58 @@ describe("CancelBookingDialog refund field", () => {
     await user.click(screen.getByRole("button", { name: "Keep booking" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+describe("CancelBookingDialog refund limit", () => {
+  async function openWith(refundedCents: Record<string, number>) {
+    render(
+      <CancelBookingDialog
+        bookingId="b1"
+        depositTx={CONFIRMED_DEPOSIT}
+        refundedCents={refundedCents}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Cancel booking" }),
+    );
+  }
+
+  it("hints the largest refund and blocks a bigger one inline", async () => {
+    const left = CONFIRMED_DEPOSIT.amount_cents - 100;
+    await openWith({ [CONFIRMED_DEPOSIT.id]: 100 });
+    expect(screen.getByText(`Up to ${formatMoney(left)}`)).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByLabelText("Refund amount (optional)"),
+      String(CONFIRMED_DEPOSIT.amount_cents / 100),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirm cancellation" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(formatMoney(left));
+    expect(cancelBookingActionMock).not.toHaveBeenCalled();
+  });
+
+  it("offers no refund field once the payment is fully refunded", async () => {
+    await openWith({
+      [CONFIRMED_DEPOSIT.id]: CONFIRMED_DEPOSIT.amount_cents,
+    });
+    expect(screen.queryByLabelText("Refund amount (optional)")).toBeNull();
+    expect(screen.getByText(/already fully refunded/)).toBeInTheDocument();
+  });
+
+  it.each(["0.001", "0.004"])(
+    "does not cancel when %s would round to no refund",
+    async (amount) => {
+      await openWith({});
+      await userEvent.type(
+        screen.getByLabelText("Refund amount (optional)"),
+        amount,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Confirm cancellation" }),
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent("greater than 0");
+      expect(cancelBookingActionMock).not.toHaveBeenCalled();
+    },
+  );
 });

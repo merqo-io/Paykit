@@ -8,13 +8,21 @@ import {
   type ChangeEvent,
 } from "react";
 import { Money, resizeToWebp, useAsyncAction, usePolling } from "@merqo/ui";
+import { Card } from "@merqo/ui/primitives";
 
 import { callHandler } from "@/lib/utils";
 import { isHostedExpired } from "@/lib/hosted-expiry";
 import type { HostedPayment } from "@/lib/hosted-pay";
 import { claimHostedPayment, getHostedPaymentStatus } from "./actions";
 import { leaveTo } from "./leave";
-import { EXPIRED_NOTICE, Notice } from "./notice";
+import {
+  claimedNotice,
+  confirmedNotice,
+  declineCopy,
+  DeclinedExpiredNotice,
+  EXPIRED_NOTICE,
+  Notice,
+} from "./notice";
 import {
   ClaimControls,
   PayCode,
@@ -25,6 +33,10 @@ import {
 import { renderSvgToPngBlob } from "./qr-image";
 
 const POLL_MS = 5000;
+// A seller who has not answered in this long is likely busy: ask less often.
+const SLOW_AFTER_MS = 2 * 60 * 1000;
+const SLOW_POLL_MS = 20_000;
+const STALE_AFTER_FAILURES = 5;
 const TICK_MS = 1000;
 const PROOF_MAX_BYTES = 1024 * 1024;
 const PROOF_TYPES = ["image/webp", "image/jpeg", "image/png"];
@@ -78,54 +90,93 @@ async function shareOrDownloadPng(blob: Blob): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-function EndNotice({
-  recorded,
-  sellerName,
-}: {
-  recorded: boolean;
-  sellerName: string | null;
-}) {
-  const who = sellerName ?? "the seller";
-  if (recorded) {
-    return (
-      <Notice
-        title="Payment recorded"
-        detail={`${sellerName ?? "The seller"} has been told. You can close this page.`}
-      />
-    );
-  }
+// What the pay page knows about the payment. A seller's decline moves a
+// claimed payment back to pending, so "declined" is only ever claimed followed
+// by open again, never a status of its own.
+type Phase = "open" | "claimed" | "confirmed";
+
+function UnavailableNotice({ sellerName }: { sellerName: string | null }) {
   return (
     <Notice
       title="Could not load payment"
       detail="This payment could not be shown."
-      next={`Ask ${who} to show a new QR.`}
+      next={`Ask ${sellerName ?? "the seller"} to show a new QR.`}
     />
   );
 }
 
-// The payment can be confirmed from somewhere else while this page is
-// open (the seller's own screen). When that happens the customer is done
-// here, so the page moves them on without waiting for a tap. Returns whether
-// the order is still open.
-function useConfirmedElsewhere(
+function DeclinedAlert({ sellerName }: { sellerName: string | null }) {
+  const { title, paid } = declineCopy(sellerName);
+  return (
+    <Card role="alert" className="gap-2 border-destructive p-4 break-words">
+      <p className="text-base font-semibold">{title}</p>
+      <p className="text-base">{paid}, or send a clearer screenshot.</p>
+    </Card>
+  );
+}
+
+// The payment can move on somewhere else while this page is open (the seller's
+// own screen). A kit's customer is sent back as soon as it leaves pending;
+// everyone else stays until the seller confirms or declines.
+function useLiveStatus(
   id: string,
   token: string,
-  enabled: boolean,
-  onRecorded: () => void,
+  initialPhase: Phase,
+  onDeclined: () => void,
 ) {
-  const [settled, setSettled] = useState(false);
-  const live = enabled && !settled;
+  const [phase, setPhase] = useState(initialPhase);
+  const [left, setLeft] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [stale, setStale] = useState(false);
+  const failuresRef = useRef(0);
+  const phaseRef = useRef(initialPhase);
+  const versionRef = useRef(0);
+  const moveTo = useCallback((next: Phase) => {
+    if (phaseRef.current === next) return;
+    phaseRef.current = next;
+    versionRef.current += 1;
+    failuresRef.current = 0;
+    setStale(false);
+    setPhase(next);
+  }, []);
+  useEffect(() => {
+    if (phase !== "claimed") return;
+    const due = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => {
+      clearTimeout(due);
+      setSlow(false);
+    };
+  }, [phase]);
+  const live = !left && phase !== "confirmed";
   usePolling(
     async () => {
+      const asked = versionRef.current;
       const current = await getHostedPaymentStatus(id, token).catch(() => null);
-      if (!current || current.status === "pending") return;
-      setSettled(true);
-      if (current.returnUrl) leaveTo(current.returnUrl);
-      else onRecorded();
+      // An answer asked for before the page moved on is out of date: a
+      // "pending" read from before the claim committed is not a decline.
+      if (asked !== versionRef.current) return;
+      // No answer says nothing about the payment; after a run of them the
+      // waiting customer is told the page may be stuck.
+      if (!current) {
+        if (phaseRef.current !== "claimed") return;
+        failuresRef.current += 1;
+        if (failuresRef.current >= STALE_AFTER_FAILURES) setStale(true);
+        return;
+      }
+      failuresRef.current = 0;
+      setStale(false);
+      if (current.status === "pending") {
+        if (phaseRef.current !== "claimed") return;
+        moveTo("open");
+        onDeclined();
+      } else if (current.returnUrl) {
+        setLeft(true);
+        leaveTo(current.returnUrl);
+      } else moveTo(current.status);
     },
-    { intervalMs: POLL_MS, enabled: live },
+    { intervalMs: slow ? SLOW_POLL_MS : POLL_MS, enabled: live },
   );
-  return live;
+  return { phase, stale, moveTo };
 }
 
 function formatRemaining(ms: number): string {
@@ -226,6 +277,8 @@ export function PayPanel({
   amountCents,
   expiresAt,
   view,
+  initialClaimed = false,
+  initialDeclined = false,
 }: {
   id: string;
   token: string;
@@ -234,6 +287,8 @@ export function PayPanel({
   amountCents: number;
   expiresAt: string | null;
   view: HostedPayment["view"];
+  initialClaimed?: boolean;
+  initialDeclined?: boolean;
 }) {
   const { pending: busy, run } = useAsyncAction(callHandler);
   const [proof, setProof] = useState<Proof | null>(null);
@@ -241,7 +296,7 @@ export function PayPanel({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
-  const [recorded, setRecorded] = useState(false);
+  const [declined, setDeclined] = useState(initialDeclined);
   const [refused, setRefused] = useState(false);
   const [lapsed, setLapsed] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
@@ -256,8 +311,19 @@ export function PayPanel({
 
   useEffect(() => () => releasePreview(proofRef.current), []);
 
-  const live = useConfirmedElsewhere(id, token, !recorded, () =>
-    setRecorded(true),
+  const { phase, stale, moveTo } = useLiveStatus(
+    id,
+    token,
+    initialClaimed ? "claimed" : "open",
+    () => {
+      // The declined screenshot must not be sent again unnoticed.
+      replaceProof(null);
+      setPhotoError(null);
+      setClaimError(null);
+      setDeclined(true);
+      // Known here, before the panel would otherwise show the QR again.
+      if (isHostedExpired("pending", expiresAt)) setLapsed(true);
+    },
   );
   const onLapsed = useCallback(() => setLapsed(true), []);
 
@@ -329,18 +395,34 @@ export function PayPanel({
           return;
         }
         if (res.returnUrl) leaveTo(res.returnUrl);
-        else setRecorded(true);
+        else moveTo("claimed");
       } catch {
         setClaimError("Could not mark as paid. Try again.");
       }
     });
   }
 
-  if (refused || (lapsed && live)) return <Notice {...EXPIRED_NOTICE} />;
-
-  if (recorded || !view) {
-    return <EndNotice recorded={recorded} sellerName={sellerName} />;
+  if (phase !== "open") {
+    const notice =
+      phase === "claimed"
+        ? claimedNotice(sellerName, stale)
+        : confirmedNotice(sellerName);
+    return (
+      <div role="status">
+        <Notice {...notice} />
+      </div>
+    );
   }
+
+  if (refused || lapsed) {
+    return declined ? (
+      <DeclinedExpiredNotice sellerName={sellerName} />
+    ) : (
+      <Notice {...EXPIRED_NOTICE} />
+    );
+  }
+
+  if (!view) return <UnavailableNotice sellerName={sellerName} />;
 
   // One filled button at a time, on the step the customer is up to: pay,
   // then attach the screenshot, then say so.
@@ -349,6 +431,7 @@ export function PayPanel({
 
   return (
     <section className="flex flex-col gap-4">
+      {declined && <DeclinedAlert sellerName={sellerName} />}
       <AmountBlock
         heading={headingFor(view)}
         title={title}

@@ -72,3 +72,9 @@ The Customer, Amounts and Booking ID blocks are `@merqo/ui` `ElevatedCard`s with
 ## Page width
 
 The booking detail page sits in `PageContainer` from `@merqo/ui` at the `form` width, and carries no `max-w-*` class of its own. Its `loading.tsx` uses `FormLoading`, the same width.
+
+## Payments on the booking
+
+Each payment card shows the shared `TransactionStatusBadge`. An active booking's pending payment has "Mark as paid" and a claimed one "Review payment", both opening `/dashboard/confirm/[id]` and hidden in print. A cancelled booking keeps only "Review payment" (the money may have arrived) and shows no QR, image or link for a payment that is not received.
+
+The cancel dialog hints the largest refund (amount less earlier refunds) and rejects a bigger one inline.

@@ -5,10 +5,12 @@ import { Button, cn } from "@merqo/ui/primitives";
 export function DoneNotice({
   message,
   backTo,
+  backLabel = "Back",
   tone = "success",
 }: {
   message: string;
   backTo?: string;
+  backLabel?: string;
   /** `success` for money taken in, `neutral` for a decline. */
   tone?: "success" | "neutral";
 }) {
@@ -28,7 +30,7 @@ export function DoneNotice({
       </p>
       {backTo && (
         <Button asChild variant="outline" size="lg" className="h-12 w-full">
-          <a href={backTo}>Back</a>
+          <a href={backTo}>{backLabel}</a>
         </Button>
       )}
     </div>

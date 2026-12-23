@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { loadCheckoutEvidenceMock } = vi.hoisted(() => ({
-  loadCheckoutEvidenceMock: vi.fn(),
+const { loadCheckedEvidenceMock } = vi.hoisted(() => ({
+  loadCheckedEvidenceMock: vi.fn(),
 }));
 vi.mock("@/lib/payment-evidence", () => ({
-  loadCheckoutEvidence: loadCheckoutEvidenceMock,
+  loadCheckedEvidence: loadCheckedEvidenceMock,
 }));
 
 import { loadVendorProof, transactionIdsWithProof } from "./ledger-proof";
@@ -12,6 +12,12 @@ import { loadVendorProof, transactionIdsWithProof } from "./ledger-proof";
 const EVIDENCE = {
   proof_url: "https://signed.example/p",
   signals: { duplicate_of: null, amount_match: true },
+};
+
+const CHECKED = {
+  evidence: EVIDENCE,
+  duplicateUnchecked: false,
+  proofUnsigned: false,
 };
 
 // Mimics the vendor filter: only vendor "v1" owns "tx1".
@@ -41,7 +47,7 @@ function vendorClient(owner: string | null, error: unknown = null) {
 const service = {} as never;
 
 beforeEach(() => {
-  loadCheckoutEvidenceMock.mockReset().mockResolvedValue(EVIDENCE);
+  loadCheckedEvidenceMock.mockReset().mockResolvedValue(CHECKED);
 });
 
 describe("loadVendorProof", () => {
@@ -52,7 +58,11 @@ describe("loadVendorProof", () => {
       "v1",
       "tx1",
     );
-    expect(result).toEqual({ status: "ok", evidence: EVIDENCE });
+    expect(result).toEqual({
+      status: "ok",
+      evidence: EVIDENCE,
+      duplicateUnchecked: false,
+    });
   });
 
   it("never signs a URL for another vendor's transaction", async () => {
@@ -63,13 +73,16 @@ describe("loadVendorProof", () => {
       "tx1",
     );
     expect(result).toEqual({ status: "not_found" });
-    expect(loadCheckoutEvidenceMock).not.toHaveBeenCalled();
+    expect(loadCheckedEvidenceMock).not.toHaveBeenCalled();
   });
 
   it("reports not_found when the transaction has no screenshot", async () => {
-    loadCheckoutEvidenceMock.mockResolvedValue({
-      proof_url: null,
-      signals: { duplicate_of: null, amount_match: null },
+    loadCheckedEvidenceMock.mockResolvedValue({
+      ...CHECKED,
+      evidence: {
+        proof_url: null,
+        signals: { duplicate_of: null, amount_match: null },
+      },
     });
     const result = await loadVendorProof(
       vendorClient("v1"),
@@ -80,8 +93,37 @@ describe("loadVendorProof", () => {
     expect(result).toEqual({ status: "not_found" });
   });
 
+  it("passes on that the duplicate check could not run", async () => {
+    loadCheckedEvidenceMock.mockResolvedValue({
+      ...CHECKED,
+      duplicateUnchecked: true,
+    });
+    const result = await loadVendorProof(
+      vendorClient("v1"),
+      service,
+      "v1",
+      "tx1",
+    );
+    expect(result).toMatchObject({ status: "ok", duplicateUnchecked: true });
+  });
+
+  it("reports unavailable, not missing, when the screenshot cannot be signed", async () => {
+    loadCheckedEvidenceMock.mockResolvedValue({
+      ...CHECKED,
+      evidence: { ...EVIDENCE, proof_url: null },
+      proofUnsigned: true,
+    });
+    const result = await loadVendorProof(
+      vendorClient("v1"),
+      service,
+      "v1",
+      "tx1",
+    );
+    expect(result).toEqual({ status: "unavailable" });
+  });
+
   it("reports unavailable when the lookup fails", async () => {
-    loadCheckoutEvidenceMock.mockResolvedValue(null);
+    loadCheckedEvidenceMock.mockResolvedValue(null);
     const result = await loadVendorProof(
       vendorClient("v1"),
       service,

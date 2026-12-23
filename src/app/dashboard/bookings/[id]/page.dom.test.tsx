@@ -70,9 +70,14 @@ const DEPOSIT_TX: Transaction = {
 };
 
 beforeEach(() => {
-  getVendorSessionMock
-    .mockReset()
-    .mockResolvedValue({ supabase: {}, user: { id: "v1" } });
+  getVendorSessionMock.mockReset().mockResolvedValue({
+    supabase: {
+      from: () => ({
+        select: () => ({ in: async () => ({ data: [], error: null }) }),
+      }),
+    },
+    user: { id: "v1" },
+  });
   getBookingMock.mockReset();
   getTransactionMock.mockReset().mockResolvedValue(null);
   notFoundMock.mockClear();
@@ -131,7 +136,7 @@ describe("BookingDetailPage", () => {
     // exactly one QR should be present.
     expect(container.querySelectorAll("svg[shape-rendering]")).toHaveLength(1);
     expect(screen.getByText("Deposit paid")).toBeInTheDocument();
-    expect(screen.getByText("confirmed")).toBeInTheDocument();
+    expect(screen.getByText("Received")).toBeInTheDocument();
     expect(screen.getByText("Not yet created.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /print/i })).toBeInTheDocument();
     expect(screen.getByText("b1")).toBeInTheDocument();
@@ -299,4 +304,68 @@ describe("BookingDetailPage header and placeholders", () => {
     expect(screen.queryByText(/Refund tracking is on the Pro plan/)).toBeNull();
     expect(screen.getByLabelText(/refund amount/i)).toBeInTheDocument();
   });
+});
+
+describe("booking payments: accepting and cancellation", () => {
+  async function show(
+    status: Transaction["status"],
+    bookingStatus: Booking["status"] = "deposit_paid",
+    checkout: Partial<Transaction> = {},
+  ) {
+    getBookingMock.mockResolvedValue({ ...BOOKING, status: bookingStatus });
+    getTransactionMock.mockResolvedValue({
+      ...DEPOSIT_TX,
+      status,
+      ...checkout,
+    });
+    return render(
+      await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }),
+    );
+  }
+  const acceptLinks = () =>
+    screen.queryAllByRole("link", { name: /mark as paid|review payment/i });
+
+  it.each([
+    ["pending", "deposit_paid", "Mark as paid: deposit"],
+    ["claimed", "deposit_paid", "Review payment: deposit"],
+    ["claimed", "cancelled", "Review payment: deposit"],
+    ["pending", "cancelled", null],
+    ["confirmed", "deposit_paid", null],
+    ["confirmed", "cancelled", null],
+  ] as const)(
+    "%s payment on a %s booking links to the accept screen as expected",
+    async (status, bookingStatus, name) => {
+      await show(status, bookingStatus);
+      if (!name) return expect(acceptLinks()).toHaveLength(0);
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute("href", "/dashboard/confirm/tx-deposit");
+      expect(link).toHaveClass("print:hidden", "min-h-11");
+    },
+  );
+
+  it.each([
+    ["qr", "0002..."],
+    ["image", "https://pay.example/qr.png"],
+    ["link", "https://pay.example/checkout"],
+  ] as const)(
+    "shows no %s for an unpaid payment on a cancelled booking",
+    async (checkout_kind, qr_payload) => {
+      for (const status of ["pending", "claimed"] as const) {
+        const { container, unmount } = await show(status, "cancelled", {
+          checkout_kind,
+          qr_payload,
+        });
+        expect(container.querySelector("svg[shape-rendering]")).toBeNull();
+        expect(screen.queryByRole("img", { name: /payment QR/ })).toBeNull();
+        expect(
+          screen.queryByRole("link", { name: "Open payment link" }),
+        ).toBeNull();
+        expect(
+          screen.getAllByText(/Do not collect this payment/)[0],
+        ).toBeInTheDocument();
+        expect(screen.getAllByText("S$300.00")[0]).toBeInTheDocument();
+        unmount();
+      }
+    },
+  );
 });

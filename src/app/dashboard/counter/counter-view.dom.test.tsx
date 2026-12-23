@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 const { statusMock } = vi.hoisted(() => ({ statusMock: vi.fn() }));
 vi.mock("./actions", () => ({ counterStatusAction: statusMock }));
 vi.mock("../confirm/actions", () => ({ resolvePaymentAction: vi.fn() }));
 
 import { CounterView } from "./counter-view";
+import { resolvePaymentAction } from "../confirm/actions";
 
 const BACK = "https://qkit.merqo.io/dashboard/orders";
 
@@ -53,6 +54,25 @@ afterEach(() => {
 });
 
 describe("CounterView", () => {
+  it("marks a pending payment paid in one tap, with no second question", async () => {
+    vi.mocked(resolvePaymentAction).mockResolvedValue({
+      status: "done",
+      outcome: "confirmed",
+    });
+    view("pending");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Mark paid" }));
+    });
+    expect(resolvePaymentAction).toHaveBeenCalledWith(
+      "t1",
+      "confirm",
+      undefined,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Yes, accept payment" }),
+    ).toBeNull();
+  });
+
   it("shows Mark paid while pending and the done state when polling sees confirmed", async () => {
     statusMock.mockResolvedValue("confirmed");
     view("pending", BACK);

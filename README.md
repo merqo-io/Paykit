@@ -26,6 +26,8 @@ ImageResponse-generated favicon/apple-touch-icon carries the same rebrand.
 
 A kit can also send a vendor to `/dashboard/confirm/<transactionId>` or `/dashboard/confirm?kit=<slug>&order_ref=<ref>` to accept or decline a payment on their phone, or to `/dashboard/counter/<transactionId>` for a full-screen PayNow QR with "Mark paid" (a customer's claim there links to its confirm page to check the screenshot). Both take an optional `return_to` (same rules as above); after the action the vendor is redirected there, or sees a done state with a "Back" link. See `src/app/dashboard/confirm/README.md` and `src/app/dashboard/counter/README.md`.
 
+Vendors reach the same accept screen inside PayKit from a claimed row's Review link on Payments and from the payment cards on a booking.
+
 The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know who has paid.": an "Early access" badge, a hero with a switchable Waiting/Paid/Confirmed pay-card object, a three-step payment story on an iPhone and a vendor tablet (steps follow scroll on wide screens and are tapped through on narrow ones), an "After the payment" sample ledger and report, three FAQ rows linking to `/faq`, a closing "Join the waitlist" CTA, and no published price (pilot notice only, carried by the FAQ rather than a benefit tile). Sign-in and the dashboard stay reachable by direct URL. When signed in, the landing, About and FAQ nav shows a Dashboard link and the shared `LandingAccountNav` (Dashboard link and account menu with Sign out), named from the vendor profile's stall name. Landing surfaces (checkout card, FAQ rows) use one small `rounded-lg` radius and the landing has no glow or background wash, per the shared public page rules. `@merqo/ui` is pinned to merqo-ui commit d28772f (v0.81.0), whose `AppLinkProvider` is mounted once in the root layout so its client exports navigate client-side without a `LinkComponent` prop. The pin also supplies the `PricingLadder`, which the vendor plan page renders (the navigation plan chip is its `TierChip`) from merqo's public plan catalog (PayKit stores no prices); the ladder hides the QKit-only Event Pass block, and the plan page's closing line names only the catalog's paid plans, and it shows PayKit copy (headline, Free and Pro card text and its own Free vs Pro rows) rather than the ladder's QKit defaults. Money and time render through its `Money`, `Timestamp`, `formatMoney` and `formatDateTime` (S$ amounts, dates like "7 Nov 2026", all in Singapore time). The dashboard Home, Stats and Reports pages use its `StatTile` (`card`), `DataTable`, `EmptyState`, `ElevatedCard`, `Section` and link-mode `SegmentedControl`. The dashboard also uses its `ConfirmDialog` (inquiry delete), `CopyButton` (booking ID), `downloadCsv` (earnings CSV) and `AsyncSubmitButton` (refund) rather than local copies.
 
 The hosted pay page (`/pay/{id}`) is one compact phone-first column: the seller title and the amount lead, with a small "Paying <business name>" line below (the vendor's payee name, falling back to their inquiry-form business name), reports claim and upload failures inline instead of in toasts, shows a plain retry notice when the payment cannot be loaded, and honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR (claimed and confirmed ones are unaffected), with a live "Pay within mm:ss" countdown while it is open. Its body text is 16px at 390px so phones need no zoom. The pay link token is derived from the transaction id with the server-only `PAY_TOKEN_SECRET` (required for hosted pay links), so a repeated checkout returns the same link; changing the secret invalidates every issued link.
@@ -105,7 +107,9 @@ nothing acts on it yet. The claim, unclaim and confirm routes share one pipeline
 callback to the owning kit's `kit_api_keys.callback_url`, when one is set
 (`src/lib/payment-status-callback.ts`). It is a hint that the transaction changed, sent
 after the response and never awaited; the kit reads the status back with the
-lookup above. Checkout creation itself
+lookup above. A timeout, network error, 408, 429 or 5xx is retried twice, each
+time with the transaction's current status, and a delivery that still fails is
+recorded in `ops_events`. Checkout creation itself
 goes through a pluggable `PaymentProvider` seam
 (`src/lib/payments/provider.ts`) — today's only registered provider is
 `direct`, wrapping the existing PayNow/pointer builder unchanged, so a
@@ -151,7 +155,7 @@ pages), the same width as their `loading.tsx`, and carry no `max-w-*` class
 of their own; `src/app/dashboard/page-width.test.ts` fails if one comes back. Dark mode (`globals.css`'s
 `.dark` block) is now actually reachable: `src/app/layout.tsx` wraps the
 app in `next-themes`' `ThemeProvider`, which `@merqo/ui`'s always-on
-account-menu Light/Dark/System control drives. Reports bucket payments by Singapore date. See `CHANGELOG.md` for the
+account-menu Light/Dark/System control drives. Reports bucket payments by Singapore date, and report, chart and Home totals are net of recorded refunds. See `CHANGELOG.md` for the
 latest changes, including a fix restoring card/background contrast in
 both modes after the Banknote Engrave rebrand had accidentally collapsed
 them to the same color, two follow-ups that widened the gap further
