@@ -127,6 +127,7 @@ provide authorization.
   database. `hostedPayAllowed` counts a page action per address and per token
   and answers `allowed`, `limited` or `unavailable` (the limiter could not
   answer; still denied, but not reported as too many tries).
+  `wasDeclinedByVendor(supabase, id)` reads `payment_audit` so the pay page can still warn of a seller's decline after a reload; call it only after the token has matched. It answers null when the read fails.
 - `payment-status-callback.ts` — `notifyKitPaymentStatus(tx)` posts
   `{ order_ref, transaction_id, status }` to the `callback_url` of the kit
   that owns the transaction (`transactions.kit_slug`), with

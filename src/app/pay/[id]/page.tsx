@@ -7,10 +7,16 @@ import {
   hostedPayAllowed,
   isWellFormedHostedRef,
   loadHostedPayment,
+  wasDeclinedByVendor,
 } from "@/lib/hosted-pay";
 import { isHostedExpired } from "@/lib/hosted-expiry";
 import { clientIp } from "@/lib/rate-limit";
-import { EXPIRED_NOTICE, Notice } from "./notice";
+import {
+  confirmedNotice,
+  DeclinedExpiredNotice,
+  EXPIRED_NOTICE,
+  Notice,
+} from "./notice";
 import { PayPanel } from "./pay-panel";
 
 interface Props {
@@ -43,6 +49,24 @@ function RetryNotice() {
       detail="Refresh this page in a moment. If you have already paid, do not pay again."
       next="Still not loading? Ask the stall to show a new QR."
     />
+  );
+}
+
+// The expired notice says "do not pay", which is wrong for someone whose
+// payment was declined, so it is not shown while that is unknown.
+function ExpiredOrder({
+  declined,
+  sellerName,
+}: {
+  declined: boolean | null;
+  sellerName: string | null;
+}) {
+  if (declined === null) return <RetryNotice />;
+  if (!declined) return <PageNotice {...EXPIRED_NOTICE} />;
+  return (
+    <main>
+      <DeclinedExpiredNotice sellerName={sellerName} />
+    </main>
   );
 }
 
@@ -79,17 +103,17 @@ export default async function PayPage({ params, searchParams }: Props) {
   const { payment } = read;
   if (payment.status !== "pending") {
     if (payment.returnUrl) redirect(payment.returnUrl);
-    return (
-      <PageNotice
-        title="Payment recorded"
-        detail={`${payment.sellerName ?? "The seller"} has been told. You can close this page.`}
-        next={`Need a receipt or something looks wrong? Ask ${payment.sellerName ?? "the seller"}.`}
-      />
-    );
+    if (payment.status === "confirmed")
+      return <PageNotice {...confirmedNotice(payment.sellerName)} />;
   }
 
+  const declined =
+    payment.status === "pending"
+      ? await wasDeclinedByVendor(supabase, payment.id)
+      : false;
+
   if (isHostedExpired(payment.status, payment.expiresAt))
-    return <PageNotice {...EXPIRED_NOTICE} />;
+    return <ExpiredOrder declined={declined} sellerName={payment.sellerName} />;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col px-5 py-6">
@@ -101,6 +125,10 @@ export default async function PayPage({ params, searchParams }: Props) {
         amountCents={payment.amountCents}
         expiresAt={payment.expiresAt}
         view={payment.view}
+        // A claimed payment keeps the live panel, so a reload still hears
+        // the seller's answer.
+        initialClaimed={payment.status === "claimed" || undefined}
+        initialDeclined={declined || undefined}
       />
     </main>
   );

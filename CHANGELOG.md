@@ -30,6 +30,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Claimed payments and booking deposits can be accepted from PayKit: claimed rows on Payments have a Review link, and booking payment cards have Mark as paid or Review payment. The confirm page asks again before accepting an unproven payment, including one whose screenshot could not be loaded or checked for reuse, and links back into PayKit afterwards.
 - The PayNow QR now carries an expiry date (26/04, Singapore time) and a merchant name limited to letters, digits and spaces (`MERCHANT` when none remain), so Google Pay Singapore accepts it. QRs issued before this change still verify and replay.
 - The plan page's closing line under "What paid plans add" now names only paid catalog plans, so it no longer reads "Free and Pro both include everything in PayKit." when the catalog includes Free.
+- The pay page stays live after "I've paid" when there is no return address: it says the seller is checking, then shows that the payment was received, or that the seller could not confirm it (do not pay again) and lets the customer send another screenshot. The warning stays after a reload, including for an expired order and for customers who come back after a return address. It no longer tells the customer they can close the page before the seller has answered.
 - The plan page now shows PayKit copy: a payments headline, PayKit Free and Pro card text and a Free vs Pro table of payment features, instead of the QKit defaults.
 
 ### Security
