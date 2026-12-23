@@ -10,7 +10,9 @@ const {
   RevenueChartMock,
   readVendorPlanMock,
   listConfirmedBetweenMock,
+  listRefundedCentsMock,
 } = vi.hoisted(() => ({
+  listRefundedCentsMock: vi.fn(),
   readVendorPlanMock: vi.fn(),
   listConfirmedBetweenMock: vi.fn(),
   getVendorSessionMock: vi.fn(),
@@ -25,6 +27,9 @@ vi.mock("@/lib/vendor-session", () => ({
 vi.mock("@/lib/transactions", () => ({
   listAllTransactions: listAllTransactionsMock,
   listConfirmedBetween: listConfirmedBetweenMock,
+}));
+vi.mock("@/lib/refunds", () => ({
+  listRefundedCents: listRefundedCentsMock,
 }));
 vi.mock("@/lib/vendor-entitlement", () => ({
   readVendorPlan: readVendorPlanMock,
@@ -78,6 +83,7 @@ beforeEach(() => {
   RevenueChartMock.mockClear();
   readVendorPlanMock.mockReset().mockResolvedValue("pro");
   listConfirmedBetweenMock.mockReset().mockResolvedValue([]);
+  listRefundedCentsMock.mockReset().mockResolvedValue(new Map());
 });
 
 describe("ReportsPage", () => {
@@ -163,6 +169,52 @@ describe("ReportsPage", () => {
     expect(screen.getByTestId("revenue-chart")).toBeInTheDocument();
   });
 
+  it("shows net earnings with the revenue and refunds behind them", async () => {
+    listRefundedCentsMock.mockResolvedValue(new Map([["tx1", 25000]]));
+    await renderPage({ tab: "earnings", year: "2026" });
+    expect(screen.getByText("Before refunds")).toBeInTheDocument();
+    expect(screen.getByText("Refunded")).toBeInTheDocument();
+    expect(screen.getByText("S$1,000.00")).toBeInTheDocument();
+    expect(screen.getByText("S$250.00")).toBeInTheDocument();
+    // Headline, December and the booking line.
+    expect(screen.getAllByText("S$750.00").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("shows no refund figures for a year without refunds", async () => {
+    await renderPage({ tab: "earnings", year: "2026" });
+    expect(screen.queryByText("Before refunds")).not.toBeInTheDocument();
+    expect(screen.queryByText("Refunded")).not.toBeInTheDocument();
+  });
+
+  it("keeps a fully refunded booking listed at zero", async () => {
+    listRefundedCentsMock.mockResolvedValue(new Map([["tx1", 100000]]));
+    await renderPage({ tab: "earnings", year: "2026" });
+    expect(screen.getByText("Jane Tan")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /No earnings/ })).toBeNull();
+  });
+
+  it("charts revenue net of refunds", async () => {
+    listRefundedCentsMock.mockResolvedValue(new Map([["tx1", 25000]]));
+    await renderPage();
+    expect(RevenueChartMock).toHaveBeenCalledWith(
+      { data: [{ date: "2026-06-01", cents: 75000, count: 1 }] },
+      undefined,
+    );
+  });
+
+  it.each([
+    ["pro", { tab: "overview" }],
+    ["pro", { tab: "earnings" }],
+    ["free", { tab: "overview" }],
+  ])(
+    "fails instead of showing gross when refunds cannot be read (%s, %o)",
+    async (plan, params) => {
+      readVendorPlanMock.mockResolvedValue(plan);
+      listRefundedCentsMock.mockRejectedValue(new Error("offline"));
+      await expect(renderPage(params)).rejects.toThrow("offline");
+    },
+  );
+
   describe("on the Free plan", () => {
     beforeEach(() => {
       readVendorPlanMock.mockResolvedValue("free");
@@ -184,6 +236,13 @@ describe("ReportsPage", () => {
         }),
       ).toHaveAttribute("href", "/dashboard/plan");
       expect(screen.queryByTestId("revenue-chart")).not.toBeInTheDocument();
+    });
+
+    it("shows today's total net of refunds", async () => {
+      listRefundedCentsMock.mockResolvedValue(new Map([["tx1", 500]]));
+      await renderPage();
+      expect(screen.getByText("S$20.00")).toBeInTheDocument();
+      expect(screen.getByText("1 payment")).toBeInTheDocument();
     });
 
     it("loads only the today-yesterday window, never the full history", async () => {

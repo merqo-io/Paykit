@@ -13,7 +13,7 @@ const monthColumns: DataTableColumn<EarningsMonth>[] = [
   {
     header: "Revenue",
     align: "end",
-    cell: (m) => <Money cents={m.revenue_cents} />,
+    cell: (m) => <Money cents={m.net_cents} />,
   },
 ];
 
@@ -33,7 +33,7 @@ const lineColumns: DataTableColumn<EarningsLine>[] = [
   {
     header: "Revenue",
     align: "end",
-    cell: (line) => <Money cents={line.revenue_cents} />,
+    cell: (line) => <Money cents={line.net_cents} />,
   },
 ];
 

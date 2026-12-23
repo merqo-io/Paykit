@@ -9,7 +9,8 @@ earnings year from `?year=`; both are Zod-validated in `search-params.ts` and
 fall back to safe defaults. A Free vendor (or an unreadable plan) sees only
 today's and yesterday's totals by Singapore date on Overview and a lock on
 Earnings (which holds the CSV export); a paid plan sees the full chart,
-earnings and export. Free never loads the hidden ranges.
+earnings and export. Free never loads the hidden ranges. Every total is net of
+refunds (`@/lib/refunds`); a failed refund read goes to the error screen.
 
 ## Contents
 
@@ -28,7 +29,8 @@ earnings and export. Free never loads the hidden ranges.
   tabs are deep-linkable with no client state.
 - `page.dom.test.tsx` — tabs, overview/earnings rendering, year arrow labels,
   empty states, param fallbacks, and the Free gates (today/yesterday only,
-  locked Earnings, no CSV button, no full-history read).
+  locked Earnings, no CSV button, no full-history read), and net-of-refunds
+  totals including a failed refund read.
 - `earnings/` — the Earnings tab's panel and old-URL redirect (own README).
 
 ## Parent

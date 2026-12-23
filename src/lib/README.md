@@ -199,7 +199,7 @@ provide authorization.
 client; `queryTransactions(vendorId, query)` returns one filtered page (window, status, search) with an exact count; Free callers get their window from `resolveListRange` in `free-limits.ts`,
 `hasConfirmedTransaction` head-counts any confirmed payment for the onboarding checklist, and `countTransactionsBefore` counts hidden older rows (both service role, since RLS hides older rows from Free) (claimed ones are shown, so not counted) and `listConfirmedBetween`
 reads a bounded window for the Free totals; `claimedTxCount` is the head-only RLS-scoped count behind the Payments badge, `claimedTxSummary` an RLS-scoped count and SGD-cent total of claimed (awaiting
-confirmation) transactions and `confirmedSince` sums confirmed takings since a cutoff, both for the dashboard home. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
+confirmation) transactions and `confirmedSince` sums confirmed takings net of refunds since a cutoff (zeros if either read fails), both for the dashboard home. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
 partial collections on later errors; it does not provide a transaction snapshot.
 `list-all-users.ts` paginates auth users and reports its safety ceiling as failure.
 `admin-data.ts` performs team-console service-role reads; callers must apply the
@@ -213,6 +213,11 @@ sinceHours = 72)`, which groups written events with claims still `claimed`
 past their `expires_at` (`payment_claim_stuck`, code `expired`) into
 `incidents` per kind and the 10 newest `recent`; it throws on a failed read.
 `merqo-vendor-status.ts` resolves a known auth user to that user's config.
+`refunds.ts` `listRefundedCents(vendorId)` pages through the vendor's refunds
+(RLS plus a vendor filter on the joined payment) and sums them per transaction;
+it throws on a failed read so no total passes gross off as net. Report, chart,
+Free summary and Home totals are net of refunds, counted against the period of
+the payment (payment counts include refunded payments).
 `vendor-health.ts` owns triage bands. `revenue-report.ts` groups confirmed
 transactions by Singapore day; `earnings-report.ts` groups booking revenue by event date,
 falling back to the transaction's Singapore creation date for unlinked checkouts. These are revenue
