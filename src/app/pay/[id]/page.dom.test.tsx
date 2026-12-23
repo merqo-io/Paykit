@@ -138,9 +138,9 @@ describe("PayPage", () => {
       },
     });
     render(await page());
-    expect(
-      screen.getByRole("heading", { name: "Payment recorded" }),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("pay-panel").textContent).toContain(
+      '"initialClaimed":true',
+    );
   });
 
   it("sends nothing about the vendor, the order or the kit to the browser", async () => {
@@ -225,46 +225,43 @@ describe("PayPage", () => {
     },
   );
 
-  it("says the payment is recorded when there is nowhere to return to", async () => {
+  it("keeps the live panel for a claimed payment with nowhere to return to", async () => {
     loadMock.mockResolvedValue({
       ok: true,
       row: ROW,
       payment: { ...PAYMENT, status: "claimed", returnUrl: null },
     });
     render(await page());
-    expect(
-      screen.getByRole("heading", { name: "Payment recorded" }),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("pay-panel").textContent).toContain(
+      '"initialClaimed":true',
+    );
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
-  it("names the stall and the next step once the payment is recorded", async () => {
-    loadMock.mockResolvedValue({
-      ok: true,
-      row: ROW,
-      payment: { ...PAYMENT, status: "claimed", returnUrl: null },
-    });
-    render(await page());
-    expect(
-      screen.getByText("Kopitiam Cart has been told. You can close this page."),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Ask Kopitiam Cart/)).toBeInTheDocument();
-  });
-
-  it("falls back to 'the seller' when the stall name is unknown", async () => {
-    loadMock.mockResolvedValue({
-      ok: true,
-      row: ROW,
-      payment: {
-        ...PAYMENT,
-        status: "claimed",
-        returnUrl: null,
-        sellerName: null,
-      },
-    });
-    render(await page());
-    expect(screen.getByText(/Ask the seller/)).toBeInTheDocument();
-  });
+  it.each([
+    ["Kopitiam Cart", "Kopitiam Cart"],
+    [null, "the seller"],
+  ])(
+    "gives the final notice for a confirmed payment, seller %s",
+    async (sellerName, who) => {
+      loadMock.mockResolvedValue({
+        ok: true,
+        row: ROW,
+        payment: {
+          ...PAYMENT,
+          status: "confirmed",
+          returnUrl: null,
+          sellerName,
+        },
+      });
+      render(await page());
+      expect(
+        screen.getByRole("heading", { name: "Payment received" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(`Ask ${who}`))).toBeInTheDocument();
+      expect(screen.queryByTestId("pay-panel")).not.toBeInTheDocument();
+    },
+  );
 
   it("tells a rate-limited buyer what to do", async () => {
     allowedMock.mockResolvedValue("limited");

@@ -22,6 +22,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The pay page stays live after "I've paid" when there is no return address: it says the seller is checking, then shows that the payment was received, or that the seller could not confirm it (do not pay again) and lets the customer send another screenshot. It no longer tells the customer they can close the page before the seller has answered.
 - The PayNow QR now carries an expiry date (26/04, Singapore time) and a merchant name limited to letters, digits and spaces (`MERCHANT` when none remain), so Google Pay Singapore accepts it. QRs issued before this change still verify and replay.
 - The plan page's closing line under "What paid plans add" now names only paid catalog plans, so it no longer reads "Free and Pro both include everything in PayKit." when the catalog includes Free.
 - The plan page now shows PayKit copy: a payments headline, PayKit Free and Pro card text and a Free vs Pro table of payment features, instead of the QKit defaults.

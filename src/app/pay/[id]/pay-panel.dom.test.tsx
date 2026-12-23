@@ -50,6 +50,7 @@ function panel(
   view: View = QR,
   title: string | null = "Order from Kopi",
   expiresAt: string | null = null,
+  extra: Partial<Parameters<typeof PayPanel>[0]> = {},
 ) {
   return render(
     <PayPanel
@@ -60,6 +61,7 @@ function panel(
       amountCents={450}
       expiresAt={expiresAt}
       view={view}
+      {...extra}
     />,
   );
 }
@@ -278,14 +280,18 @@ describe("PayPanel", () => {
     expect((body as FormData).get("proof")).toBeInstanceOf(File);
   });
 
-  it("says the payment is recorded when there is nowhere to return to", async () => {
+  it("says the seller is checking, not that the page can be closed, when there is nowhere to return to", async () => {
     claimMock.mockResolvedValue({ success: true, returnUrl: null });
-    panel();
+    const { container } = panel();
     await attach(shot());
     await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
     expect(
-      await screen.findByRole("heading", { name: "Payment recorded" }),
+      await screen.findByRole("heading", { name: "Checking your payment" }),
     ).toBeInTheDocument();
+    expect(container.textContent).toContain(
+      "Kopitiam Cart has been told and is checking. This page updates by itself.",
+    );
+    expect(container.textContent).not.toMatch(/close this page/i);
     expect(leaveMock).not.toHaveBeenCalled();
   });
 
@@ -401,13 +407,15 @@ describe("PayPanel", () => {
       expect(statusMock).toHaveBeenCalledTimes(1);
     });
 
-    it("says the payment is recorded when it is claimed with no return address", async () => {
+    it("shows the seller is checking when claimed elsewhere with no return address, and keeps asking", async () => {
       statusMock.mockResolvedValue({ status: "claimed", returnUrl: null });
       panel();
       await act(() => vi.advanceTimersByTimeAsync(0));
       expect(
-        screen.getByRole("heading", { name: "Payment recorded" }),
+        screen.getByRole("heading", { name: "Checking your payment" }),
       ).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(10000));
+      expect(statusMock).toHaveBeenCalledTimes(3);
     });
 
     it.each([
@@ -443,5 +451,154 @@ describe("PayPanel", () => {
       await vi.advanceTimersByTimeAsync(15000);
       expect(statusMock).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe("PayPanel after a claim", () => {
+  const CHECKING = { name: "Checking your payment" };
+  const DECLINED = "Kopitiam Cart could not confirm your payment.";
+  const claimed = { status: "claimed", returnUrl: null };
+  const pending = { status: "pending", returnUrl: null };
+  const past = () => new Date(Date.now() - 60_000).toISOString();
+
+  const tick = (ms = 5000) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  async function claim() {
+    await attach(shot());
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    claimMock.mockResolvedValue({ success: true, returnUrl: null });
+    statusMock.mockResolvedValue(pending);
+  });
+
+  it("shows the final notice once the seller confirms, and stops asking", async () => {
+    panel();
+    await claim();
+    statusMock.mockResolvedValue({ status: "confirmed", returnUrl: null });
+    await tick();
+    expect(
+      screen.getByRole("heading", { name: "Payment received" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Kopitiam Cart received your payment.",
+    );
+    const asked = statusMock.mock.calls.length;
+    await tick(15000);
+    expect(statusMock).toHaveBeenCalledTimes(asked);
+  });
+
+  it("announces a decline and takes a second claim and a second decline", async () => {
+    panel();
+    for (const round of [1, 2]) {
+      statusMock.mockResolvedValue(claimed);
+      await claim();
+      expect(screen.getByRole("heading", CHECKING)).toBeInTheDocument();
+      statusMock.mockResolvedValue(pending);
+      await tick();
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(DECLINED);
+      expect(alert).toHaveTextContent(
+        "Already paid? Do not pay again. Show Kopitiam Cart the payment in your bank app, or send a clearer screenshot.",
+      );
+      expect(screen.queryByText("Screenshot attached")).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "I've paid" }),
+      ).toBeInTheDocument();
+      expect(claimMock).toHaveBeenCalledTimes(round);
+    }
+  });
+
+  it("does not send the declined screenshot again", async () => {
+    panel();
+    await claim();
+    await tick();
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+    expect(claimMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("names 'the seller' in the decline when there is no name", async () => {
+    panel(QR, null, null, { sellerName: null, initialClaimed: true });
+    await tick(0);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The seller could not confirm your payment.",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Show the seller");
+  });
+
+  it("ignores a pending answer asked for before the claim went through", async () => {
+    let answer: (v: unknown) => void = () => {};
+    statusMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    statusMock.mockResolvedValue(claimed);
+    panel();
+    await tick(0);
+    await claim();
+    await act(async () => answer(pending));
+    expect(screen.getByRole("heading", CHECKING)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows no decline to a page that never saw the claim", async () => {
+    panel();
+    await tick(10000);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each([
+    ["answers nothing", () => Promise.resolve(null)],
+    ["fails", () => Promise.reject(new Error("offline"))],
+  ])("stays on checking when a status call %s", async (_name, answer) => {
+    statusMock.mockImplementation(answer);
+    panel();
+    await claim();
+    await tick(10000);
+    expect(screen.getByRole("heading", CHECKING)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("starts on checking after a reload, ignores the expiry, and hears the answer", async () => {
+    statusMock.mockResolvedValue(claimed);
+    panel(QR, null, past(), { initialClaimed: true });
+    await tick(10000);
+    expect(screen.getByRole("heading", CHECKING)).toBeInTheDocument();
+    statusMock.mockResolvedValue({ status: "confirmed", returnUrl: null });
+    await tick();
+    expect(
+      screen.getByRole("heading", { name: "Payment received" }),
+    ).toBeInTheDocument();
+  });
+
+  function expectDeclinedAndExpired() {
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(DECLINED);
+    expect(alert).toHaveTextContent("Already paid? Do not pay again.");
+    expect(alert).toHaveTextContent("Talk to Kopitiam Cart.");
+    expect(alert).not.toHaveTextContent("Do not pay for it");
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByTitle("PayNow QR code")).toBeNull();
+  }
+
+  it("shows a decline on an expired order without the QR or the claim button", async () => {
+    panel(QR, null, past(), { initialClaimed: true });
+    await tick(0);
+    expectDeclinedAndExpired();
+  });
+
+  it("drops the QR when the order expires while the decline is showing", async () => {
+    panel(QR, null, new Date(Date.now() + 60_000).toISOString(), {
+      initialClaimed: true,
+    });
+    await tick(0);
+    expect(
+      screen.getByRole("button", { name: "I've paid" }),
+    ).toBeInTheDocument();
+    await tick(90_000);
+    expectDeclinedAndExpired();
   });
 });

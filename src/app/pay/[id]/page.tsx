@@ -10,7 +10,7 @@ import {
 } from "@/lib/hosted-pay";
 import { isHostedExpired } from "@/lib/hosted-expiry";
 import { clientIp } from "@/lib/rate-limit";
-import { EXPIRED_NOTICE, Notice } from "./notice";
+import { confirmedNotice, EXPIRED_NOTICE, Notice } from "./notice";
 import { PayPanel } from "./pay-panel";
 
 interface Props {
@@ -79,13 +79,8 @@ export default async function PayPage({ params, searchParams }: Props) {
   const { payment } = read;
   if (payment.status !== "pending") {
     if (payment.returnUrl) redirect(payment.returnUrl);
-    return (
-      <PageNotice
-        title="Payment recorded"
-        detail={`${payment.sellerName ?? "The seller"} has been told. You can close this page.`}
-        next={`Need a receipt or something looks wrong? Ask ${payment.sellerName ?? "the seller"}.`}
-      />
-    );
+    if (payment.status === "confirmed")
+      return <PageNotice {...confirmedNotice(payment.sellerName)} />;
   }
 
   if (isHostedExpired(payment.status, payment.expiresAt))
@@ -101,6 +96,9 @@ export default async function PayPage({ params, searchParams }: Props) {
         amountCents={payment.amountCents}
         expiresAt={payment.expiresAt}
         view={payment.view}
+        // A claimed payment keeps the live panel, so a reload still hears
+        // the seller's answer.
+        initialClaimed={payment.status === "claimed" || undefined}
       />
     </main>
   );
