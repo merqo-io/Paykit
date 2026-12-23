@@ -351,7 +351,7 @@ its desktop baseline screenshots sit in `docs/superpowers/specs/assets/p1-shell/
 
 Source lives in the `merqo-io` GitHub organization (`github.com/merqo-io/paykit`); `@merqo/ui` installs from `github:merqo-io/merqo-ui`.
 
-`e2e/` holds the Playwright public smoke and auth-guard specs, run with `pnpm test:e2e` (see its own README).
+`e2e/` holds the Playwright public smoke, auth-guard and signed-in render specs, run with `pnpm test:e2e` (see its own README). `test/client-boundary.test.ts` fails the unit suite when a Server Component passes a function into a client `@merqo/ui` component, which would crash the page at request time.
 
 The `staging-sync` workflow pushes to `staging` with the `merqo-staging-sync` GitHub App token.
 
