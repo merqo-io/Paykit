@@ -67,26 +67,21 @@ export function CancelBookingDialog({
     setAmountError(null);
     const wantsRefund =
       refundLeftCents > 0 && isPro && refundAmount.trim() !== "";
-    if (
-      wantsRefund &&
-      (!Number.isFinite(Number(refundAmount)) || Number(refundAmount) <= 0)
-    ) {
+    // Validated as cents: a sum that rounds to nothing would be dropped unsaved.
+    const amountCents = Math.round(Number(refundAmount) * 100);
+    if (wantsRefund && !(Number.isFinite(amountCents) && amountCents >= 1)) {
       setAmountError("Enter an amount greater than 0.");
       return;
     }
-    if (
-      wantsRefund &&
-      Math.round(Number(refundAmount) * 100) > refundLeftCents
-    ) {
+    if (wantsRefund && amountCents > refundLeftCents) {
       setAmountError(
         `The most you can refund is ${formatMoney(refundLeftCents)}.`,
       );
       return;
     }
     start(async () => {
-      const amountCents = Math.round(Number(refundAmount) * 100);
       const refund =
-        refundTx && wantsRefund && amountCents > 0
+        refundTx && wantsRefund
           ? { transactionId: refundTx.id, amountCents }
           : undefined;
       const result = refund

@@ -252,4 +252,20 @@ describe("CancelBookingDialog refund limit", () => {
     expect(screen.queryByLabelText("Refund amount (optional)")).toBeNull();
     expect(screen.getByText(/already fully refunded/)).toBeInTheDocument();
   });
+
+  it.each(["0.001", "0.004"])(
+    "does not cancel when %s would round to no refund",
+    async (amount) => {
+      await openWith({});
+      await userEvent.type(
+        screen.getByLabelText("Refund amount (optional)"),
+        amount,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Confirm cancellation" }),
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent("greater than 0");
+      expect(cancelBookingActionMock).not.toHaveBeenCalled();
+    },
+  );
 });

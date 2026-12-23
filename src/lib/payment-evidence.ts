@@ -110,17 +110,25 @@ async function signedProofUrl(
   return data.signedUrl;
 }
 
+type DuplicateScan = {
+  match: { order_ref: string; kit_slug: string } | null;
+  failed: boolean;
+};
+
+const NO_DUPLICATE: DuplicateScan = { match: null, failed: false };
+const SCAN_FAILED: DuplicateScan = { match: null, failed: true };
+
 /**
  * The oldest other transaction of the same vendor, in any kit, whose
- * screenshot has the same hash. A failed lookup is logged and reported as no
- * duplicate, so the vendor still gets the photo to judge by eye.
+ * screenshot has the same hash. A failed lookup is logged and flagged rather
+ * than thrown, so the vendor still gets the photo to judge by eye.
  */
 async function findDuplicate(
   supabase: ServiceClient,
   tx: EvidenceTransaction,
   hash: string | null,
-): Promise<{ order_ref: string; kit_slug: string } | null> {
-  if (!hash) return null;
+): Promise<DuplicateScan> {
+  if (!hash) return NO_DUPLICATE;
   const { data: matches, error: matchError } = await supabase
     .from("payment_evidence")
     .select("transaction_id")
@@ -133,10 +141,10 @@ async function findDuplicate(
       "payment_evidence: duplicate scan failed",
       matchError.message,
     );
-    return null;
+    return SCAN_FAILED;
   }
   const ids = (matches ?? []).map((row) => row.transaction_id);
-  if (ids.length === 0) return null;
+  if (ids.length === 0) return NO_DUPLICATE;
 
   const { data: other, error } = await supabase
     .from("transactions")
@@ -148,11 +156,14 @@ async function findDuplicate(
     .maybeSingle();
   if (error) {
     console.error("payment_evidence: duplicate lookup failed", error.message);
-    return null;
+    return SCAN_FAILED;
   }
   return other
-    ? { order_ref: other.order_ref, kit_slug: other.kit_slug }
-    : null;
+    ? {
+        match: { order_ref: other.order_ref, kit_slug: other.kit_slug },
+        failed: false,
+      }
+    : NO_DUPLICATE;
 }
 
 function amountMatch(detail: unknown): boolean | null {
@@ -160,6 +171,14 @@ function amountMatch(detail: unknown): boolean | null {
   const value = (detail as Record<string, unknown>).amount_match;
   return typeof value === "boolean" ? value : null;
 }
+
+export type CheckedEvidence = {
+  evidence: CheckoutEvidenceResponse;
+  /** True when "no duplicate" only means the check could not run. */
+  duplicateUnchecked: boolean;
+  /** True when a screenshot is stored but no link to it could be made. */
+  proofUnsigned: boolean;
+};
 
 /**
  * What paykit holds as evidence for one transaction, in the wire shape of
@@ -170,6 +189,14 @@ export async function loadCheckoutEvidence(
   supabase: ServiceClient,
   tx: EvidenceTransaction,
 ): Promise<CheckoutEvidenceResponse | null> {
+  return (await loadCheckedEvidence(supabase, tx))?.evidence ?? null;
+}
+
+/** `loadCheckoutEvidence` plus which of its empty answers are really failures. */
+export async function loadCheckedEvidence(
+  supabase: ServiceClient,
+  tx: EvidenceTransaction,
+): Promise<CheckedEvidence | null> {
   try {
     const { data: row, error } = await supabase
       .from("payment_evidence")
@@ -181,18 +208,28 @@ export async function loadCheckoutEvidence(
       console.error("payment_evidence: read failed", error.message);
       return null;
     }
-    if (!row) return NO_EVIDENCE;
+    if (!row) {
+      return {
+        evidence: NO_EVIDENCE,
+        duplicateUnchecked: false,
+        proofUnsigned: false,
+      };
+    }
 
-    const [proofUrl, duplicateOf] = await Promise.all([
+    const [proofUrl, duplicate] = await Promise.all([
       signedProofUrl(supabase, row.storage_path),
       findDuplicate(supabase, tx, row.content_hash),
     ]);
     return {
-      proof_url: proofUrl,
-      signals: {
-        duplicate_of: duplicateOf,
-        amount_match: amountMatch(row.detail),
+      evidence: {
+        proof_url: proofUrl,
+        signals: {
+          duplicate_of: duplicate.match,
+          amount_match: amountMatch(row.detail),
+        },
       },
+      duplicateUnchecked: duplicate.failed,
+      proofUnsigned: Boolean(row.storage_path) && !proofUrl,
     };
   } catch {
     console.error("payment_evidence: unavailable");

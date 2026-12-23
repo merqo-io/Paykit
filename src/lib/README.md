@@ -59,7 +59,7 @@ provide authorization.
 - `merqo-auth.ts` also exports `cronBearerOk` (constant-time `CRON_SECRET` check).
 - `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
   screenshot, via the vendor session) and `loadVendorProof` (ownership check,
-  then `loadCheckoutEvidence`) for the dashboard Payments ledger.
+  then `loadCheckedEvidence`) for the dashboard Payments ledger and confirm page; a stored screenshot that cannot be signed is `unavailable`, not missing.
 - `vendor-transition.ts` - `applyVendorDecision` confirms or declines one of the vendor's own transactions from the dashboard, taking its status moves from `tx-state.ts`. Unlike the kit routes, which answer 200 for a no-op, a status it cannot move from (such as expired) is `not_allowed`; a lost race that already reached the target status is `ok` with no second audit row or callback. `guarded-transition.ts` - `applyGuardedTransition`: the guarded update, audit row and kit callback shared by `conditionalTransition` (scoped by `kit_slug`) and `applyVendorDecision` (scoped by `vendor_id`). `vendor-transaction.ts` - `requireOwnTransaction` reads one of the vendor's rows or 404s. `amount-hint.ts` - the "Amount found" line shown beside a screenshot, and `amountHintTone`, its success or warning text colour.
 - `payment-evidence.ts` — `storeScreenshotEvidence(supabase, tx, proof)`
   uploads to a fresh `{vendor_id}/{transaction_id}/{uuid}` object per attempt
@@ -69,7 +69,7 @@ provide authorization.
   a replaced screenshot's old object is queued by the trigger. `loadCheckoutEvidence(supabase, tx)` builds
   the evidence response: a 300-second signed link, the oldest other
   transaction of the same vendor with the same hash, and `amount_match`
-  from the row's `detail` (null until something writes it).
+  from the row's `detail` (null until something writes it). `loadCheckedEvidence` returns the same plus `duplicateUnchecked` and `proofUnsigned`, which the kit evidence route does not expose.
 - `proof-ocr.ts` — `recognizeText(image, mode)`: reads the text out of an image
   with Tesseract in this process, using the repo's own `ocr-data/` language
   file. `mode: "highContrast"` reads a copy enlarged to 3200px with its

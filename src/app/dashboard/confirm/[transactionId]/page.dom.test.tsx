@@ -84,7 +84,7 @@ describe("ConfirmPage", () => {
   });
 
   it("tells the vendor when a claim has no screenshot, in the warning tone", async () => {
-    proofMock.mockResolvedValue({ status: "ok", evidence: null });
+    proofMock.mockResolvedValue({ status: "not_found" });
     await show("claimed");
     expect(screen.getByText(/No screenshot/).className).toContain(
       "text-warning",
@@ -224,6 +224,28 @@ describe("ConfirmPage second look before accepting", () => {
     accept();
     fireEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(screen.getByRole("button", { name: "Accept payment" })).toBeTruthy();
+    expect(resolvePaymentAction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "the duplicate check could not run",
+      { ...evidence(clean), duplicateUnchecked: true },
+      /couldn.t check whether this screenshot was used before/,
+    ],
+    [
+      "the screenshot could not be loaded",
+      { status: "unavailable" },
+      /screenshot could not be loaded/,
+    ],
+  ])("asks again when %s", async (_case, proof, reason) => {
+    proofMock.mockResolvedValue(proof);
+    await show("claimed");
+    expect(
+      screen.queryByText(/no payment screenshot|No screenshot/),
+    ).toBeNull();
+    accept();
+    expect(screen.getByRole("alert").textContent).toMatch(reason);
     expect(resolvePaymentAction).not.toHaveBeenCalled();
   });
 });

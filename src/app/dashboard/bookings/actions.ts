@@ -242,6 +242,8 @@ type ServiceOrRlsClient = Awaited<
   ReturnType<typeof getVendorSession>
 >["supabase"];
 
+const ALREADY_CANCELLED_REFUND =
+  "This booking is already cancelled. Record the refund from Payments.";
 const REFUND_CHECK_FAILED =
   "Could not check the refund, so the booking has not been cancelled. Try again.";
 
@@ -269,7 +271,7 @@ async function refundBlocker(
   if (!transactionId || !amountCents) return null;
   // A tab opened before the cancellation must not look like it saved a refund.
   if (booking.status === "cancelled") {
-    return "This booking is already cancelled. Record the refund from Payments.";
+    return ALREADY_CANCELLED_REFUND;
   }
   if (
     transactionId !== booking.deposit_transaction_id &&
@@ -350,6 +352,12 @@ async function auditCancellation(
   });
 }
 
+function lostCancel(refundTransactionId?: string): BookingActionState {
+  return refundTransactionId
+    ? { status: "error", message: ALREADY_CANCELLED_REFUND }
+    : { status: "ok" };
+}
+
 export async function cancelBookingAction(
   bookingId: string,
   reason?: string,
@@ -391,10 +399,13 @@ export async function cancelBookingAction(
   if (blocker) return { status: "error", message: blocker };
   if (booking.status === "cancelled") return { status: "ok" };
 
-  const { error: updateError } = await supabase
+  // The status guard lets only one of two concurrent cancels record a refund.
+  const { data: cancelled, error: updateError } = await supabase
     .from("bookings")
     .update({ status: "cancelled" })
-    .eq("id", parsed.data.booking_id);
+    .eq("id", parsed.data.booking_id)
+    .neq("status", "cancelled")
+    .select("id");
   if (updateError) {
     console.error("cancelBookingAction failed", updateError.message);
     return {
@@ -402,6 +413,7 @@ export async function cancelBookingAction(
       message: "Could not cancel the booking. Try again.",
     };
   }
+  if (!cancelled?.length) return lostCancel(parsed.data.refund_transaction_id);
 
   const refundRecorded = await recordCancellationRefund(
     supabase,
