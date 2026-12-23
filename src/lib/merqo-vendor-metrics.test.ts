@@ -32,10 +32,7 @@ describe("computeVendorMetrics", () => {
     computeVendorMetrics({
       plan: "pro",
       payments,
-      refunds: refunded.map((cents) => ({
-        transaction_id: "a",
-        refunded_amount_cents: cents,
-      })),
+      refunds: refunded.map((cents) => ({ refunded_amount_cents: cents })),
       waitingCount: 3,
     }).map((m) => m.value);
 

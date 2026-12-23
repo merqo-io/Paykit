@@ -36,6 +36,7 @@ net.
 ## Connectivity
 
 Metric building lives in `@/lib/merqo-vendor-metrics`. Reads use the
-service-role client and are scoped to the resolved vendor. The hub gives up
-after 2000 ms, so payments are filtered to the window in the query and waiting
+service-role client and are scoped to the resolved vendor; refunds are scoped
+through an inner join on their payment. The hub gives up after 2000 ms, so
+payments and refunds are filtered to the window in the query and waiting
 payments are counted without reading rows.

@@ -11,7 +11,6 @@ export type MetricsPayment = {
 };
 
 export type MetricsRefund = {
-  transaction_id: string;
   refunded_amount_cents: number;
 };
 
@@ -38,8 +37,8 @@ export function vendorMetricsWindow(
 
 /**
  * `payments` are the confirmed payments made inside the plan's window. A refund
- * reduces the period of the payment it belongs to, so it is matched by payment
- * rather than by the day it was recorded, and the payment still counts.
+ * reduces the period of the payment it belongs to, so `refunds` holds the
+ * refunds of those payments, whenever recorded, and the payment still counts.
  */
 export function computeVendorMetrics(input: {
   plan: VendorPlan;

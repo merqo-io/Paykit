@@ -38,6 +38,9 @@ type Tables = {
 };
 type FailingRead = keyof Tables | "count";
 
+/** The API's row cap: a longer result comes back cut, without an error. */
+const MAX_ROWS = 1000;
+
 let tables: Tables;
 let failing: FailingRead | null;
 
@@ -45,6 +48,20 @@ let failing: FailingRead | null;
 function query(table: keyof Tables) {
   const filters: ((row: Row) => boolean)[] = [];
   let head = false;
+  let inner = false;
+  /** As PostgREST does, an embed filter drops parents only on an inner join. */
+  const where = (column: string, test: (value: Row[string]) => boolean) => {
+    const [name, field] = column.split(".");
+    filters.push((row) => {
+      if (!field) return test(row[name]);
+      if (!inner) return true;
+      const parent = tables.transactions.find(
+        (t) => t.id === row.transaction_id,
+      );
+      return parent !== undefined && test(parent[field]);
+    });
+    return builder;
+  };
   const run = () => {
     const failed = failing === (head ? "count" : table);
     const rows = tables[table].filter((row) => filters.every((f) => f(row)));
@@ -55,36 +72,23 @@ function query(table: keyof Tables) {
     };
   };
   const builder = {
-    select(_columns: string, options?: { head?: boolean }) {
+    select(columns: string, options?: { head?: boolean }) {
       head = options?.head ?? false;
+      inner = columns.includes("transactions!inner(");
       return builder;
     },
-    eq(column: string, value: string) {
-      filters.push((row) => row[column] === value);
-      return builder;
-    },
-    in(column: string, values: string[]) {
-      filters.push((row) => values.includes(String(row[column])));
-      return builder;
-    },
-    gte(column: string, value: string) {
-      filters.push(
-        (row) => Date.parse(String(row[column])) >= Date.parse(value),
-      );
-      return builder;
-    },
-    lt(column: string, value: string) {
-      filters.push(
-        (row) => Date.parse(String(row[column])) < Date.parse(value),
-      );
-      return builder;
-    },
+    eq: (column: string, value: string) => where(column, (v) => v === value),
+    gte: (column: string, value: string) =>
+      where(column, (v) => Date.parse(String(v)) >= Date.parse(value)),
+    lt: (column: string, value: string) =>
+      where(column, (v) => Date.parse(String(v)) < Date.parse(value)),
     order: () => builder,
     range(from: number, to: number) {
       const result = run();
       return Promise.resolve({
         ...result,
-        data: result.data?.slice(from, to + 1) ?? null,
+        data:
+          result.data?.slice(from, Math.min(to + 1, from + MAX_ROWS)) ?? null,
       });
     },
     maybeSingle() {
@@ -242,12 +246,12 @@ describe("GET /api/merqo/vendor-metrics (paykit)", () => {
     expect(await values()).toEqual(["S$7.50", "2", "0"]);
   });
 
-  it("reads refunds for every payment of a busy week", async () => {
-    tables.transactions = Array.from({ length: 250 }, (_, i) =>
+  it("truncates neither payments nor refunds past the row cap", async () => {
+    tables.transactions = Array.from({ length: 1001 }, (_, i) =>
       payment(`t${i}`, 100, TODAY),
     );
-    tables.refunds = [refund("t0", 100), refund("t249", 100)];
-    expect(await values()).toEqual(["S$248.00", "250", "0"]);
+    tables.refunds = tables.transactions.map((_, i) => refund(`t${i}`, 1));
+    expect(await values()).toEqual(["S$990.99", "1001", "0"]);
   });
 
   it("gives a Free vendor today's figures only", async () => {

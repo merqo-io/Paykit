@@ -17,38 +17,11 @@ export const revalidate = 0;
 
 const querySchema = z.object({ email: z.email() });
 
-/** Keeps each `in` filter short enough for the request URL. */
-const REFUND_ID_CHUNK = 100;
-
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 
 function upstreamUnavailable(message: string) {
   console.error("paykit vendor-metrics: read failed", message);
   return NextResponse.json({ error: "Upstream unavailable" }, { status: 503 });
-}
-
-/** Chunks run together because the hub gives up after two seconds. */
-async function readRefunds(supabase: ServiceClient, txIds: string[]) {
-  const chunks: string[][] = [];
-  for (let i = 0; i < txIds.length; i += REFUND_ID_CHUNK) {
-    chunks.push(txIds.slice(i, i + REFUND_ID_CHUNK));
-  }
-  const results = await Promise.all(
-    chunks.map((ids) =>
-      readAllRowsResult<MetricsRefund>((from, to) =>
-        supabase
-          .from("refunds")
-          .select("transaction_id, refunded_amount_cents")
-          .in("transaction_id", ids)
-          .order("id")
-          .range(from, to),
-      ),
-    ),
-  );
-  return {
-    error: results.find((r) => r.error)?.error?.message ?? null,
-    refunds: results.flatMap((r) => r.data ?? []),
-  };
 }
 
 async function readFigures(
@@ -58,7 +31,7 @@ async function readFigures(
   now: Date,
 ) {
   const { startIso, endIso } = vendorMetricsWindow(plan, now);
-  const [paymentsRes, waitingRes] = await Promise.all([
+  const [paymentsRes, refundsRes, waitingRes] = await Promise.all([
     readAllRowsResult<MetricsPayment>((from, to) =>
       supabase
         .from("transactions")
@@ -70,6 +43,21 @@ async function readFigures(
         .order("id")
         .range(from, to),
     ),
+    // refunds has no vendor_id and the service role bypasses RLS, so the inner
+    // join on the payment is what scopes these rows to the vendor.
+    readAllRowsResult<MetricsRefund>((from, to) =>
+      supabase
+        .from("refunds")
+        .select(
+          "refunded_amount_cents, transactions!inner(vendor_id, status, created_at)",
+        )
+        .eq("transactions.vendor_id", vendorId)
+        .eq("transactions.status", "confirmed")
+        .gte("transactions.created_at", startIso)
+        .lt("transactions.created_at", endIso)
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("transactions")
       .select("id", { count: "exact", head: true })
@@ -77,21 +65,14 @@ async function readFigures(
       .eq("status", "claimed"),
   ]);
   if (paymentsRes.error) return { error: paymentsRes.error.message };
+  if (refundsRes.error) return { error: refundsRes.error.message };
   if (waitingRes.error || waitingRes.count === null) {
     return { error: waitingRes.error?.message ?? "count missing" };
   }
-  const payments = paymentsRes.data ?? [];
-
-  // refunds has no vendor_id, so this vendor's own payment ids are its scope.
-  const refundsRes = await readRefunds(
-    supabase,
-    payments.map((p) => p.id),
-  );
-  if (refundsRes.error !== null) return { error: refundsRes.error };
   return {
     error: null,
-    payments,
-    refunds: refundsRes.refunds,
+    payments: paymentsRes.data ?? [],
+    refunds: refundsRes.data ?? [],
     waitingCount: waitingRes.count,
   };
 }
