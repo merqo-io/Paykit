@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { PaymentConfigForm } from "./payment-config-form";
 
 const { saveConfigActionMock, markQrPreviewedMock } = vi.hoisted(() => ({
@@ -404,6 +405,7 @@ describe("PaymentConfigForm keeps choices after a server error", () => {
     await save(user);
 
     await screen.findByText("Could not save.");
+    expect(saveConfigActionMock).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText("Payee name")).toHaveValue("Kopitiam Cart");
     expect(screen.getByRole("radio", { name: /mobile/i })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Mobile" })).toHaveValue(
@@ -434,5 +436,18 @@ describe("PaymentConfigForm keeps choices after a server error", () => {
     );
     const sent = saveConfigActionMock.mock.calls[0][1] as FormData;
     expect(sent.get("kind")).toBe("pointer");
+  });
+});
+
+describe("PaymentConfigForm before hydration", () => {
+  it("carries React's action, so a Save is not a plain GET", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(
+      <PaymentConfigForm initial={null} vendorId="v1" />,
+    );
+    // Without an `action` the browser puts the payee details in the URL.
+    expect(html.querySelector("form")?.getAttribute("action")).toMatch(
+      /^javascript:/,
+    );
   });
 });

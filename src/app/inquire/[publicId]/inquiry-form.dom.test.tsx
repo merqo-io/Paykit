@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 
 const { submitMock } = vi.hoisted(() => ({ submitMock: vi.fn() }));
 
@@ -68,6 +69,8 @@ describe("InquiryForm", () => {
 });
 
 describe("InquiryForm keeps typed values", () => {
+  beforeEach(() => submitMock.mockReset());
+
   it("after a server error", async () => {
     submitMock.mockResolvedValue({
       status: "error",
@@ -92,6 +95,7 @@ describe("InquiryForm keeps typed values", () => {
     await user.click(screen.getByRole("button", { name: /send/i }));
 
     await screen.findByText("Could not send your inquiry.");
+    expect(submitMock).toHaveBeenCalledTimes(1);
     for (const [label, value] of Object.entries(typed))
       expect(screen.getByLabelText(label)).toHaveValue(value);
     expect(screen.getByRole("checkbox")).toBeChecked();
@@ -102,5 +106,16 @@ describe("InquiryForm keeps typed values", () => {
     ];
     expect(publicId).toBe(base.publicId);
     expect(sent.get("customer_name")).toBe("Jane Tan");
+  });
+});
+
+describe("InquiryForm before hydration", () => {
+  it("carries React's action, so a submit is not a plain GET", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(<InquiryForm {...base} />);
+    // Without an `action` the browser sends the fields in the URL.
+    expect(html.querySelector("form")?.getAttribute("action")).toMatch(
+      /^javascript:/,
+    );
   });
 });

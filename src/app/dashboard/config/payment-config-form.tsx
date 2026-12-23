@@ -384,7 +384,11 @@ export function PaymentConfigForm({
   }
 
   return (
-    <form onSubmit={submitKeepingValues(formAction)} className="space-y-6">
+    <form
+      action={formAction}
+      onSubmit={submitKeepingValues(formAction)}
+      className="space-y-6"
+    >
       <input type="hidden" name="kind" value={kind} />
 
       <fieldset>
