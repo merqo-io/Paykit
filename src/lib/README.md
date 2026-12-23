@@ -59,7 +59,7 @@ provide authorization.
 - `merqo-auth.ts` also exports `cronBearerOk` (constant-time `CRON_SECRET` check).
 - `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
   screenshot, via the vendor session) and `loadVendorProof` (ownership check,
-  then `loadCheckoutEvidence`) for the dashboard Payments ledger.
+  then `loadCheckedEvidence`) for the dashboard Payments ledger and confirm page; a stored screenshot that cannot be signed is `unavailable`, not missing.
 - `vendor-transition.ts` - `applyVendorDecision` confirms or declines one of the vendor's own transactions from the dashboard, taking its status moves from `tx-state.ts`. Unlike the kit routes, which answer 200 for a no-op, a status it cannot move from (such as expired) is `not_allowed`; a lost race that already reached the target status is `ok` with no second audit row or callback. `guarded-transition.ts` - `applyGuardedTransition`: the guarded update, audit row and kit callback shared by `conditionalTransition` (scoped by `kit_slug`) and `applyVendorDecision` (scoped by `vendor_id`). `vendor-transaction.ts` - `requireOwnTransaction` reads one of the vendor's rows or 404s. `amount-hint.ts` - the "Amount found" line shown beside a screenshot, and `amountHintTone`, its success or warning text colour.
 - `payment-evidence.ts` — `storeScreenshotEvidence(supabase, tx, proof)`
   uploads to a fresh `{vendor_id}/{transaction_id}/{uuid}` object per attempt
@@ -69,7 +69,7 @@ provide authorization.
   a replaced screenshot's old object is queued by the trigger. `loadCheckoutEvidence(supabase, tx)` builds
   the evidence response: a 300-second signed link, the oldest other
   transaction of the same vendor with the same hash, and `amount_match`
-  from the row's `detail` (null until something writes it).
+  from the row's `detail` (null until something writes it). `loadCheckedEvidence` returns the same plus `duplicateUnchecked` and `proofUnsigned`, which the kit evidence route does not expose.
 - `proof-ocr.ts` — `recognizeText(image, mode)`: reads the text out of an image
   with Tesseract in this process, using the repo's own `ocr-data/` language
   file. `mode: "highContrast"` reads a copy enlarged to 3200px with its
@@ -127,6 +127,7 @@ provide authorization.
   database. `hostedPayAllowed` counts a page action per address and per token
   and answers `allowed`, `limited` or `unavailable` (the limiter could not
   answer; still denied, but not reported as too many tries).
+  `wasDeclinedByVendor(supabase, id)` reads `payment_audit` so the pay page can still warn of a seller's decline after a reload; call it only after the token has matched. It answers null when the read fails.
 - `payment-status-callback.ts` — `notifyKitPaymentStatus(tx)` posts
   `{ order_ref, transaction_id, status }` to the `callback_url` of the kit
   that owns the transaction (`transactions.kit_slug`), with
@@ -199,7 +200,7 @@ provide authorization.
 client; `queryTransactions(vendorId, query)` returns one filtered page (window, status, search) with an exact count; Free callers get their window from `resolveListRange` in `free-limits.ts`,
 `hasConfirmedTransaction` head-counts any confirmed payment for the onboarding checklist, and `countTransactionsBefore` counts hidden older rows (both service role, since RLS hides older rows from Free) (claimed ones are shown, so not counted) and `listConfirmedBetween`
 reads a bounded window for the Free totals; `claimedTxCount` is the head-only RLS-scoped count behind the Payments badge, `claimedTxSummary` an RLS-scoped count and SGD-cent total of claimed (awaiting
-confirmation) transactions and `confirmedSince` sums confirmed takings since a cutoff, both for the dashboard home. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
+confirmation) transactions and `confirmedSince` sums confirmed takings net of refunds since a cutoff (zeros if either read fails), both for the dashboard home. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
 partial collections on later errors; it does not provide a transaction snapshot.
 `list-all-users.ts` paginates auth users and reports its safety ceiling as failure.
 `admin-data.ts` performs team-console service-role reads; callers must apply the
@@ -214,6 +215,11 @@ sinceHours = 72)`, which groups written events with claims still `claimed`
 past their `expires_at` (`payment_claim_stuck`, code `expired`) into
 `incidents` per kind and the 10 newest `recent`; it throws on a failed read.
 `merqo-vendor-status.ts` resolves a known auth user to that user's config.
+`refunds.ts` `listRefundedCents(vendorId)` pages through the vendor's refunds
+(RLS plus a vendor filter on the joined payment) and sums them per transaction;
+it throws on a failed read so no total passes gross off as net. Report, chart,
+Free summary and Home totals are net of refunds, counted against the period of
+the payment (payment counts include refunded payments).
 `vendor-health.ts` owns triage bands. `revenue-report.ts` groups confirmed
 transactions by Singapore day; `earnings-report.ts` groups booking revenue by event date,
 falling back to the transaction's Singapore creation date for unlinked checkouts. These are revenue

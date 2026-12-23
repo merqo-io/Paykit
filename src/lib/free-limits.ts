@@ -1,3 +1,4 @@
+import type { RefundedCents } from "@/lib/refunds";
 import type { VendorPlan } from "@/lib/types";
 
 export const FREE_LIST_DAYS = 30;
@@ -37,9 +38,15 @@ export function freeRevenueWindow(now: Date = new Date()): FreeRevenueWindow {
 
 export type DayTotal = { cents: number; count: number };
 
-/** Confirmed revenue for today and yesterday (SGT); rows outside that window are ignored. */
+/** Confirmed revenue, net of refunds, for today and yesterday (SGT); rows outside that window are ignored. */
 export function sumFreeRevenue(
-  transactions: { status: string; amount_cents: number; created_at: string }[],
+  transactions: {
+    id: string;
+    status: string;
+    amount_cents: number;
+    created_at: string;
+  }[],
+  refunded: RefundedCents,
   now: Date = new Date(),
 ): { today: DayTotal; yesterday: DayTotal } {
   const { todayStartIso, startIso, endIso } = freeRevenueWindow(now);
@@ -55,7 +62,7 @@ export function sumFreeRevenue(
     const at = Date.parse(tx.created_at);
     if (at < start || at >= end) continue;
     const bucket = at >= todayStart ? totals.today : totals.yesterday;
-    bucket.cents += tx.amount_cents;
+    bucket.cents += tx.amount_cents - (refunded.get(tx.id) ?? 0);
     bucket.count += 1;
   }
   return totals;

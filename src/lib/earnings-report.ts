@@ -1,18 +1,22 @@
 import { sgDayKey } from "@merqo/ui";
+import type { RefundedCents } from "@/lib/refunds";
 import type { Booking, Transaction } from "@/lib/types";
 
-export type EarningsMonth = { month: string; revenue_cents: number };
-export type EarningsLine = {
+export type EarningsAmounts = {
+  gross_cents: number;
+  refunded_cents: number;
+  net_cents: number;
+};
+export type EarningsMonth = { month: string; net_cents: number };
+export type EarningsLine = EarningsAmounts & {
   key: string;
   label: string;
   event_date: string;
-  revenue_cents: number;
 };
-export type EarningsReport = {
+export type EarningsReport = EarningsAmounts & {
   year: number;
   months: EarningsMonth[];
   lines: EarningsLine[];
-  total_revenue_cents: number;
 };
 
 const NON_BOOKING_LABEL = "Other checkout (no linked booking)";
@@ -38,7 +42,9 @@ function addToLine(
 ): void {
   const existing = lineByKey.get(line.key);
   if (existing) {
-    existing.revenue_cents += line.revenue_cents;
+    existing.gross_cents += line.gross_cents;
+    existing.refunded_cents += line.refunded_cents;
+    existing.net_cents += line.net_cents;
   } else {
     lineByKey.set(line.key, line);
   }
@@ -47,7 +53,7 @@ function addToLine(
 function emptyMonths(year: number): EarningsMonth[] {
   return Array.from({ length: 12 }, (_, i) => ({
     month: `${year}-${String(i + 1).padStart(2, "0")}`,
-    revenue_cents: 0,
+    net_cents: 0,
   }));
 }
 
@@ -57,16 +63,19 @@ function emptyMonths(year: number): EarningsMonth[] {
  * non-booking checkout — paykit also serves those) falls back to its own
  * `created_at` Singapore date instead of being dropped. Revenue only, never profit —
  * paykit never sees a vendor's costs. Deposit and balance transactions on
- * the same booking collapse into one line. */
+ * the same booking collapse into one line. A refund reduces the line and month
+ * of the payment it belongs to, however much later it was recorded. */
 export function buildEarningsReport(
   transactions: Transaction[],
   bookings: Booking[],
+  refunded: RefundedCents,
   year: number,
 ): EarningsReport {
   const bookingByTxId = indexBookingsByTransactionId(bookings);
   const lineByKey = new Map<string, EarningsLine>();
   const monthTotals = new Map<string, number>();
-  let totalRevenueCents = 0;
+  let grossCents = 0;
+  let refundedCents = 0;
 
   for (const tx of transactions) {
     if (tx.status !== "confirmed") continue;
@@ -76,28 +85,37 @@ export function buildEarningsReport(
 
     const key = booking ? `booking:${booking.id}` : `tx:${tx.id}`;
     const label = booking ? booking.customer_name : NON_BOOKING_LABEL;
+    const txRefunded = refunded.get(tx.id) ?? 0;
+    const txNet = tx.amount_cents - txRefunded;
     addToLine(lineByKey, {
       key,
       label,
       event_date: eventDate,
-      revenue_cents: tx.amount_cents,
+      gross_cents: tx.amount_cents,
+      refunded_cents: txRefunded,
+      net_cents: txNet,
     });
 
     const monthKey = eventDate.slice(0, 7);
-    monthTotals.set(
-      monthKey,
-      (monthTotals.get(monthKey) ?? 0) + tx.amount_cents,
-    );
-    totalRevenueCents += tx.amount_cents;
+    monthTotals.set(monthKey, (monthTotals.get(monthKey) ?? 0) + txNet);
+    grossCents += tx.amount_cents;
+    refundedCents += txRefunded;
   }
 
   const months = emptyMonths(year).map((m) => ({
     ...m,
-    revenue_cents: monthTotals.get(m.month) ?? 0,
+    net_cents: monthTotals.get(m.month) ?? 0,
   }));
   const lines = [...lineByKey.values()].sort((a, b) =>
     a.event_date.localeCompare(b.event_date),
   );
 
-  return { year, months, lines, total_revenue_cents: totalRevenueCents };
+  return {
+    year,
+    months,
+    lines,
+    gross_cents: grossCents,
+    refunded_cents: refundedCents,
+    net_cents: grossCents - refundedCents,
+  };
 }

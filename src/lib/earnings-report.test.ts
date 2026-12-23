@@ -43,21 +43,22 @@ describe("buildEarningsReport", () => {
     const report = buildEarningsReport(
       [tx({ id: "tx1", created_at: "2026-06-01T00:00:00Z" })],
       [booking({ event_date: "2026-12-25", deposit_transaction_id: "tx1" })],
+      new Map(),
       2026,
     );
-    expect(
-      report.months.find((m) => m.month === "2026-12")?.revenue_cents,
-    ).toBe(30000);
-    expect(
-      report.months.find((m) => m.month === "2026-06")?.revenue_cents,
-    ).toBe(0);
-    expect(report.total_revenue_cents).toBe(30000);
+    expect(report.months.find((m) => m.month === "2026-12")?.net_cents).toBe(
+      30000,
+    );
+    expect(report.months.find((m) => m.month === "2026-06")?.net_cents).toBe(0);
+    expect(report.net_cents).toBe(30000);
     expect(report.lines).toEqual([
       {
         key: "booking:b1",
         label: "Jane Tan",
         event_date: "2026-12-25",
-        revenue_cents: 30000,
+        gross_cents: 30000,
+        refunded_cents: 0,
+        net_cents: 30000,
       },
     ]);
   });
@@ -72,11 +73,12 @@ describe("buildEarningsReport", () => {
         }),
       ],
       [],
+      new Map(),
       2026,
     );
-    expect(
-      report.months.find((m) => m.month === "2026-03")?.revenue_cents,
-    ).toBe(30000);
+    expect(report.months.find((m) => m.month === "2026-03")?.net_cents).toBe(
+      30000,
+    );
     expect(report.lines[0].label).toBe("Other checkout (no linked booking)");
   });
 
@@ -87,12 +89,13 @@ describe("buildEarningsReport", () => {
         tx({ id: "b", created_at: "2026-12-31T16:00:00Z" }),
       ],
       [],
+      new Map(),
       2026,
     );
     expect(report.lines.map((l) => l.event_date)).toEqual(["2026-04-01"]);
-    expect(
-      report.months.find((m) => m.month === "2026-04")?.revenue_cents,
-    ).toBe(30000);
+    expect(report.months.find((m) => m.month === "2026-04")?.net_cents).toBe(
+      30000,
+    );
   });
 
   it("collapses a booking's deposit and balance transactions into one line", () => {
@@ -107,20 +110,22 @@ describe("buildEarningsReport", () => {
           balance_transaction_id: "tx-balance",
         }),
       ],
+      new Map(),
       2026,
     );
     expect(report.lines).toHaveLength(1);
-    expect(report.lines[0].revenue_cents).toBe(100000);
-    expect(report.total_revenue_cents).toBe(100000);
+    expect(report.lines[0].net_cents).toBe(100000);
+    expect(report.net_cents).toBe(100000);
   });
 
   it("excludes transactions from a different year", () => {
     const report = buildEarningsReport(
       [tx({ id: "tx1" })],
       [booking({ event_date: "2025-12-25", deposit_transaction_id: "tx1" })],
+      new Map(),
       2026,
     );
-    expect(report.total_revenue_cents).toBe(0);
+    expect(report.net_cents).toBe(0);
     expect(report.lines).toHaveLength(0);
   });
 
@@ -128,14 +133,90 @@ describe("buildEarningsReport", () => {
     const report = buildEarningsReport(
       [tx({ id: "tx1", status: "claimed" })],
       [booking({ deposit_transaction_id: "tx1" })],
+      new Map(),
       2026,
     );
-    expect(report.total_revenue_cents).toBe(0);
+    expect(report.net_cents).toBe(0);
   });
 
   it("returns all 12 months even when several have no revenue", () => {
-    const report = buildEarningsReport([], [], 2026);
+    const report = buildEarningsReport([], [], new Map(), 2026);
     expect(report.months).toHaveLength(12);
-    expect(report.months.every((m) => m.revenue_cents === 0)).toBe(true);
+    expect(report.months.every((m) => m.net_cents === 0)).toBe(true);
+  });
+});
+
+describe("buildEarningsReport with refunds", () => {
+  const monthNet = (
+    report: ReturnType<typeof buildEarningsReport>,
+    m: string,
+  ) => report.months.find((row) => row.month === m)?.net_cents;
+
+  it("nets a partial refund out of the line, its month and the total", () => {
+    const report = buildEarningsReport(
+      [tx()],
+      [booking()],
+      new Map([["tx1", 10000]]),
+      2026,
+    );
+    expect(report.lines[0]).toMatchObject({
+      gross_cents: 30000,
+      refunded_cents: 10000,
+      net_cents: 20000,
+    });
+    expect(monthNet(report, "2026-12")).toBe(20000);
+    expect(report).toMatchObject({
+      gross_cents: 30000,
+      refunded_cents: 10000,
+      net_cents: 20000,
+    });
+  });
+
+  it("adds up refunds across the deposit and balance of one line", () => {
+    const report = buildEarningsReport(
+      [tx({ id: "dep" }), tx({ id: "bal", amount_cents: 70000 })],
+      [
+        booking({
+          deposit_transaction_id: "dep",
+          balance_transaction_id: "bal",
+        }),
+      ],
+      new Map([
+        ["dep", 5000],
+        ["bal", 20000],
+      ]),
+      2026,
+    );
+    expect(report.lines[0]).toMatchObject({
+      gross_cents: 100000,
+      refunded_cents: 25000,
+      net_cents: 75000,
+    });
+  });
+
+  it("keeps a fully refunded payment listed at net 0", () => {
+    const report = buildEarningsReport(
+      [tx()],
+      [booking()],
+      new Map([["tx1", 30000]]),
+      2026,
+    );
+    expect(report.lines).toHaveLength(1);
+    expect(report.lines[0].net_cents).toBe(0);
+    expect(report.net_cents).toBe(0);
+  });
+
+  // A refund carries no period of its own here: however late it is recorded,
+  // it comes off the month and year of the event.
+  it("takes a refund off the payment's event period only", () => {
+    const transactions = [tx({ created_at: "2026-01-10T00:00:00Z" })];
+    const bookings = [booking({ event_date: "2026-02-14" })];
+    const refunded = new Map([["tx1", 10000]]);
+    const report = buildEarningsReport(transactions, bookings, refunded, 2026);
+    expect(monthNet(report, "2026-02")).toBe(20000);
+    expect(report.months.filter((m) => m.net_cents !== 0)).toHaveLength(1);
+    expect(
+      buildEarningsReport(transactions, bookings, refunded, 2027),
+    ).toMatchObject({ refunded_cents: 0, net_cents: 0 });
   });
 });

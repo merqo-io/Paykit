@@ -7,6 +7,7 @@ const {
   maybeSingleMock,
   createServerClientMock,
   createServiceClientMock,
+  listRefundedCentsMock,
 } = vi.hoisted(() => ({
   orderMock: vi.fn(),
   gteMock: vi.fn(),
@@ -14,6 +15,11 @@ const {
   maybeSingleMock: vi.fn(),
   createServerClientMock: vi.fn(),
   createServiceClientMock: vi.fn(),
+  listRefundedCentsMock: vi.fn(),
+}));
+
+vi.mock("@/lib/refunds", () => ({
+  listRefundedCents: listRefundedCentsMock,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -22,6 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 beforeEach(() => {
+  listRefundedCentsMock.mockReset().mockResolvedValue(new Map());
   orderMock
     .mockReset()
     .mockResolvedValue({ data: [{ id: "tx1" }], error: null });
@@ -323,6 +330,42 @@ describe("confirmedSince", () => {
     const { confirmedSince } = await import("./transactions");
     const result = await confirmedSince("v1", "2026-10-31T16:00:00.000Z");
     expect(result).toEqual({ count: 1, cents: 450 });
+  });
+
+  it("nets partial and full refunds off the amount and keeps the count", async () => {
+    confirmedClient([
+      {
+        data: [
+          { id: "a", amount_cents: 300 },
+          { id: "b", amount_cents: 700 },
+        ],
+        error: null,
+      },
+      { data: [], error: null },
+    ]);
+    listRefundedCentsMock.mockResolvedValue(
+      new Map([
+        ["a", 300],
+        ["b", 200],
+        ["older", 999],
+      ]),
+    );
+    const { confirmedSince } = await import("./transactions");
+    expect(await confirmedSince("v1", "x")).toEqual({ count: 2, cents: 500 });
+    expect(listRefundedCentsMock).toHaveBeenCalledWith("v1");
+  });
+
+  it("returns zeros, never the gross amount, when the refund read fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    confirmedClient([
+      { data: [{ id: "a", amount_cents: 300 }], error: null },
+      { data: [], error: null },
+    ]);
+    listRefundedCentsMock.mockRejectedValue(new Error("boom"));
+    const { confirmedSince } = await import("./transactions");
+    expect(await confirmedSince("v1", "x")).toEqual({ count: 0, cents: 0 });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("logs and returns zeros when the read fails", async () => {

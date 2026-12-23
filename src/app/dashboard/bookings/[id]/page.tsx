@@ -18,6 +18,7 @@ import { getBooking } from "@/lib/bookings";
 import { getTransaction } from "@/lib/transactions";
 import { getInquiryForBooking } from "@/lib/inquiry-inbox";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
+import { refundedCentsByTransaction } from "../../transactions/refunded-totals";
 import { BookingStatusBadge, BalanceDueIndicator } from "../booking-badges";
 import { TermsSnapshot } from "../inquiry-badges";
 import { CustomerPhone } from "../customer-phone";
@@ -62,6 +63,17 @@ export default async function BookingDetailPage({
       ? qrSvg(balanceTx.qr_payload)
       : Promise.resolve(null),
   ]);
+
+  const cancelled = booking.status === "cancelled";
+  // Only a received payment can be refunded, so only those need a total.
+  const refundedCents = cancelled
+    ? {}
+    : await refundedCentsByTransaction(
+        supabase,
+        [depositTx, balanceTx].flatMap((tx) =>
+          tx?.status === "confirmed" ? [tx.id] : [],
+        ),
+      );
 
   const canCreateBalanceCheckout =
     booking.status !== "cancelled" &&
@@ -149,11 +161,13 @@ export default async function BookingDetailPage({
           label="Deposit"
           transaction={depositTx}
           qrMarkup={depositQr}
+          bookingCancelled={cancelled}
         />
         <TransactionStatusCard
           label="Balance"
           transaction={balanceTx}
           qrMarkup={balanceQr}
+          bookingCancelled={cancelled}
         />
       </div>
 
@@ -175,6 +189,7 @@ export default async function BookingDetailPage({
             depositTx={depositTx}
             balanceTx={balanceTx}
             isPro={plan !== "free"}
+            refundedCents={refundedCents}
           />
         </div>
       )}

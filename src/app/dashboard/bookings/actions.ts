@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { formatMoney } from "@merqo/ui";
 import { dollarsToCents } from "@/lib/money";
 import { getVendorSession } from "@/lib/vendor-session";
 // eslint-disable-next-line no-restricted-imports -- RLS has no client policy for this write; the caller is verified first
 import { createServiceClient } from "@/lib/supabase/server";
 import { createCheckout } from "@/lib/checkout";
+import { readVendorPlan } from "@/lib/vendor-entitlement";
 import {
   createBookingInputSchema,
   cancelBookingInputSchema,
@@ -240,6 +242,75 @@ type ServiceOrRlsClient = Awaited<
   ReturnType<typeof getVendorSession>
 >["supabase"];
 
+const ALREADY_CANCELLED_REFUND =
+  "This booking is already cancelled. Record the refund from Payments.";
+const REFUND_CHECK_FAILED =
+  "Could not check the refund, so the booking has not been cancelled. Try again.";
+
+/**
+ * Why this refund cannot be recorded, or null when it can. Cancelling cannot
+ * be undone, so whatever the refunds table would reject is caught before it.
+ */
+async function refundBlocker(
+  supabase: ServiceOrRlsClient,
+  userId: string,
+  booking: {
+    status: string;
+    deposit_transaction_id: string | null;
+    balance_transaction_id: string | null;
+  },
+  requested: {
+    refund_transaction_id?: string;
+    refund_amount_cents?: number;
+  },
+): Promise<string | null> {
+  const {
+    refund_transaction_id: transactionId,
+    refund_amount_cents: amountCents,
+  } = requested;
+  if (!transactionId || !amountCents) return null;
+  // A tab opened before the cancellation must not look like it saved a refund.
+  if (booking.status === "cancelled") {
+    return ALREADY_CANCELLED_REFUND;
+  }
+  if (
+    transactionId !== booking.deposit_transaction_id &&
+    transactionId !== booking.balance_transaction_id
+  ) {
+    return "That payment is not part of this booking, so it has not been cancelled.";
+  }
+  const [payment, refunds, plan] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("status, amount_cents")
+      .eq("id", transactionId)
+      .maybeSingle(),
+    supabase
+      .from("refunds")
+      .select("refunded_amount_cents")
+      .eq("transaction_id", transactionId),
+    readVendorPlan(supabase, userId),
+  ]);
+  if (payment.error || !payment.data || refunds.error || plan === null) {
+    return REFUND_CHECK_FAILED;
+  }
+  if (plan === "free") {
+    return "Refund tracking comes with Pro, so the booking has not been cancelled. Clear the refund amount to cancel it.";
+  }
+  if (payment.data.status !== "confirmed") {
+    return "Only a received payment can be refunded, so the booking has not been cancelled.";
+  }
+  const refunded = (refunds.data ?? []).reduce(
+    (sum, row) => sum + row.refunded_amount_cents,
+    0,
+  );
+  const left = Math.max(payment.data.amount_cents - refunded, 0);
+  if (amountCents > left) {
+    return `The most you can refund is ${formatMoney(left)}. The booking has not been cancelled.`;
+  }
+  return null;
+}
+
 /** Null when the cancellation carries no refund, else whether the insert landed. */
 async function recordCancellationRefund(
   supabase: ServiceOrRlsClient,
@@ -261,6 +332,30 @@ async function recordCancellationRefund(
     console.error("cancelBookingAction: refund insert failed", error.message);
   }
   return !error;
+}
+
+async function auditCancellation(
+  userId: string,
+  data: {
+    booking_id: string;
+    reason?: string;
+    refund_transaction_id?: string;
+    refund_amount_cents?: number;
+  },
+  refundRecorded: boolean | null,
+): Promise<void> {
+  await recordAudit(userId, "cancel_booking", data.booking_id, {
+    reason: data.reason || null,
+    refund_transaction_id: data.refund_transaction_id ?? null,
+    refund_amount_cents: data.refund_amount_cents ?? null,
+    refund_recorded: refundRecorded,
+  });
+}
+
+function lostCancel(refundTransactionId?: string): BookingActionState {
+  return refundTransactionId
+    ? { status: "error", message: ALREADY_CANCELLED_REFUND }
+    : { status: "ok" };
 }
 
 export async function cancelBookingAction(
@@ -300,14 +395,17 @@ export async function cancelBookingAction(
       message: "Could not find that booking. Try again.",
     };
   }
-  if (booking.status === "cancelled") {
-    return { status: "ok" };
-  }
+  const blocker = await refundBlocker(supabase, user.id, booking, parsed.data);
+  if (blocker) return { status: "error", message: blocker };
+  if (booking.status === "cancelled") return { status: "ok" };
 
-  const { error: updateError } = await supabase
+  // The status guard lets only one of two concurrent cancels record a refund.
+  const { data: cancelled, error: updateError } = await supabase
     .from("bookings")
     .update({ status: "cancelled" })
-    .eq("id", parsed.data.booking_id);
+    .eq("id", parsed.data.booking_id)
+    .neq("status", "cancelled")
+    .select("id");
   if (updateError) {
     console.error("cancelBookingAction failed", updateError.message);
     return {
@@ -315,6 +413,7 @@ export async function cancelBookingAction(
       message: "Could not cancel the booking. Try again.",
     };
   }
+  if (!cancelled?.length) return lostCancel(parsed.data.refund_transaction_id);
 
   const refundRecorded = await recordCancellationRefund(
     supabase,
@@ -322,12 +421,7 @@ export async function cancelBookingAction(
     parsed.data,
   );
 
-  await recordAudit(user.id, "cancel_booking", parsed.data.booking_id, {
-    reason: parsed.data.reason || null,
-    refund_transaction_id: parsed.data.refund_transaction_id ?? null,
-    refund_amount_cents: parsed.data.refund_amount_cents ?? null,
-    refund_recorded: refundRecorded,
-  });
+  await auditCancellation(user.id, parsed.data, refundRecorded);
 
   revalidatePath(`/dashboard/bookings/${parsed.data.booking_id}`);
   revalidatePath("/dashboard/bookings");
@@ -335,7 +429,7 @@ export async function cancelBookingAction(
     ? {
         status: "ok",
         message:
-          "Booking cancelled, but the refund could not be recorded. Check the payment is received and your plan includes refund tracking.",
+          "Booking cancelled, but the refund could not be recorded. Record it from Payments.",
       }
     : { status: "ok" };
 }

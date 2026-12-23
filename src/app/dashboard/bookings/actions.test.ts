@@ -12,9 +12,17 @@ const {
   serviceLinkMock,
   vendorBookingMaybeSingleMock,
   vendorUpdateEqMock,
+  cancelWriteMock,
   refundsInsertMock,
+  refundsSelectMock,
+  paymentReadMock,
+  readVendorPlanMock,
   linkInquiryMock,
 } = vi.hoisted(() => ({
+  refundsSelectMock: vi.fn(),
+  paymentReadMock: vi.fn(),
+  readVendorPlanMock: vi.fn(),
+  cancelWriteMock: vi.fn(),
   getVendorSessionMock: vi.fn(),
   createServiceClientMock: vi.fn(),
   createCheckoutMock: vi.fn(),
@@ -40,18 +48,36 @@ vi.mock("@/lib/admin-audit", () => ({ recordAudit: recordAuditMock }));
 vi.mock("@/lib/inquiry-link", () => ({
   linkInquiryToBooking: linkInquiryMock,
 }));
+vi.mock("@/lib/vendor-entitlement", () => ({
+  readVendorPlan: readVendorPlanMock,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const VENDOR_SUPABASE = {
   from: (table: string) => {
-    if (table === "refunds") return { insert: refundsInsertMock };
+    if (table === "refunds")
+      return {
+        insert: refundsInsertMock,
+        select: () => ({ eq: refundsSelectMock }),
+      };
+    if (table === "transactions")
+      return {
+        select: () => ({ eq: () => ({ maybeSingle: paymentReadMock }) }),
+      };
     if (table !== "bookings") throw new Error(`unexpected table ${table}`);
     return {
       insert: () => ({ select: () => ({ single: insertSingleMock }) }),
       select: () => ({
         eq: () => ({ maybeSingle: vendorBookingMaybeSingleMock }),
       }),
-      update: () => ({ eq: vendorUpdateEqMock }),
+      update: () => ({
+        eq: (...args: unknown[]) =>
+          Object.assign(Promise.resolve(vendorUpdateEqMock(...args)), {
+            neq: (...guard: unknown[]) => ({
+              select: () => cancelWriteMock(...guard),
+            }),
+          }),
+      }),
     };
   },
 };
@@ -68,6 +94,15 @@ const SERVICE_SUPABASE = {
 };
 
 beforeEach(() => {
+  cancelWriteMock
+    .mockReset()
+    .mockResolvedValue({ data: [{ id: "b1" }], error: null });
+  readVendorPlanMock.mockReset().mockResolvedValue("pro");
+  paymentReadMock.mockReset().mockResolvedValue({
+    data: { status: "confirmed", amount_cents: 30000 },
+    error: null,
+  });
+  refundsSelectMock.mockReset().mockResolvedValue({ data: [], error: null });
   getVendorSessionMock
     .mockReset()
     .mockResolvedValue({ supabase: VENDOR_SUPABASE, user: { id: "v1" } });
@@ -399,7 +434,8 @@ describe("cancelBookingAction", () => {
   });
 
   it("surfaces an error when the update fails", async () => {
-    vendorUpdateEqMock.mockResolvedValue({
+    cancelWriteMock.mockResolvedValue({
+      data: null,
       error: { message: "row-level security policy" },
     });
     const { cancelBookingAction } = await import("./actions");
@@ -408,7 +444,37 @@ describe("cancelBookingAction", () => {
     expect(recordAuditMock).not.toHaveBeenCalled();
   });
 
+  const OWNING = {
+    id: "b1",
+    status: "deposit_paid",
+    deposit_transaction_id: VALID_TX_ID,
+    balance_transaction_id: null,
+  };
+  const REFUND = { transactionId: VALID_TX_ID, amountCents: 30000 };
+
+  async function cancelWith(
+    refund = REFUND,
+    booking: Record<string, unknown> = OWNING,
+  ) {
+    vendorBookingMaybeSingleMock.mockResolvedValue({
+      data: booking,
+      error: null,
+    });
+    const { cancelBookingAction } = await import("./actions");
+    return cancelBookingAction(VALID_BOOKING_ID, undefined, refund);
+  }
+
+  function expectUntouched() {
+    expect(vendorUpdateEqMock).not.toHaveBeenCalled();
+    expect(refundsInsertMock).not.toHaveBeenCalled();
+    expect(recordAuditMock).not.toHaveBeenCalled();
+  }
+
   it("records a refund against the given transaction when provided", async () => {
+    vendorBookingMaybeSingleMock.mockResolvedValue({
+      data: OWNING,
+      error: null,
+    });
     const { cancelBookingAction } = await import("./actions");
     const result = await cancelBookingAction(VALID_BOOKING_ID, "Full refund", {
       transactionId: VALID_TX_ID,
@@ -438,6 +504,10 @@ describe("cancelBookingAction", () => {
     refundsInsertMock.mockResolvedValue({
       error: { message: "row-level security policy" },
     });
+    vendorBookingMaybeSingleMock.mockResolvedValue({
+      data: OWNING,
+      error: null,
+    });
     const { cancelBookingAction } = await import("./actions");
     const result = await cancelBookingAction(VALID_BOOKING_ID, undefined, {
       transactionId: VALID_TX_ID,
@@ -456,6 +526,123 @@ describe("cancelBookingAction", () => {
         refund_recorded: false,
       },
     );
+  });
+
+  it.each([
+    ["the whole payment", [], 30001, "S$300.00"],
+    [
+      "what earlier partial refunds leave",
+      [{ refunded_amount_cents: 10000 }, { refunded_amount_cents: 5000 }],
+      15001,
+      "S$150.00",
+    ],
+  ])(
+    "leaves the booking alone when the refund exceeds %s",
+    async (_case, rows, amountCents, largest) => {
+      refundsSelectMock.mockResolvedValue({ data: rows, error: null });
+      const result = await cancelWith({ ...REFUND, amountCents });
+      expect(result.status).toBe("error");
+      expect(result.message).toContain(largest);
+      expectUntouched();
+    },
+  );
+
+  it("cancels and records a refund of exactly what is left", async () => {
+    refundsSelectMock.mockResolvedValue({
+      data: [{ refunded_amount_cents: 10000 }],
+      error: null,
+    });
+    const result = await cancelWith({ ...REFUND, amountCents: 20000 });
+    expect(result).toEqual({ status: "ok" });
+    expect(vendorUpdateEqMock).toHaveBeenCalled();
+    expect(refundsInsertMock).toHaveBeenCalled();
+  });
+
+  it("accepts a refund against the balance payment", async () => {
+    const result = await cancelWith(REFUND, {
+      ...OWNING,
+      deposit_transaction_id: null,
+      balance_transaction_id: VALID_TX_ID,
+    });
+    expect(result.status).toBe("ok");
+  });
+
+  it("refuses a payment that belongs to another booking", async () => {
+    const result = await cancelWith(REFUND, {
+      ...OWNING,
+      deposit_transaction_id: "tx-other",
+    });
+    expect(result.message).toMatch(/not part of this booking/);
+    expectUntouched();
+  });
+
+  it("refuses a payment that has not been received", async () => {
+    paymentReadMock.mockResolvedValue({
+      data: { status: "claimed", amount_cents: 30000 },
+      error: null,
+    });
+    expect((await cancelWith()).status).toBe("error");
+    expectUntouched();
+  });
+
+  it("refuses a refund on the free plan", async () => {
+    readVendorPlanMock.mockResolvedValue("free");
+    expect((await cancelWith()).message).toMatch(/Pro/);
+    expectUntouched();
+  });
+
+  it.each([
+    [
+      "payment",
+      () =>
+        paymentReadMock.mockResolvedValue({
+          data: null,
+          error: { message: "boom" },
+        }),
+    ],
+    [
+      "refunds",
+      () =>
+        refundsSelectMock.mockResolvedValue({
+          data: null,
+          error: { message: "boom" },
+        }),
+    ],
+    ["plan", () => readVendorPlanMock.mockResolvedValue(null)],
+  ])("does not cancel when the %s read fails", async (_name, fail) => {
+    fail();
+    const result = await cancelWith();
+    expect(result.status).toBe("error");
+    expect(result.message).toMatch(/has not been cancelled/);
+    expectUntouched();
+  });
+
+  it("records no refund when another cancel got there first", async () => {
+    cancelWriteMock.mockResolvedValue({ data: [], error: null });
+    const result = await cancelWith();
+    expect(cancelWriteMock).toHaveBeenCalledWith("status", "cancelled");
+    expect(result.message).toMatch(/already cancelled.*Payments/);
+    expect(refundsInsertMock).not.toHaveBeenCalled();
+    expect(recordAuditMock).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 0.4])(
+    "rejects a refund of %s cents instead of ignoring it",
+    async (amountCents) => {
+      const result = await cancelWith({ ...REFUND, amountCents });
+      expect(result.status).toBe("error");
+      expectUntouched();
+    },
+  );
+
+  it("says a refund was not saved when the booking is already cancelled", async () => {
+    const result = await cancelWith(REFUND, {
+      ...OWNING,
+      status: "cancelled",
+    });
+    expect(result.status).toBe("error");
+    expect(result.message).toMatch(/already cancelled.*Payments/);
+    expectUntouched();
   });
 });
 
