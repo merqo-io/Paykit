@@ -15,6 +15,7 @@ import {
 
 import { createBookingAction, type BookingActionState } from "./actions";
 import { Field, MoneyField } from "./field";
+import { submitKeepingValues } from "@/components/submit-keeping-values";
 import { FormError } from "@merqo/ui";
 
 /** `""` unless total/deposit are both valid numbers with a positive remainder. */
@@ -115,7 +116,11 @@ export function NewBookingDialog({
             created for you.
           </DialogDescription>
         </DialogHeader>
-        <form ref={formRef} action={formAction} className="space-y-4">
+        <form
+          ref={formRef}
+          onSubmit={submitKeepingValues(formAction)}
+          className="space-y-4"
+        >
           {prefill && (
             <input type="hidden" name="inquiry_id" value={prefill.inquiryId} />
           )}

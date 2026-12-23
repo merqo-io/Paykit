@@ -5,6 +5,7 @@ import { DataCollectionNotice, FormError } from "@merqo/ui";
 import { Button, Checkbox, Input, Label, Textarea } from "@merqo/ui/primitives";
 
 import { submitInquiryAction, type InquiryActionState } from "./actions";
+import { submitKeepingValues } from "@/components/submit-keeping-values";
 
 export type InquiryFormProps = {
   publicId: string;
@@ -38,7 +39,11 @@ export function InquiryForm({
   }
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form
+      action={formAction}
+      onSubmit={submitKeepingValues(formAction)}
+      className="space-y-5"
+    >
       <div className="space-y-1">
         <h1 className="font-display text-2xl font-semibold text-balance">
           {businessName}
