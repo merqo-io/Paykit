@@ -105,7 +105,9 @@ nothing acts on it yet. The claim, unclaim and confirm routes share one pipeline
 callback to the owning kit's `kit_api_keys.callback_url`, when one is set
 (`src/lib/payment-status-callback.ts`). It is a hint that the transaction changed, sent
 after the response and never awaited; the kit reads the status back with the
-lookup above. Checkout creation itself
+lookup above. A timeout, network error, 408, 429 or 5xx is retried twice, each
+time with the transaction's current status, and a delivery that still fails is
+recorded in `ops_events`. Checkout creation itself
 goes through a pluggable `PaymentProvider` seam
 (`src/lib/payments/provider.ts`) — today's only registered provider is
 `direct`, wrapping the existing PayNow/pointer builder unchanged, so a
