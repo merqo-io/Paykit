@@ -31,11 +31,12 @@ vi.mock("@/lib/transactions", () => ({
   countTransactionsBefore: countBeforeMock,
 }));
 vi.mock("./refunded-totals", () => ({
-  refundedCentsByTransaction: vi.fn().mockResolvedValue({}),
+  readRefundedCents: refundedMock,
 }));
 vi.mock("@/lib/ledger-proof", () => ({
   transactionIdsWithProof: vi.fn().mockResolvedValue(new Set()),
 }));
+const { refundedMock } = vi.hoisted(() => ({ refundedMock: vi.fn() }));
 const { redirectMock } = vi.hoisted(() => ({ redirectMock: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -72,6 +73,7 @@ beforeEach(() => {
   queryTransactionsMock.mockReset();
   countBeforeMock.mockReset().mockResolvedValue(0);
   redirectMock.mockReset();
+  refundedMock.mockReset().mockResolvedValue({});
 });
 
 describe("TransactionsPage", () => {
@@ -84,6 +86,17 @@ describe("TransactionsPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/no payments yet/i)).toBeInTheDocument();
     expect(screen.queryByText("Ledger")).not.toBeInTheDocument();
+  });
+
+  it("says refunds could not load instead of passing rows off as unrefunded", async () => {
+    readVendorPlanMock.mockResolvedValue("pro");
+    queryTransactionsMock.mockResolvedValue(ok([TX]));
+    refundedMock.mockResolvedValue(null);
+    await renderPage();
+    expect(
+      screen.getByText("Refunds could not load. Refresh to try again."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("A-001")).toBeInTheDocument();
   });
 
   it("hides the Refund column for a Free vendor and treats a null plan as Free", async () => {

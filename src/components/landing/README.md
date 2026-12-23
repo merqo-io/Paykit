@@ -45,7 +45,8 @@ sign-in/dashboard link.
   day tiles and a bar chart by day, all derived from one set of sample days
   in plain HTML; Kit and Created columns hide on phones). Each block has its
   point beside it (ledger and refund tracking that only records; reports with
-  CSV; search, full reports, CSV and refunds marked as paid), with no numerals. Labelled as sample data; imports nothing from the
+  CSV; Free's 30-day history, and search, full history, full reports, CSV and
+  refunds marked as paid), with no numerals. Labelled as sample data; imports nothing from the
   dashboard.
 - `status.tsx` - `STATUS` (labels and tones copied from the dashboard's
   `TransactionStatusBadge`) and `StatusPill`, so one colour means one state

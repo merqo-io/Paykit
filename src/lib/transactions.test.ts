@@ -453,13 +453,13 @@ describe("hasConfirmedTransaction", () => {
     expect(statusMock).toHaveBeenCalledWith("status", "confirmed");
   });
 
-  it("is false with no rows or on a query error", async () => {
+  it("is false with no rows and null on a query error", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { hasConfirmedTransaction } = await import("./transactions");
     eqClient({ count: 0, error: null });
     expect(await hasConfirmedTransaction("v1")).toBe(false);
     eqClient({ count: null, error: { message: "boom" } });
-    expect(await hasConfirmedTransaction("v1")).toBe(false);
+    expect(await hasConfirmedTransaction("v1")).toBeNull();
     errorSpy.mockRestore();
   });
 });

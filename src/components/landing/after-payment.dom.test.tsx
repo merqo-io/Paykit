@@ -77,7 +77,9 @@ it("counts payments from the chart's days", () => {
 it("says search, full reports and the CSV download are on paid plans", () => {
   const { container } = render(<AfterPayment />);
   const text = container.textContent;
-  expect(text).toContain("Search by reference is on paid plans.");
+  expect(text).toContain(
+    "Free shows the last 30 days; search and full history are on paid plans.",
+  );
   expect(text).toContain(
     "Full reports and the CSV download are on paid plans; Free shows today and yesterday.",
   );

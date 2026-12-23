@@ -200,7 +200,7 @@ provide authorization.
 client; `queryTransactions(vendorId, query)` returns one filtered page (window, status, search) with an exact count; Free callers get their window from `resolveListRange` in `free-limits.ts`,
 `hasConfirmedTransaction` head-counts any confirmed payment for the onboarding checklist, and `countTransactionsBefore` counts hidden older rows (both service role, since RLS hides older rows from Free) (claimed ones are shown, so not counted) and `listConfirmedBetween`
 reads a bounded window for the Free totals; `claimedTxCount` is the head-only RLS-scoped count behind the Payments badge, `claimedTxSummary` an RLS-scoped count and SGD-cent total of claimed (awaiting
-confirmation) transactions and `confirmedTotals` this month's and today's confirmed takings net of refunds from one read, both for the dashboard home. All three return `null` when a read fails, so an outage is never shown as zero. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
+confirmation) transactions and `confirmedTotals` this month's and today's confirmed takings net of refunds from one read, both for the dashboard home. All three, and `hasConfirmedTransaction`, return `null` when a read fails, so an outage is never shown as zero. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
 partial collections on later errors; it does not provide a transaction snapshot.
 `list-all-users.ts` paginates auth users and reports its safety ceiling as failure.
 `admin-data.ts` performs team-console service-role reads; callers must apply the

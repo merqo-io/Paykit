@@ -66,7 +66,11 @@ history older than 30 days.
 The three tiles come from `claimedTxSummary` and `confirmedTotals` (one read
 for both confirmed tiles); a failed read shows "Could not load" on its tiles,
 and `dashboard-nav.tsx` shows no Payments count rather than zero. Recent
-payments show `RefundedNote` under the status.
+payments show `RefundedNote` under the status, and say when they or the refunds
+could not load. A failed payment-config read is not treated as "no setup": the
+totals and payments stay, only the Payment method section says it could not
+load. The checklist is hidden when the config, preferences or
+confirmed-payment read fails.
 `onboarding-actions.ts` holds the writes: `dismissOnboarding`, `reopenOnboarding`
 (for a later "Setup guide" entry) and `markQrPreviewed` (called by the payment
 setup form when the live QR preview first renders). All are best-effort and

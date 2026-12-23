@@ -7,6 +7,7 @@ import {
   hasConfirmedTransaction,
   queryTransactions,
   type Takings,
+  type TransactionPage,
 } from "@/lib/transactions";
 import { isPaidPlan } from "@/lib/free-limits";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
@@ -16,7 +17,8 @@ import { getConfig } from "./config/actions";
 import type { VendorPaymentConfig } from "@/lib/types";
 import { TransactionStatusBadge } from "./transactions/transaction-status-badge";
 import { RefundedNote } from "./transactions/refunded-note";
-import { refundedCentsByTransaction } from "./transactions/refunded-totals";
+import { readRefundedCents } from "./transactions/refunded-totals";
+import { RefundsUnavailable } from "./transactions/refunds-unavailable";
 import {
   DataTable,
   EmptyState,
@@ -64,10 +66,10 @@ function paymentMethodSummary(config: VendorPaymentConfig): {
   };
 }
 
-const LOAD_FAILED_CAPTION = "Could not load. Refresh to try again.";
+const LOAD_FAILED = "Could not load. Refresh to try again.";
 
 function confirmedTile(totals: Takings | undefined, noun: string) {
-  if (!totals) return { value: "—", caption: LOAD_FAILED_CAPTION };
+  if (!totals) return { value: "—", caption: LOAD_FAILED };
   return {
     value: formatMoney(totals.cents),
     caption: `${totals.count} ${noun}${totals.count === 1 ? "" : "s"}`,
@@ -75,7 +77,7 @@ function confirmedTile(totals: Takings | undefined, noun: string) {
 }
 
 function waitingTile(waiting: Takings | null) {
-  if (!waiting) return { value: "—", caption: LOAD_FAILED_CAPTION };
+  if (!waiting) return { value: "—", caption: LOAD_FAILED };
   const noun = waiting.count === 1 ? "payment" : "payments";
   return {
     value: formatMoney(waiting.cents),
@@ -106,6 +108,7 @@ async function loadOnboarding(
   const hasConfirmed = eligible
     ? await hasConfirmedTransaction(vendorId)
     : false;
+  if (hasConfirmed === null) return null;
 
   // tour_seen_at is deliberately not written on Home: it only marks vendors who
   // finished the retired tour, so stamping it on first visit would hide the
@@ -119,6 +122,108 @@ async function loadOnboarding(
   });
 }
 
+function RecentPayments({
+  recent,
+  refundedCents,
+  isPaid,
+}: {
+  recent: TransactionPage;
+  refundedCents: Record<string, number> | null;
+  isPaid: boolean;
+}) {
+  return (
+    <Section title="Recent payments" className="mt-8">
+      {recent.failed ? (
+        <p role="alert" className="text-sm text-muted-foreground">
+          {LOAD_FAILED}
+        </p>
+      ) : (
+        <DataTable
+          rows={recent.rows}
+          getRowKey={(tx) => tx.id}
+          emptyState={<EmptyState title="No payments yet." />}
+          columns={[
+            {
+              header: "Amount",
+              align: "end",
+              cell: (tx) => (
+                // No per-payment page exists yet, so a row opens the ledger (filtered to its reference on paid plans).
+                <Link
+                  href={
+                    isPaid
+                      ? `/dashboard/transactions?q=${encodeURIComponent(tx.order_ref)}`
+                      : "/dashboard/transactions"
+                  }
+                  className="-my-2 inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
+                >
+                  <Money cents={tx.amount_cents} />
+                </Link>
+              ),
+            },
+            {
+              header: "Kit",
+              // Dropped on phones so Amount, Status and Date fit at 390px.
+              className: "hidden sm:table-cell",
+              cell: (tx) => tx.kit_slug,
+            },
+            {
+              header: "Status",
+              cell: (tx) => (
+                <div className="flex flex-col items-start gap-1">
+                  <TransactionStatusBadge status={tx.status} />
+                  <RefundedNote tx={tx} refundedCents={refundedCents ?? {}} />
+                </div>
+              ),
+            },
+            {
+              header: "Date",
+              align: "end",
+              cell: (tx) => <Timestamp value={tx.created_at} variant="date" />,
+            },
+          ]}
+        />
+      )}
+      {refundedCents === null && <RefundsUnavailable />}
+      {recent.rows.length > 0 && (
+        <Link
+          href="/dashboard/transactions"
+          className="inline-block text-sm underline underline-offset-4"
+        >
+          View all payments
+        </Link>
+      )}
+    </Section>
+  );
+}
+
+/** `config` is undefined when it could not be read. */
+function PaymentMethod({
+  config,
+}: {
+  config: VendorPaymentConfig | undefined;
+}) {
+  const summary = config && paymentMethodSummary(config);
+  return (
+    <Section title="Payment method" className="mt-8">
+      {summary ? (
+        <p className="truncate text-sm font-medium">
+          {`${summary.kindLabel} · ${summary.identifier}`}
+        </p>
+      ) : (
+        <p role="alert" className="text-sm text-muted-foreground">
+          {LOAD_FAILED}
+        </p>
+      )}
+      <Link
+        href="/dashboard/config"
+        className="inline-block text-sm underline underline-offset-4"
+      >
+        Edit payment setup
+      </Link>
+    </Section>
+  );
+}
+
 export default async function DashboardPage() {
   const { supabase, user } = await getVendorSession("/dashboard");
 
@@ -128,29 +233,37 @@ export default async function DashboardPage() {
     `${sgDayKey(now).slice(0, 7)}-01`,
   ).toISOString();
 
-  const [config, toConfirm, confirmed, recent, { data: prefs }] =
-    await Promise.all([
-      getConfig(),
-      claimedTxSummary(user.id),
-      confirmedTotals(user.id, { monthStartIso, todayStartIso }),
-      queryTransactions(user.id, { page: 1, pageSize: 5 }),
-      supabase
-        .from("vendor_prefs")
-        .select("tour_seen_at, onboarding_dismissed_at, qr_previewed_at")
-        .eq("vendor_id", user.id)
-        .maybeSingle(),
-    ]);
+  const [configRead, toConfirm, confirmed, recent, prefs] = await Promise.all([
+    getConfig(),
+    claimedTxSummary(user.id),
+    confirmedTotals(user.id, { monthStartIso, todayStartIso }),
+    queryTransactions(user.id, { page: 1, pageSize: 5 }),
+    supabase
+      .from("vendor_prefs")
+      .select("tour_seen_at, onboarding_dismissed_at, qr_previewed_at")
+      .eq("vendor_id", user.id)
+      .maybeSingle(),
+  ]);
 
   // The ledger only honours `q` for paid plans, so Free rows link unfiltered.
   const isPaid = isPaidPlan(await readVendorPlan(supabase, user.id));
 
-  const onboarding = await loadOnboarding(user.id, config?.kind ?? null, prefs);
+  // The checklist derives from both reads; a failed one would show done steps as missing.
+  const onboarding =
+    configRead.ok && !prefs.error
+      ? await loadOnboarding(
+          user.id,
+          configRead.config?.kind ?? null,
+          prefs.data,
+        )
+      : null;
+  const checklist = onboarding && <OnboardingChecklist state={onboarding} />;
 
-  if (!config) {
+  if (configRead.ok && !configRead.config) {
     return (
       <PageContainer width="form">
         <PageHeader responsive title="Home" />
-        <OnboardingChecklist state={onboarding} />
+        {checklist}
         <ElevatedCard as="section" className="space-y-3 p-6">
           <h2 className="text-xl font-semibold">
             Add your PayNow details to start taking payments
@@ -170,18 +283,18 @@ export default async function DashboardPage() {
     );
   }
 
-  const refundedCents = await refundedCentsByTransaction(
+  const config = (configRead.ok && configRead.config) || undefined;
+  const refundedCents = await readRefundedCents(
     supabase,
     recent.rows.map((tx) => tx.id),
   );
   // An unread queue may hold payments, so only a known count changes the link.
   const hasWaiting = toConfirm !== null && toConfirm.count > 0;
-  const methodSummary = paymentMethodSummary(config);
   return (
     <PageContainer>
       <PageHeader responsive title="Home" />
 
-      <OnboardingChecklist state={onboarding} />
+      {checklist}
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile
@@ -216,72 +329,13 @@ export default async function DashboardPage() {
         {hasWaiting ? "Review these payments" : "View payments"}
       </Link>
 
-      <Section title="Recent payments" className="mt-8">
-        <DataTable
-          rows={recent.rows}
-          getRowKey={(tx) => tx.id}
-          emptyState={<EmptyState title="No payments yet." />}
-          columns={[
-            {
-              header: "Amount",
-              align: "end",
-              cell: (tx) => (
-                // No per-payment page exists yet, so a row opens the ledger (filtered to its reference on paid plans).
-                <Link
-                  href={
-                    isPaid
-                      ? `/dashboard/transactions?q=${encodeURIComponent(tx.order_ref)}`
-                      : "/dashboard/transactions"
-                  }
-                  className="-my-2 inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
-                >
-                  <Money cents={tx.amount_cents} />
-                </Link>
-              ),
-            },
-            {
-              header: "Kit",
-              // Dropped on phones so Amount, Status and Date fit at 390px.
-              className: "hidden sm:table-cell",
-              cell: (tx) => tx.kit_slug,
-            },
-            {
-              header: "Status",
-              cell: (tx) => (
-                <div className="flex flex-col items-start gap-1">
-                  <TransactionStatusBadge status={tx.status} />
-                  <RefundedNote tx={tx} refundedCents={refundedCents} />
-                </div>
-              ),
-            },
-            {
-              header: "Date",
-              align: "end",
-              cell: (tx) => <Timestamp value={tx.created_at} variant="date" />,
-            },
-          ]}
-        />
-        {recent.rows.length > 0 && (
-          <Link
-            href="/dashboard/transactions"
-            className="inline-block text-sm underline underline-offset-4"
-          >
-            View all payments
-          </Link>
-        )}
-      </Section>
+      <RecentPayments
+        recent={recent}
+        refundedCents={refundedCents}
+        isPaid={isPaid}
+      />
 
-      <Section title="Payment method" className="mt-8">
-        <p className="truncate text-sm font-medium">
-          {`${methodSummary.kindLabel} · ${methodSummary.identifier}`}
-        </p>
-        <Link
-          href="/dashboard/config"
-          className="inline-block text-sm underline underline-offset-4"
-        >
-          Edit payment setup
-        </Link>
-      </Section>
+      <PaymentMethod config={config} />
     </PageContainer>
   );
 }

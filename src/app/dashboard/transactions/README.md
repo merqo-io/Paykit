@@ -24,6 +24,8 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   horizontally scrollable wrapper at every width; the Kit and Created columns are `hidden sm:table-cell`, and on phones the Status, Proof and Refund columns are hidden too: Status shows under the amount and Proof/Refund fold into one stacked `Actions` cell (`sm:hidden`), so Refund fits a 390px viewport without scrolling. The Refund gate (Pro and confirmed) is the shared `canRefund` in `transaction-table.tsx`.
 - `refunded-note.tsx` — `RefundedNote({ tx, refundedCents })`: the "Refunded" /
   "Partly refunded" marker, used by the table and by Home's recent payments.
+- `refunds-unavailable.tsx` — `RefundsUnavailable`: the line under this list and
+  Home's recent payments when `readRefundedCents` returns `null`.
 - `transaction-notices.tsx` — `HiddenNote` (older payments Free hides) and `FreeRangeNote` ("Free shows the
   last 30 days."). A failed read renders the shared `ListError` ("Couldn't load payments"); the filter select uses `FILTER_SELECT_CLASS`.
 - `transaction-status-badge.tsx` — `TransactionStatusBadge({ status })`
@@ -90,7 +92,7 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   action — it only validates shape/UX. Also appends an `admin_audit` row
   (`recordAudit()`, imported from `lib/admin-audit.ts`) so a vendor's own
   refund is reconstructable later, not just admin-console actions.
-- `refunded-totals.ts` — `refundedCentsByTransaction` sums the vendor's `refunds` rows per transaction id for the page. A refund is its own row and never changes `transactions.status`, so the table reads these totals to show "Refunded" / "Partly refunded" and to hide Refund once the amount is fully refunded; `refunded-totals.test.ts` covers it.
+- `refunded-totals.ts` — `readRefundedCents` sums the vendor's `refunds` rows per transaction id for the page, or returns `null` on a failed read; `refundedCentsByTransaction` is the same with an empty result on failure, used by the booking page. A refund is its own row and never changes `transactions.status`, so the table reads these totals to show "Refunded" / "Partly refunded" and to hide Refund once the amount is fully refunded; `refunded-totals.test.ts` covers it.
 - `actions.test.ts` — unit coverage for `issueRefundAction`.
 - `page.dom.test.tsx` — awaits `TransactionsPage()` directly and renders
   the result (same pattern as `dashboard/layout.dom.test.tsx`), with

@@ -184,7 +184,7 @@ export function AfterPayment() {
             <div className="space-y-6">
               <Point
                 title="One ledger for every payment."
-                body="Each payment across every kit sits in one list with its status. Search by reference is on paid plans."
+                body="Each payment across every kit sits in one list with its status. Free shows the last 30 days; search and full history are on paid plans."
               />
               <Point
                 title="Refunds are recorded, not paid."
