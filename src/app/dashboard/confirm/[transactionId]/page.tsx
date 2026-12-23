@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ElevatedCard, Money } from "@merqo/ui";
+import { uuidSchema } from "@/lib/api-schemas";
 import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch, familyReturnUrl } from "@/lib/return-to";
 import { requireOwnTransaction } from "@/lib/vendor-transaction";
@@ -78,6 +79,39 @@ function ProofSection({
   );
 }
 
+/** Why accepting deserves a second look, or undefined for a claim backed by a clean screenshot. */
+function acceptWarning(
+  tx: Transaction,
+  evidence: Evidence | null,
+): string | undefined {
+  if (tx.status !== "claimed")
+    return "The customer has not marked this as paid.";
+  if (!evidence?.proof_url) return "There is no payment screenshot.";
+  const reasons = [
+    evidence.signals.amount_match === false &&
+      "The amount was not found in the screenshot.",
+    evidence.signals.duplicate_of &&
+      "This screenshot is the same as another payment's.",
+  ].filter(Boolean);
+  return reasons.length > 0 ? reasons.join(" ") : undefined;
+}
+
+// Where a vendor who did not arrive from another app goes once this is settled.
+function paykitLink(orderRef: string): { href: string; label: string } {
+  const [kind, id, part, ...rest] = orderRef.split(":");
+  const isBooking =
+    kind === "booking" &&
+    (part === "deposit" || part === "balance") &&
+    rest.length === 0 &&
+    uuidSchema.safeParse(id).success;
+  return isBooking
+    ? { href: `/dashboard/bookings/${id}`, label: "Back to booking" }
+    : {
+        href: "/dashboard/transactions?status=claimed",
+        label: "Back to payments",
+      };
+}
+
 const KNOWN_STATUSES = new Set(["pending", "claimed", "confirmed"]);
 
 export default async function ConfirmPage({
@@ -97,6 +131,7 @@ export default async function ConfirmPage({
   const tx = await requireOwnTransaction(supabase, user.id, transactionId);
   const evidence = await loadEvidence(tx, supabase, user.id);
   const returnTo = familyReturnUrl(rawSearch.return_to) ?? undefined;
+  const doneLink = paykitLink(tx.order_ref);
 
   return (
     <PageShell title="Confirm payment" width="form">
@@ -120,13 +155,19 @@ export default async function ConfirmPage({
         <ProofSection tx={tx} evidence={evidence} />
 
         {tx.status === "confirmed" && (
-          <DoneNotice message="Payment accepted." backTo={returnTo} />
+          <DoneNotice
+            message="Payment accepted."
+            backTo={returnTo ?? doneLink.href}
+            backLabel={returnTo ? undefined : doneLink.label}
+          />
         )}
         {(tx.status === "pending" || tx.status === "claimed") && (
           <ResolveButtons
             transactionId={tx.id}
             canDecline={tx.status === "claimed"}
             returnTo={returnTo}
+            acceptWarning={acceptWarning(tx, evidence)}
+            doneLink={doneLink}
           />
         )}
       </ElevatedCard>

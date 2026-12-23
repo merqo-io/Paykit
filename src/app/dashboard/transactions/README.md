@@ -123,3 +123,7 @@ Buttons, inputs, dialogs, badges and the other shared primitives here are import
 Timestamps display through `Timestamp` (or `formatDate`/`formatDateTime`) from `@merqo/ui`, always in Asia/Singapore so server and client render identically (no hydration mismatch).
 
 Signed-out and stale-terms vendors come back here after sign-in or terms acceptance: the page passes its own path and query to `getVendorSession` as `returnTo`.
+
+## Review link
+
+Claimed rows link to `/dashboard/confirm/[id]` for every plan: under the status badge on wider screens and in the `Actions` cell on phones, which appears whenever a row is claimed.

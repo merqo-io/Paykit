@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { AsyncSubmitButton, FormError } from "@merqo/ui";
+import { AsyncSubmitButton, FormError, formatMoney } from "@merqo/ui";
 import {
   Dialog,
   DialogContent,
@@ -40,12 +40,15 @@ export function CancelBookingDialog({
   depositTx = null,
   balanceTx = null,
   isPro = true,
+  refundedCents = {},
 }: {
   bookingId: string;
   depositTx?: Transaction | null;
   balanceTx?: Transaction | null;
   /** Refund tracking is Pro-gated; free vendors see a hint instead. */
   isPro?: boolean;
+  /** Cents already refunded, per transaction id. */
+  refundedCents?: Record<string, number>;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -55,17 +58,29 @@ export function CancelBookingDialog({
   const [pending, start] = useTransition();
 
   const refundTx = refundableTransaction(depositTx, balanceTx);
+  const refundLeftCents = refundTx
+    ? Math.max(refundTx.amount_cents - (refundedCents[refundTx.id] ?? 0), 0)
+    : 0;
 
   function onConfirm() {
     setError(null);
     setAmountError(null);
     const wantsRefund =
-      Boolean(refundTx) && isPro && refundAmount.trim() !== "";
+      refundLeftCents > 0 && isPro && refundAmount.trim() !== "";
     if (
       wantsRefund &&
       (!Number.isFinite(Number(refundAmount)) || Number(refundAmount) <= 0)
     ) {
       setAmountError("Enter an amount greater than 0.");
+      return;
+    }
+    if (
+      wantsRefund &&
+      Math.round(Number(refundAmount) * 100) > refundLeftCents
+    ) {
+      setAmountError(
+        `The most you can refund is ${formatMoney(refundLeftCents)}.`,
+      );
       return;
     }
     start(async () => {
@@ -126,7 +141,12 @@ export function CancelBookingDialog({
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
-          {refundTx && isPro && (
+          {refundTx && isPro && refundLeftCents === 0 && (
+            <p className="text-sm text-muted-foreground">
+              This payment is already fully refunded.
+            </p>
+          )}
+          {isPro && refundLeftCents > 0 && (
             <MoneyField
               id="cancel_refund_amount"
               label="Refund amount (optional)"
@@ -136,6 +156,7 @@ export function CancelBookingDialog({
                 setAmountError(null);
               }}
               placeholder="0.00"
+              hint={`Up to ${formatMoney(refundLeftCents)}`}
               error={amountError}
             />
           )}

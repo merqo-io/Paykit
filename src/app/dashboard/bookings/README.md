@@ -113,3 +113,7 @@ Signed-out and stale-terms vendors come back here after sign-in or terms accepta
 The new-inquiry and balance-due-soon badges use the `warning` tone instead of palette amber.
 
 The list sections ("Inquiries" and "Your bookings") are `@merqo/ui` `Section`s, and the empty inquiry list uses its `EmptyState`. The phone-only card list and the GET filter form stay local: there is no shared equivalent.
+
+## Cancel with a refund
+
+Cancelling cannot be undone, so `cancelBookingAction` checks a requested refund before it writes (`refundBlocker`): the payment is this booking's deposit or balance, it is received, the plan allows refunds and the amount fits what is left after earlier refunds. A failed check or read leaves the booking as it was. A refund insert that still fails leaves the booking cancelled and tells the vendor to record it from Payments.

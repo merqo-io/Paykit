@@ -171,3 +171,36 @@ describe("TransactionTable refunds", () => {
     ).toBeGreaterThan(0);
   });
 });
+
+describe("TransactionTable review link", () => {
+  it.each([false, true])(
+    "links claimed rows to the accept screen on desktop and phone (pro: %s)",
+    (isPro) => {
+      render(
+        <TransactionTable
+          transactions={[{ ...TX, status: "claimed" }]}
+          isPro={isPro}
+        />,
+      );
+      const links = screen.getAllByRole("link", {
+        name: "Review payment A-001",
+      });
+      expect(links).toHaveLength(2);
+      for (const link of links) {
+        expect(link).toHaveAttribute("href", "/dashboard/confirm/tx1");
+        expect(link).toHaveClass("min-h-11");
+      }
+      expect(links[1].closest("td")).toHaveClass("sm:hidden");
+    },
+  );
+
+  it.each(["pending", "confirmed"] as const)(
+    "offers no review link on a %s row",
+    (status) => {
+      render(
+        <TransactionTable transactions={[{ ...TX, status }]} isPro={false} />,
+      );
+      expect(screen.queryByRole("link", { name: /review/i })).toBeNull();
+    },
+  );
+});
