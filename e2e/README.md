@@ -11,7 +11,8 @@ Playwright end-to-end smoke tests. They need only `pnpm dev` and
   hero heading, and `/login` renders its "Continue with Google"
   button.
 - `auth-guard.spec.ts` — signed-out route protection: `/dashboard` and
-  `/dashboard/transactions` redirect to `/login`. `src/proxy.ts` resolves
+  `/dashboard/transactions` and a deep link with a query redirect to
+  `/login?next=<that path>`. `src/proxy.ts` resolves
   `user: null` locally when there is no session cookie, so the redirect fires
   without a database.
 - `pay-page.spec.ts` — the hosted pay page's refusals: no token, an empty,
