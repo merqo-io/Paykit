@@ -1,7 +1,14 @@
 import { after } from "next/server";
-import { postKitCallback } from "@merqo/ui/kit-api";
+import {
+  postKitCallback,
+  type KitCallbackResult,
+  type KitCallbackTarget,
+} from "@merqo/ui/kit-api";
 import { createServiceClient } from "@/lib/supabase/server";
-import { paymentStatusCallbackSchema } from "@/lib/api-schemas";
+import {
+  paymentStatusCallbackSchema,
+  type PaymentStatusCallback,
+} from "@/lib/api-schemas";
 import { recordOpsEvent } from "@/lib/ops-events";
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
@@ -14,16 +21,81 @@ export type CallbackTransaction = {
   status: string;
 };
 
+const ATTEMPT_TIMEOUT_MS = 5_000;
+// The waits before the second and third attempts. With the per-attempt limit
+// a run spends at most 19 seconds sending and waiting, which leaves room
+// inside the function's lifetime that `after` work shares with its request.
+const RETRY_DELAYS_MS = [1_000, 3_000];
+
+/** Whether the same request could succeed if sent again. */
+function isTransient(result: KitCallbackResult): boolean {
+  if (result.ok) return false;
+  if (result.reason === "timeout" || result.reason === "network_error")
+    return true;
+  const status = result.status ?? 0;
+  return status === 408 || status === 429 || status >= 500;
+}
+
+/** `gone` when the row no longer exists, null when it cannot be read. */
+async function readCurrentStatus(
+  supabase: ServiceClient,
+  id: string,
+): Promise<string | null> {
+  try {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("status")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) {
+      console.error("notifyKitPaymentStatus: status read failed", id);
+      return null;
+    }
+    return data ? data.status : "gone";
+  } catch {
+    console.error("notifyKitPaymentStatus: status read failed", id);
+    return null;
+  }
+}
+
+/** Posts `payload`, retrying while the failure could be passing. */
+async function deliver(
+  supabase: ServiceClient,
+  target: KitCallbackTarget,
+  payload: PaymentStatusCallback,
+): Promise<KitCallbackResult> {
+  const send = (body: PaymentStatusCallback) =>
+    postKitCallback(target, body, { timeoutMs: ATTEMPT_TIMEOUT_MS });
+
+  let result = await send(payload);
+  for (const delay of RETRY_DELAYS_MS) {
+    if (!isTransient(result)) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    const status = await readCurrentStatus(supabase, payload.transaction_id);
+    if (status === "gone") break;
+    const current = paymentStatusCallbackSchema.safeParse({
+      ...payload,
+      status,
+    });
+    // Without a readable status this attempt is skipped: sending the old one
+    // could tell the kit something that is no longer true.
+    if (current.success) result = await send(current.data);
+  }
+  return result;
+}
+
 /**
  * Tells the kit that owns a transaction that its status changed. The target
  * is the transaction's own `kit_slug`, not whichever kit made the request, so
  * a change paykit makes by itself reaches the right kit too.
  *
- * Best effort: a kit with no callback configured is skipped silently, every
- * failure is logged and swallowed, and the request is abandoned 5 seconds
- * after it is sent. A request that was sent and failed is also recorded in
- * `ops_events` for Merqo. The receiver treats the body as a hint and reads the status back,
- * so a lost or repeated call can never leave it holding a wrong status.
+ * Best effort: a kit with no callback configured is skipped silently and every
+ * failure is logged and swallowed. A timeout, network error, 408, 429 or 5xx
+ * is retried twice; each retry sends the status the transaction has by then,
+ * so a late one cannot report an older status. A delivery that still failed,
+ * or a kit whose callback settings cannot be used, is recorded once in
+ * `ops_events` for Merqo. The receiver treats the body as a hint and reads the
+ * status back, so a repeated call is harmless.
  */
 export async function notifyKitPaymentStatus(
   tx: CallbackTransaction,
@@ -57,6 +129,7 @@ export async function notifyKitPaymentStatus(
         "notifyKitPaymentStatus: kit_api_keys lookup failed",
         error.message,
       );
+      await recordFailure(supabase, "callback_lookup_failed");
       return;
     }
     if (!data?.callback_url && !data?.callback_secret) return;
@@ -64,10 +137,12 @@ export async function notifyKitPaymentStatus(
       console.error(
         `notifyKitPaymentStatus: ${tx.kit_slug} has only one of callback_url and callback_secret set`,
       );
+      await recordFailure(supabase, "callback_config_incomplete");
       return;
     }
 
-    const result = await postKitCallback(
+    const result = await deliver(
+      supabase,
       { url: data.callback_url, secret: data.callback_secret },
       body.data,
     );
