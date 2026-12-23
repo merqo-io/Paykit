@@ -58,10 +58,15 @@ for page render/data failures; it offers "Try again" and a "Back to dashboard" l
 - `layout.tsx` labels the account menu with `accountLabel(user, stall_name)` from `@merqo/ui`: the stall name, else the auth name, else the email local part.
 
 `page.tsx` (Home, titled "Home") renders the "Get set up" checklist above the summary, from
-`lib/onboarding.ts`: step 1 is a payment config row, step 2 is
+`lib/onboarding.ts`: step 1 is a payment config row, step 2 (PayNow configs
+only, since a payment link or QR image has nothing to preview) is
 `vendor_prefs.qr_previewed_at`, step 3 is any `confirmed` transaction, checked
 through `hasConfirmedTransaction` (service role) because RLS hides a Free vendor's
 history older than 30 days.
+The three tiles come from `claimedTxSummary` and `confirmedTotals` (one read
+for both confirmed tiles); a failed read shows "Could not load" on its tiles,
+and `dashboard-nav.tsx` shows no Payments count rather than zero. Recent
+payments show `RefundedNote` under the status.
 `onboarding-actions.ts` holds the writes: `dismissOnboarding`, `reopenOnboarding`
 (for a later "Setup guide" entry) and `markQrPreviewed` (called by the payment
 setup form when the live QR preview first renders). All are best-effort and

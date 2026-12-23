@@ -73,3 +73,12 @@ it("counts payments from the chart's days", () => {
   render(<AfterPayment />);
   expect(screen.getByText("38")).toBeInTheDocument();
 });
+
+it("says search, full reports and the CSV download are on paid plans", () => {
+  const { container } = render(<AfterPayment />);
+  const text = container.textContent;
+  expect(text).toContain("Search by reference is on paid plans.");
+  expect(text).toContain(
+    "Full reports and the CSV download are on paid plans; Free shows today and yesterday.",
+  );
+});

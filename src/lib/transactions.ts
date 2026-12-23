@@ -113,10 +113,13 @@ export async function txCountThisMonth(vendorId: string): Promise<number> {
   return data ?? 0;
 }
 
-/** Payments a customer has marked paid that the vendor has not yet confirmed: how many and the SGD cents they add up to. */
+/** A count of payments and the SGD cents they add up to. */
+export type Takings = { count: number; cents: number };
+
+/** Payments a customer has marked paid that the vendor has not yet confirmed. Null when the read fails, so an outage never reads as nothing waiting. */
 export async function claimedTxSummary(
   vendorId: string,
-): Promise<{ count: number; cents: number }> {
+): Promise<Takings | null> {
   const supabase = await createServerClient();
   try {
     const rows = await readAllRows<{ amount_cents: number }>((from, to) =>
@@ -134,12 +137,12 @@ export async function claimedTxSummary(
     };
   } catch (error) {
     console.error("claimedTxSummary failed", error);
-    return { count: 0, cents: 0 };
+    return null;
   }
 }
 
-/** How many payments are claimed and awaiting confirmation. A head-only count: no rows are read, so it stays cheap on every dashboard render. */
-export async function claimedTxCount(vendorId: string): Promise<number> {
+/** How many payments are claimed and awaiting confirmation, null when the read fails. A head-only count: no rows are read, so it stays cheap on every dashboard render. */
+export async function claimedTxCount(vendorId: string): Promise<number | null> {
   try {
     const supabase = await createServerClient();
     const { count, error } = await supabase
@@ -151,39 +154,55 @@ export async function claimedTxCount(vendorId: string): Promise<number> {
     return count ?? 0;
   } catch (error) {
     console.error("claimedTxCount failed", error);
-    return 0;
+    return null;
   }
 }
 
-/** Payments confirmed at or after `sinceIso` (by confirmation time, not creation), as a count and SGD cents, net of refunds, from the same rows. */
-export async function confirmedSince(
+/**
+ * Takings confirmed this month and today (by confirmation time, not creation),
+ * net of refunds, derived from one read of the month's rows and the refunds.
+ * `todayStartIso` must not precede `monthStartIso`. Null when either read fails.
+ */
+export async function confirmedTotals(
   vendorId: string,
-  sinceIso: string,
-): Promise<{ count: number; cents: number }> {
+  {
+    monthStartIso,
+    todayStartIso,
+  }: { monthStartIso: string; todayStartIso: string },
+): Promise<{ month: Takings; today: Takings } | null> {
   const supabase = await createServerClient();
   try {
-    const rows = await readAllRows<{ id: string; amount_cents: number }>(
-      (from, to) =>
-        supabase
-          .from("transactions")
-          .select("id, amount_cents")
-          .eq("vendor_id", vendorId)
-          .eq("status", "confirmed")
-          .gte("confirmed_at", sinceIso)
-          .order("id")
-          .range(from, to),
+    const rows = await readAllRows<{
+      id: string;
+      amount_cents: number;
+      confirmed_at: string | null;
+    }>((from, to) =>
+      supabase
+        .from("transactions")
+        .select("id, amount_cents, confirmed_at")
+        .eq("vendor_id", vendorId)
+        .eq("status", "confirmed")
+        .gte("confirmed_at", monthStartIso)
+        .order("id")
+        .range(from, to),
     );
     const refunded = await listRefundedCents(vendorId);
-    return {
-      count: rows.length,
-      cents: rows.reduce(
-        (sum, row) => sum + row.amount_cents - (refunded.get(row.id) ?? 0),
-        0,
-      ),
-    };
+    const todayStart = Date.parse(todayStartIso);
+    const month = { count: 0, cents: 0 };
+    const today = { count: 0, cents: 0 };
+    for (const row of rows) {
+      const net = row.amount_cents - (refunded.get(row.id) ?? 0);
+      month.count += 1;
+      month.cents += net;
+      if (row.confirmed_at && Date.parse(row.confirmed_at) >= todayStart) {
+        today.count += 1;
+        today.cents += net;
+      }
+    }
+    return { month, today };
   } catch (error) {
-    console.error("confirmedSince failed", error);
-    return { count: 0, cents: 0 };
+    console.error("confirmedTotals failed", error);
+    return null;
   }
 }
 

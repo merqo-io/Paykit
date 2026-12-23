@@ -3,9 +3,10 @@ import Link from "next/link";
 import { getVendorSession } from "@/lib/vendor-session";
 import {
   claimedTxSummary,
-  confirmedSince,
+  confirmedTotals,
   hasConfirmedTransaction,
   queryTransactions,
+  type Takings,
 } from "@/lib/transactions";
 import { isPaidPlan } from "@/lib/free-limits";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
@@ -14,6 +15,8 @@ import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import { getConfig } from "./config/actions";
 import type { VendorPaymentConfig } from "@/lib/types";
 import { TransactionStatusBadge } from "./transactions/transaction-status-badge";
+import { RefundedNote } from "./transactions/refunded-note";
+import { refundedCentsByTransaction } from "./transactions/refunded-totals";
 import {
   DataTable,
   EmptyState,
@@ -61,9 +64,31 @@ function paymentMethodSummary(config: VendorPaymentConfig): {
   };
 }
 
+const LOAD_FAILED_CAPTION = "Could not load. Refresh to try again.";
+
+function confirmedTile(totals: Takings | undefined, noun: string) {
+  if (!totals) return { value: "—", caption: LOAD_FAILED_CAPTION };
+  return {
+    value: formatMoney(totals.cents),
+    caption: `${totals.count} ${noun}${totals.count === 1 ? "" : "s"}`,
+  };
+}
+
+function waitingTile(waiting: Takings | null) {
+  if (!waiting) return { value: "—", caption: LOAD_FAILED_CAPTION };
+  const noun = waiting.count === 1 ? "payment" : "payments";
+  return {
+    value: formatMoney(waiting.cents),
+    caption:
+      waiting.count === 0
+        ? "Nothing to confirm right now."
+        : `${waiting.count} ${noun} marked paid by customers`,
+  };
+}
+
 async function loadOnboarding(
   vendorId: string,
-  hasConfig: boolean,
+  configKind: VendorPaymentConfig["kind"] | null,
   prefs: {
     tour_seen_at: string | null;
     onboarding_dismissed_at: string | null;
@@ -74,7 +99,8 @@ async function loadOnboarding(
   const tourSeenAt = prefs?.tour_seen_at ?? null;
   // Mirrors deriveOnboarding's eligibility so the extra read is skipped for
   // vendors who will never see the checklist.
-  const eligible = dismissedAt === null && (tourSeenAt === null || !hasConfig);
+  const eligible =
+    dismissedAt === null && (tourSeenAt === null || configKind === null);
 
   // Step 3 is derived: any confirmed payment at all, not just this month's.
   const hasConfirmed = eligible
@@ -85,7 +111,7 @@ async function loadOnboarding(
   // finished the retired tour, so stamping it on first visit would hide the
   // checklist from every new vendor.
   return deriveOnboarding({
-    hasConfig,
+    configKind,
     qrPreviewedAt: prefs?.qr_previewed_at ?? null,
     hasConfirmedPayment: hasConfirmed,
     dismissedAt,
@@ -102,12 +128,11 @@ export default async function DashboardPage() {
     `${sgDayKey(now).slice(0, 7)}-01`,
   ).toISOString();
 
-  const [config, toConfirm, month, today, recent, { data: prefs }] =
+  const [config, toConfirm, confirmed, recent, { data: prefs }] =
     await Promise.all([
       getConfig(),
       claimedTxSummary(user.id),
-      confirmedSince(user.id, monthStartIso),
-      confirmedSince(user.id, todayStartIso),
+      confirmedTotals(user.id, { monthStartIso, todayStartIso }),
       queryTransactions(user.id, { page: 1, pageSize: 5 }),
       supabase
         .from("vendor_prefs")
@@ -119,7 +144,7 @@ export default async function DashboardPage() {
   // The ledger only honours `q` for paid plans, so Free rows link unfiltered.
   const isPaid = isPaidPlan(await readVendorPlan(supabase, user.id));
 
-  const onboarding = await loadOnboarding(user.id, config !== null, prefs);
+  const onboarding = await loadOnboarding(user.id, config?.kind ?? null, prefs);
 
   if (!config) {
     return (
@@ -145,7 +170,12 @@ export default async function DashboardPage() {
     );
   }
 
-  const waitingNoun = `${toConfirm.count} ${toConfirm.count === 1 ? "payment" : "payments"}`;
+  const refundedCents = await refundedCentsByTransaction(
+    supabase,
+    recent.rows.map((tx) => tx.id),
+  );
+  // An unread queue may hold payments, so only a known count changes the link.
+  const hasWaiting = toConfirm !== null && toConfirm.count > 0;
   const methodSummary = paymentMethodSummary(config);
   return (
     <PageContainer>
@@ -156,27 +186,20 @@ export default async function DashboardPage() {
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile
           label="Confirmed today"
-          value={formatMoney(today.cents)}
-          caption={`${today.count} payment${today.count === 1 ? "" : "s"}`}
+          {...confirmedTile(confirmed?.today, "payment")}
           card
         />
 
         <StatTile
           label="Waiting for you to confirm"
-          value={formatMoney(toConfirm.cents)}
-          caption={
-            toConfirm.count === 0
-              ? "Nothing to confirm right now."
-              : `${waitingNoun} marked paid by customers`
-          }
+          {...waitingTile(toConfirm)}
           card
         />
 
         <div data-tour="tx-count">
           <StatTile
             label="Confirmed this month"
-            value={formatMoney(month.cents)}
-            caption={`${month.count} confirmed payment${month.count === 1 ? "" : "s"}`}
+            {...confirmedTile(confirmed?.month, "confirmed payment")}
             card
           />
         </div>
@@ -184,13 +207,13 @@ export default async function DashboardPage() {
 
       <Link
         href={
-          toConfirm.count === 0
-            ? "/dashboard/transactions"
-            : "/dashboard/transactions?status=claimed"
+          hasWaiting
+            ? "/dashboard/transactions?status=claimed"
+            : "/dashboard/transactions"
         }
         className="mt-4 inline-block text-sm underline underline-offset-4"
       >
-        {toConfirm.count === 0 ? "View payments" : "Review these payments"}
+        {hasWaiting ? "Review these payments" : "View payments"}
       </Link>
 
       <Section title="Recent payments" className="mt-8">
@@ -224,7 +247,12 @@ export default async function DashboardPage() {
             },
             {
               header: "Status",
-              cell: (tx) => <TransactionStatusBadge status={tx.status} />,
+              cell: (tx) => (
+                <div className="flex flex-col items-start gap-1">
+                  <TransactionStatusBadge status={tx.status} />
+                  <RefundedNote tx={tx} refundedCents={refundedCents} />
+                </div>
+              ),
             },
             {
               header: "Date",

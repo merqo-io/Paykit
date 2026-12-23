@@ -22,6 +22,8 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   are shown with `Money` from `@merqo/ui` ("S$4.50"), in a right-aligned column. Empty state is the
   shared dashed `EmptyState` ("No payments yet"); the table sits in an
   horizontally scrollable wrapper at every width; the Kit and Created columns are `hidden sm:table-cell`, and on phones the Status, Proof and Refund columns are hidden too: Status shows under the amount and Proof/Refund fold into one stacked `Actions` cell (`sm:hidden`), so Refund fits a 390px viewport without scrolling. The Refund gate (Pro and confirmed) is the shared `canRefund` in `transaction-table.tsx`.
+- `refunded-note.tsx` — `RefundedNote({ tx, refundedCents })`: the "Refunded" /
+  "Partly refunded" marker, used by the table and by Home's recent payments.
 - `transaction-notices.tsx` — `HiddenNote` (older payments Free hides) and `FreeRangeNote` ("Free shows the
   last 30 days."). A failed read renders the shared `ListError` ("Couldn't load payments"); the filter select uses `FILTER_SELECT_CLASS`.
 - `transaction-status-badge.tsx` — `TransactionStatusBadge({ status })`
@@ -50,7 +52,8 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   button (all plans) that calls `loadPaymentProofAction` when the dialog opens
   and shows the customer's payment screenshot, an amount hint ("Amount found
   in screenshot" / "Amount not found"; nothing when the check is unknown) and
-  "Same screenshot as another payment: <ref>" on a duplicate (the hint text
+  "Same screenshot as another payment: <ref>" on a duplicate, or
+  `DUPLICATE_UNCHECKED_WARNING` when that check could not run (the hint text
   comes from `amountHint` in `src/lib/amount-hint.ts`, shared with the confirm
   page, and is coloured by `amountHintTone`: success when found, warning when
   not). The signed link is never stored.
