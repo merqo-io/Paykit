@@ -151,7 +151,7 @@ pages), the same width as their `loading.tsx`, and carry no `max-w-*` class
 of their own; `src/app/dashboard/page-width.test.ts` fails if one comes back. Dark mode (`globals.css`'s
 `.dark` block) is now actually reachable: `src/app/layout.tsx` wraps the
 app in `next-themes`' `ThemeProvider`, which `@merqo/ui`'s always-on
-account-menu Light/Dark/System control drives. Reports bucket payments by Singapore date. See `CHANGELOG.md` for the
+account-menu Light/Dark/System control drives. Reports bucket payments by Singapore date, and report, chart and Home totals are net of recorded refunds. See `CHANGELOG.md` for the
 latest changes, including a fix restoring card/background contrast in
 both modes after the Banknote Engrave rebrand had accidentally collapsed
 them to the same color, two follow-ups that widened the gap further
