@@ -24,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The `GET /api/v1/checkout?order_ref=` lookup now has its own rate limit of 180 requests a minute, so a kit's background lookups are less likely to delay payment confirmations.
 - The Reports page (`/dashboard/reports`, both tabs) loads again instead of showing "This page didn't load" for every vendor.
 - Refunds are now taken off the earnings report, its CSV, the revenue chart, the Free revenue summary and Home's confirmed totals, against the date of the refunded payment. The CSV columns are now `Date,Customer,Revenue (SGD),Refunded (SGD),Net (SGD)`.
 - A payment-status callback that times out, hits a network error or gets a 408, 429 or 5xx is now retried twice (after 1 and 3 seconds) with the transaction's current status, so one bad request no longer leaves the kit showing a paid order as unpaid. A failed `kit_api_keys` lookup or a half-configured callback is now recorded as a `payment_callback_failed` event too.
@@ -40,6 +41,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The plan page's closing line under "What paid plans add" now names only paid catalog plans, so it no longer reads "Free and Pro both include everything in PayKit." when the catalog includes Free.
 - The pay page stays live after "I've paid" when there is no return address: it says the seller is checking, then shows that the payment was received, or that the seller could not confirm it (do not pay again) and lets the customer send another screenshot. The warning stays after a reload, including for an expired order and for customers who come back after a return address. It no longer tells the customer they can close the page before the seller has answered.
 - The plan page now shows PayKit copy: a payments headline, PayKit Free and Pro card text and a Free vs Pro table of payment features, instead of the QKit defaults.
+- A booking or balance payment that fails because payment details are not set up now says so and links to the settings, instead of only asking to retry, including on "Retry deposit payment".
+- The balance-due badge counts days in Singapore time, so it is no longer a day off before 08:00.
+- The inquiry count no longer includes declined inquiries, and a failed load says so instead of "No open inquiries".
+- A public inquiry form that cannot be read asks the customer to try again instead of showing "not found".
+- When a booking's refunds cannot be read, the page says so and Cancel booking no longer offers a full refund.
+- A dashboard deep link is kept when the vendor has to accept updated terms first, and the terms pages use the stricter redirect check.
 
 ### Security
 

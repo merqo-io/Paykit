@@ -24,12 +24,20 @@ export const INQUIRY_LIMITS = {
   perForm: { limit: 30, windowSeconds: 3600 },
 } as const;
 
-/** The enabled form behind a public id, or null for any other case. */
+export type PublicFormRead =
+  { ok: true; form: PublicInquiryForm | null } | { ok: false };
+
+/**
+ * The enabled form behind a public id; a null form means there is none. A
+ * failed read is `ok: false`, so a customer is not told the form is gone.
+ */
 export async function loadPublicForm(
   supabase: ServiceClient,
   publicId: string,
-): Promise<PublicInquiryForm | null> {
-  if (!publicIdSchema.safeParse(publicId).success) return null;
+): Promise<PublicFormRead> {
+  if (!publicIdSchema.safeParse(publicId).success) {
+    return { ok: true, form: null };
+  }
   const { data, error } = await supabase
     .from("inquiry_forms")
     .select("vendor_id, business_name, terms_url, terms_version")
@@ -38,9 +46,9 @@ export async function loadPublicForm(
     .maybeSingle();
   if (error) {
     console.error("loadPublicForm failed", error.message);
-    return null;
+    return { ok: false };
   }
-  return data;
+  return { ok: true, form: data };
 }
 
 /** Counted per address first, then per form, so a spread-out flood still stops. */

@@ -379,3 +379,17 @@ it.each(["client", "read"])(
     );
   },
 );
+
+describe("requireCurrentLegalAcceptance next path", () => {
+  it("refuses a next path that decodes to another host", async () => {
+    vi.mocked(redirect).mockClear();
+    delete process.env.MERQO_CUSTOMER_SECRET;
+    await requireCurrentLegalAcceptance(
+      "vendor@example.com",
+      "/%2F%2Fevil.example",
+    );
+    expect(redirect).toHaveBeenCalledWith(
+      expect.stringMatching(/next=%2Fdashboard$/),
+    );
+  });
+});

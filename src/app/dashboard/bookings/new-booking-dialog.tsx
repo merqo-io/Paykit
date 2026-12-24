@@ -14,6 +14,7 @@ import {
 } from "@merqo/ui/primitives";
 
 import { createBookingAction, type BookingActionState } from "./actions";
+import { PaymentSetupLink } from "./payment-setup-link";
 import { Field, MoneyField } from "./field";
 import { submitKeepingValues } from "@/components/submit-keeping-values";
 import { FormError } from "@merqo/ui";
@@ -93,7 +94,14 @@ export function NewBookingDialog({
       }
       const result = await createBookingAction(prevState, formData);
       if (result.status === "ok") {
-        toast.success(result.message ?? "Booking created");
+        if (result.needsSetup) {
+          toast.warning(result.message, {
+            description: <PaymentSetupLink />,
+            duration: 10_000,
+          });
+        } else {
+          toast.success(result.message ?? "Booking created");
+        }
         formRef.current?.reset();
         resetAmounts();
         setOpen(false);

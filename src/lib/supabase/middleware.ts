@@ -3,7 +3,14 @@ import { updateSupabaseSession } from "@merqo/ui/supabase/middleware";
 import { loginRedirectPath } from "@/lib/return-to";
 import { supabaseConfig } from "./config";
 
+/** Carries the requested path and query to the dashboard layout, which cannot see the URL. */
+export const REQUEST_PATH_HEADER = "x-paykit-request-path";
+
 export async function updateSession(request: NextRequest) {
+  // Always overwritten, so a client cannot supply its own value. Set before the
+  // shared helper builds its response, which forwards the request headers.
+  const { pathname, search } = request.nextUrl;
+  request.headers.set(REQUEST_PATH_HEADER, `${pathname}${search}`);
   const response = await updateSupabaseSession(request, {
     ...supabaseConfig(),
     protectedPrefixes: ["/dashboard"],
