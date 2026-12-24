@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.
 - `GET /api/merqo/vendor-activity` returns a `paynow` field (`{ uen, mobile }` normalized, or `null` without a payment config) so merqo can block repeat 30-day Pro trials by PayNow ID.
 - `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.
 
@@ -22,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The Reports page (`/dashboard/reports`, both tabs) loads again instead of showing "This page didn't load" for every vendor.
 - Refunds are now taken off the earnings report, its CSV, the revenue chart, the Free revenue summary and Home's confirmed totals, against the date of the refunded payment. The CSV columns are now `Date,Customer,Revenue (SGD),Refunded (SGD),Net (SGD)`.
 - A payment-status callback that times out, hits a network error or gets a 408, 429 or 5xx is now retried twice (after 1 and 3 seconds) with the transaction's current status, so one bad request no longer leaves the kit showing a paid order as unpaid. A failed `kit_api_keys` lookup or a half-configured callback is now recorded as a `payment_callback_failed` event too.
 - A failed Google sign-in or recovery link now logs its reason on the server (`/auth/callback`); the page shown to the user is unchanged.

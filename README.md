@@ -210,7 +210,9 @@ per-vendor `/admin/vendors/[email]` detail card) resolves one vendor's
 plan, triage status (reusing `src/lib/vendor-health.ts`'s existing
 `attention`/`stuck`/`quiet`/`new`/`healthy` vocabulary), and trailing-30d
 transaction/volume/refund-rate metrics by email — same bearer secret and
-email-lookup convention as `vendor-status`. The landing footer matches qkit's exactly (compact single-row
+email-lookup convention as `vendor-status`. `/api/merqo/vendor-metrics`
+gives the hub vendor dashboard tile the same vendor's collected money, net of
+refunds, and payments waiting to be confirmed. The landing footer matches qkit's exactly (compact single-row
 wordmark/tagline/copyright/FAQ/sign-in link, no CTA band above it), and the
 landing page's `BackToTop` button matches the cross-kit landing-page
 parity pass.
@@ -349,7 +351,7 @@ its desktop baseline screenshots sit in `docs/superpowers/specs/assets/p1-shell/
 
 Source lives in the `merqo-io` GitHub organization (`github.com/merqo-io/paykit`); `@merqo/ui` installs from `github:merqo-io/merqo-ui`.
 
-`e2e/` holds the Playwright public smoke and auth-guard specs, run with `pnpm test:e2e` (see its own README).
+`e2e/` holds the Playwright public smoke, auth-guard and signed-in render specs, run with `pnpm test:e2e` (see its own README). `test/client-boundary.test.ts` fails the unit suite when a Server Component passes a function into a client `@merqo/ui` component, which would crash the page at request time.
 
 The `staging-sync` workflow pushes to `staging` with the `merqo-staging-sync` GitHub App token.
 

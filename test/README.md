@@ -18,6 +18,9 @@ guards against migration drift. Most tests live co-located under `src/`
 - `contract/` — HTTP API contract test (mirrors merqo's qkit-metrics
   precedent). See its own README.
 - `db/` — regex-presence guards against migration drift. See its own README.
+- `client-boundary.test.ts` — static scan of `src/` for a Server Component
+  passing a function or component into a client `@merqo/ui` component. React
+  cannot serialise it, and neither jsdom renders nor the build catch it.
 
 ## Parent
 

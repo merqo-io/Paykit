@@ -25,7 +25,7 @@ refunds (`@/lib/refunds`); a failed refund read goes to the error screen.
 - `search-params.ts` — `parseReportsParams()` (Zod, `.catch` defaults) and
   `reportsHref()`, the single place that builds report URLs. The default
   earnings year is the Singapore year. `search-params.test.ts` covers it.
-- `reports-tabs.tsx` — `ReportsTabs`: `@merqo/ui` `SegmentedControl` in link mode (`next/link`, `aria-current`), so
+- `reports-tabs.tsx` — `ReportsTabs`, a Client Component (it passes `Link` to the client-side control): `@merqo/ui` `SegmentedControl` in link mode (`next/link`, `aria-current`), so
   tabs are deep-linkable with no client state.
 - `page.dom.test.tsx` — tabs, overview/earnings rendering, year arrow labels,
   empty states, param fallbacks, and the Free gates (today/yesterday only,
