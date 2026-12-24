@@ -364,4 +364,27 @@ describe("PlanPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Can I cancel?")).toBeInTheDocument();
   });
+
+  it.each([
+    ["free", ["Choose Pro Plan", "Choose All-Access"]],
+    ["pro", ["Choose All-Access"]],
+  ])(
+    "links every plan a %s vendor is not on to the merqo account",
+    async (plan, names) => {
+      readVendorPlanMock.mockResolvedValue(plan);
+      txCountThisMonthMock.mockResolvedValue(0);
+      fetchPlanCatalogMock.mockResolvedValue(proCatalog);
+
+      render(await PlanPage());
+
+      const links = screen.getAllByRole("link", { name: /^Choose / });
+      expect(links.map((l) => l.textContent)).toEqual(names);
+      for (const link of links) {
+        expect(link).toHaveAttribute(
+          "href",
+          expect.stringMatching(/\/dashboard$/),
+        );
+      }
+    },
+  );
 });

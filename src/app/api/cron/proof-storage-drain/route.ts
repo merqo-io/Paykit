@@ -15,6 +15,11 @@ export async function GET(request: Request) {
   try {
     const supabase = await createServiceClient();
     const result = await drainProofDeletions(supabase);
+    // Vercel Cron only reports a run as failed on a non-2xx answer.
+    if (result.failed > 0 || result.incomplete) {
+      console.error("proof storage drain left work behind", result);
+      return NextResponse.json(result, { status: 500 });
+    }
     return NextResponse.json(result);
   } catch (error) {
     console.error("proof storage drain unavailable", error);

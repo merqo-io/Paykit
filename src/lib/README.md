@@ -55,7 +55,8 @@ provide authorization.
   on `payment_evidence` deletes, migration 0032), skips and clears queue rows whose path a live
   evidence row still uses, clears the rows that
   succeeded and counts an attempt on the rest (capped at 5). Never throws;
-  returns `{ removed, failed }`. Called by `/api/cron/proof-storage-drain`.
+  returns `{ removed, failed }`, plus `incomplete: true` when the run stopped
+  early. Called by `/api/cron/proof-storage-drain`, which answers 500 for either.
 - `merqo-auth.ts` also exports `cronBearerOk` (constant-time `CRON_SECRET` check).
 - `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
   screenshot, via the vendor session) and `loadVendorProof` (ownership check,
@@ -143,7 +144,8 @@ provide authorization.
   failed read skips that attempt. `recordOpsEvent` gets one
   `payment_callback_failed` per callback that could not be delivered, with the
   last failure as its code (`http_<status>`, `timeout` or `network_error`), or
-  `callback_lookup_failed` (the `kit_api_keys` read failed) or
+  `callback_lookup_failed` (the `kit_api_keys` read failed),
+  `callback_invalid_url` (the address was refused) or
   `callback_config_incomplete` (only one of the two columns is set).
   `schedulePaymentStatusCallback(tx)` registers it with
   `after`, so it runs once the response has gone out. The body is a hint: the

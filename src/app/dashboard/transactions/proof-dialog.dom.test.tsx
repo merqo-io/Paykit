@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const { loadProofMock } = vi.hoisted(() => ({ loadProofMock: vi.fn() }));
 vi.mock("./actions", () => ({ loadPaymentProofAction: loadProofMock }));
@@ -70,6 +70,31 @@ describe("ProofDialog", () => {
         "We couldn't check whether this screenshot was used before.",
       ),
     ).toBeTruthy();
+  });
+
+  it("announces loading, then the result, from one region", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    loadProofMock.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    open();
+    const region = await screen.findByRole("status");
+    await waitFor(() => expect(region.textContent).toBe("Loading…"));
+    resolve({
+      ...ok(false, { order_ref: "ORD-9", kit_slug: "qkit" }),
+      duplicateUnchecked: true,
+    });
+    await waitFor(() =>
+      expect(region.textContent).toBe(
+        "Screenshot loaded. Amount not found. Same screenshot as another payment: ORD-9. We couldn't check whether this screenshot was used before.",
+      ),
+    );
+    expect(screen.getByRole("status")).toBe(region);
+    expect(
+      screen.getByText("Amount not found").closest("[aria-hidden]"),
+    ).not.toBeNull();
   });
 
   it("shows the error and no image on failure", async () => {

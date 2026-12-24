@@ -123,7 +123,16 @@ export async function notifyKitPaymentStatus(
       .from("kit_api_keys")
       .select("callback_url, callback_secret")
       .eq("kit_slug", tx.kit_slug)
-      .maybeSingle();
+      .maybeSingle()
+      // A read that throws must be recorded like one that returns an error.
+      // Only the name is kept: the message is not known to be safe to log.
+      .then(
+        (res) => res,
+        (err: unknown) => ({
+          data: null,
+          error: { message: err instanceof Error ? err.name : "unknown error" },
+        }),
+      );
     if (error) {
       console.error(
         "notifyKitPaymentStatus: kit_api_keys lookup failed",
@@ -151,6 +160,7 @@ export async function notifyKitPaymentStatus(
       console.error(
         `notifyKitPaymentStatus: ${tx.kit_slug} has an invalid callback_url (transaction ${tx.id})`,
       );
+      await recordFailure(supabase, "callback_invalid_url");
       return;
     }
     await recordFailure(
