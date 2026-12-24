@@ -248,8 +248,9 @@ mocked tests do not verify its database locking.
 
 `vendor-session.ts` establishes the vendor session and current legal acceptance.
 `admin.ts` establishes team authorization. `legal-gate.ts` validates merqo's
-legal-status response and caches it briefly; lookup failures fail closed, but a
-cache write failure is logged and ignored. `legalStatus` tells a stale acceptance
+legal-status response and caches it briefly; lookup failures fail closed, except
+that a cached current acceptance under 24 hours old stands when merqo gives no
+answer, and a cache write failure is logged and ignored. `legalStatus` tells a stale acceptance
 from a failed check (recent `is_current=false` row, 30 s clock skew allowed;
 the row read opts out of Next fetch memoization so it sees the fresh upsert), and
 `requireCurrentLegalAcceptance(email, returnTo?)` sends an outage to

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -55,6 +55,16 @@ beforeEach(() => {
     .mockResolvedValue({ data: { session: {} }, error: null });
   mocks.signInWithOAuth.mockReset().mockResolvedValue({ error: null });
   setParams({});
+});
+
+// An ordinary date, so no festive decoration depends on when this runs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-04-15T04:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("LoginPage next handling", () => {

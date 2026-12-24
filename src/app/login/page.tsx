@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import {
   AuthShell,
   authErrorMessage,
+  FestiveLoginDecoration,
+  FestiveMotif,
   InfoTooltip,
   PASSWORD_REQUIREMENTS_HINT,
   LoginForm,
@@ -23,6 +25,14 @@ const OAUTH_ERROR_MESSAGE = "Could not sign in with Google. Try again.";
 const LINK_ERROR_MESSAGE =
   "That link is invalid or has expired. Request a new one.";
 const CONNECT_ERROR_MESSAGE = "Could not connect. Try again.";
+
+// No `now`: the device clock alone decides here, so there is nothing to
+// hydrate differently. Both cards take the same ones, so switching between them
+// keeps the layer mounted.
+const FESTIVE = {
+  signature: <FestiveMotif placement="corner" />,
+  decoration: <FestiveLoginDecoration />,
+};
 
 export default function LoginPage() {
   return (
@@ -134,7 +144,13 @@ function LoginScreen() {
   if (checkEmail) {
     return (
       <AuthShell
-        wordmark={<Wordmark className="text-2xl" />}
+        {...FESTIVE}
+        wordmark={
+          <span className="relative inline-block">
+            <Wordmark className="text-2xl" />
+            <FestiveMotif />
+          </span>
+        }
         title="Check your email"
       >
         <p className="text-sm text-muted-foreground">
@@ -159,9 +175,13 @@ function LoginScreen() {
 
   return (
     <AuthShell
+      {...FESTIVE}
       wordmark={
         <>
-          <Wordmark className="text-xl" />
+          <span className="relative inline-block">
+            <Wordmark className="text-xl" />
+            <FestiveMotif />
+          </span>
           <p className="mt-1 text-sm text-muted-foreground">
             Manage your payment setup and transactions.
           </p>
