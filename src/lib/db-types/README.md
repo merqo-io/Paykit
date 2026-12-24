@@ -8,5 +8,5 @@ Hand-maintained TypeScript mirror of `supabase/migrations`, split by domain so e
 - `json.ts`: the `Json` alias used by JSON columns.
 - `vendor.ts`: social links, plan, verification method, payment config, prefs (including the nullable `onboarding_dismissed_at` and `qr_previewed_at`), entitlement and legal-check types.
 - `payments.ts`: transaction, refund, feedback, payment audit and payment evidence types.
-- `bookings.ts`: booking and inquiry types.
+- `bookings.ts`: booking and inquiry types. Both carry `customer_details_removed_at`; an inquiry's phone is null only once removed.
 - `admin.ts`: admin, admin audit, auth failure, ops event and proof storage deletion types.

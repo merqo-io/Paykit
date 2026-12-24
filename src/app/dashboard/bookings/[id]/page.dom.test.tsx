@@ -53,6 +53,7 @@ const BOOKING: Booking = {
   balance_transaction_id: null,
   created_at: "2026-08-20T00:00:00Z",
   updated_at: "2026-08-20T00:00:00Z",
+  customer_details_removed_at: null,
 };
 
 const DEPOSIT_TX: Transaction = {
@@ -80,6 +81,7 @@ const UNPAID_TX: Transaction = {
 beforeEach(() => {
   getVendorSessionMock.mockReset().mockResolvedValue({
     supabase: {
+      rpc: async () => ({ data: [], error: null }),
       from: () => ({
         select: () => ({ in: async () => ({ data: [], error: null }) }),
       }),

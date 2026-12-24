@@ -43,3 +43,6 @@ The details panel is an `@merqo/ui` `ElevatedCard`.
 ## Page width
 
 The inquiry detail page sits in `PageContainer` from `@merqo/ui` at the `form` width, and carries no `max-w-*` class of its own. Its `loading.tsx` uses `FormLoading`, the same width.
+
+After the vendor removes the customer's details from the linked booking, the
+name and message read "Removed" and the phone is empty.

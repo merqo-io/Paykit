@@ -14,6 +14,7 @@ tables, RLS policies, RPCs, and grants, applied in order.
 - `0005_paykit_vendor_prefs.sql` — `vendor_prefs` (`tour_seen_at`, the retired tour's state, now "already onboarded").
 - `0034_vendor_prefs_onboarding.sql` — `vendor_prefs.onboarding_dismissed_at` and `qr_previewed_at` for the Home setup checklist; no policy change.
 - `0035_transactions_free_window.sql`: replaces `transactions_select_own` so a vendor reads own rows from the last 720 hours (the Free 30-day window), any own `claimed` row, or everything when `vendor_is_entitled()`. Closes direct PostgREST reads of full history by Free vendors; service-role readers are unchanged.
+- `0037_remove_customer_details.sql`: `customer_details_removed_at` on `bookings` and `inquiries`, the `booking_removal_check` and `remove_booking_customer_details` functions, and narrower vendor writes on `bookings` (`status` only to `cancelled`, plus the two dates).
 - `0006_paykit_admin.sql` — `admins` (allow-list) + `is_admin(uid)` + `admin_audit`, backing the merqo-team `/admin` console's gate and audit trail.
 - `0007_paykit_checkout_idempotency.sql` — unique constraint on `transactions (kit_slug, order_ref)`, so a retried `POST /api/v1/checkout` call can't create a duplicate pending transaction.
 - `0008_paykit_pricing.sql`, created the single-row `pricing` table; dropped by `0030`.

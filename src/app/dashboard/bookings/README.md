@@ -93,6 +93,11 @@ Booking and transaction reads list their columns (`@/lib/columns`).
 
 `actions.ts` keeps each action short with helpers: `linkDepositCheckout` (deposit checkout plus link), `linkSourceInquiry` and `recordCancellationRefund`.
 
+`privacy-actions.ts` removes a customer's details from a finished booking
+through `remove_booking_customer_details`, which does the ownership and state
+checks in the database. A vendor session can only cancel a booking and move its
+dates.
+
 ## Forms and dialogs
 
 `field.tsx` holds `Field` (visible label, hint and inline error wired with

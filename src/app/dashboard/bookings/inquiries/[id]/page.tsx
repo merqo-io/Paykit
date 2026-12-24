@@ -76,7 +76,7 @@ export default async function InquiryDetailPage({
               prefill={{
                 inquiryId: inquiry.id,
                 customerName: inquiry.customer_name,
-                customerPhone: inquiry.customer_phone,
+                customerPhone: inquiry.customer_phone ?? "",
                 eventDate: inquiry.event_date,
               }}
             />

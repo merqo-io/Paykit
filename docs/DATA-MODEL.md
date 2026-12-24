@@ -39,6 +39,14 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
   files a refund against a linked transaction (reuses `refunds`, the same
   Pro/confirmed/ownership `with check` as `issueRefundAction`) but on its
   own never touches either linked transaction's own status.
+  A vendor can remove a customer's details from a cancelled or fully paid
+  booking with no `claimed` payment (`0037`,
+  `remove_booking_customer_details()`): the name becomes "Removed", the phone
+  is cleared, the linked inquiry's name, phone and message are cleared, and the
+  payment screenshots are deleted. Amounts, dates, payments and refunds
+  (including typed reasons) stay. `customer_details_removed_at`, on the booking
+  and the inquiry, is written only by that function. `booking_removal_check()`
+  returns what the confirm dialog warns about.
 - `refunds` (Pro only): bookkeeping ledger row against a `confirmed`
   transaction — no real money movement.
 - `vendor_entitlements` (`0028`): cache of merqo's per-vendor entitlement,
@@ -88,8 +96,9 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
 - RLS: a vendor reads/writes only their own `vendor_payment_config`; reads
   (not writes) only their own `transactions`; reads/inserts `refunds` only for
   their own confirmed transactions while entitled to Pro; reads/writes only their own
-  `vendor_prefs` row; reads/inserts/updates (no delete) only their own
-  `bookings` row, except its two transaction-id link columns, which are
+  `vendor_prefs` row; reads/inserts their own `bookings` rows and updates
+  only `status` (to `cancelled`, enforced by a trigger) and the two dates, with
+  no delete; the two transaction-id link columns are
   service-role only (same self-escalation-shaped reasoning as the
   entitlement cache's no-client-write grant, the policy only checks `vendor_id`, so an unrestricted grant
   would let a vendor repoint a booking at another vendor's transaction).

@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A cancelled or fully paid booking now has "Remove customer details", for a customer who asks to be forgotten: it removes their name, phone, inquiry message and payment screenshots and keeps amounts, dates, payments and refunds. Migration `0037` must be applied before this is deployed.
 - `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.
 - `GET /api/merqo/vendor-activity` returns a `paynow` field (`{ uen, mobile }` normalized, or `null` without a payment config) so merqo can block repeat 30-day Pro trials by PayNow ID.
 - `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.
@@ -19,6 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A signed-in vendor writing to the database directly can now change only a booking's event and balance-due dates, or cancel it (migration `0037`).
 - Bumped `@merqo/ui` to 0.81.0: SkeletonReveal, Input/Textarea `showCount`, skeleton `delayMs`, StatTile `animateValue`; TabsList sliding indicator, popovers scale from their trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
 - Bumped `@merqo/ui` to 0.80.0: the founders offer on the plan page now reads "Limited spots" with no count, cap or end date.
 

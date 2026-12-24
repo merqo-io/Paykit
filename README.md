@@ -77,7 +77,9 @@ key changes only with the explicit `--rotate` flag. A booking's own detail page 
 as a customer-facing summary (`bookings/[id]/print-booking-button.tsx`) —
 a view over existing data, not a new invoice/receipt subsystem. A booking payment
 that fails because payment details are not set up says so and links to them, and
-a booking page whose refunds cannot be read offers no refund amount.
+a booking page whose refunds cannot be read offers no refund amount. A
+cancelled or fully paid booking can have the customer's details removed on
+request; amounts, payments and refunds stay.
 
 In production, the Supabase auth cookie is scoped to `.merqo.io`
 (`NEXT_PUBLIC_AUTH_COOKIE_DOMAIN`, `src/lib/supabase/`), so signing in on

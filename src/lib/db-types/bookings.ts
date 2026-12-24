@@ -16,6 +16,8 @@ export type Booking = {
   balance_transaction_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Set only by `remove_booking_customer_details`. */
+  customer_details_removed_at: string | null;
 };
 
 export type InquiryStatus = "new" | "contacted" | "converted" | "declined";
@@ -35,7 +37,8 @@ export type Inquiry = {
   id: string;
   vendor_id: string;
   customer_name: string;
-  customer_phone: string;
+  /** Null only once the customer's details have been removed. */
+  customer_phone: string | null;
   event_date: string | null;
   message: string;
   status: InquiryStatus;
@@ -45,4 +48,5 @@ export type Inquiry = {
   booking_id: string | null;
   created_at: string;
   updated_at: string;
+  customer_details_removed_at: string | null;
 };

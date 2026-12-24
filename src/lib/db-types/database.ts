@@ -411,6 +411,18 @@ export interface Database {
         };
         Returns: string;
       };
+      booking_removal_check: {
+        Args: { p_booking_id: string };
+        Returns: {
+          claimed: boolean;
+          unrefunded: boolean;
+          refund_reason: boolean;
+        }[];
+      };
+      remove_booking_customer_details: {
+        Args: { p_booking_id: string };
+        Returns: undefined;
+      };
       tx_count_this_month: {
         Args: { p_vendor: string };
         Returns: number;
