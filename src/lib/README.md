@@ -212,6 +212,8 @@ admin gate before invoking it. `auditLog({ action, since, before, page, pageSize
 `metrics.ts`, `merqo-vendor-activity.ts` and `merqo-vendor-metrics.ts` derive hub
 payloads (the last one net of refunds and limited to today on Free);
 `merqo-paynow-id.ts` normalizes the vendor PayNow proxy merqo uses for trial dedupe.
+`merqo-overview.ts` reads and builds the optional `overview` of the vendor-metrics
+response, returning null when any read fails.
 `ops-events.ts` holds `recordOpsEvent(supabase, e)`, which writes one
 `ops_events` row and never throws, and `summarizeIncidents(supabase, vendorId,
 sinceHours = 72)`, which groups written events with claims still `claimed`
