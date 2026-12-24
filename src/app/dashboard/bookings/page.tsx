@@ -52,11 +52,24 @@ export default async function BookingsPage({
       description="Deposit now, balance later, for events booked ahead."
       action={<NewBookingDialog />}
     >
-      <Section title={`Inquiries (${inquiries.length})`}>
+      <Section
+        title={
+          inquiries
+            ? `Inquiries (${inquiries.filter((i) => i.status !== "declined").length})`
+            : "Inquiries"
+        }
+      >
         <div className="flex justify-end">
           <InquiryFormSettings form={inquiryForm} />
         </div>
-        <InquiryTable inquiries={inquiries} />
+        {inquiries ? (
+          <InquiryTable inquiries={inquiries} />
+        ) : (
+          <ListError
+            retryHref={bookingListHref(params)}
+            message="Couldn’t load inquiries"
+          />
+        )}
       </Section>
 
       <Section

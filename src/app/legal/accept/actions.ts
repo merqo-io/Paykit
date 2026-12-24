@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 // eslint-disable-next-line no-restricted-imports -- RLS has no client policy for this write; the caller is verified first
 import { createServerClient, createServiceClient } from "@/lib/supabase/server";
-import { safeRedirectPath } from "@merqo/ui";
+import { safeNextPath } from "@/lib/return-to";
 import { clientIp } from "@/lib/rate-limit";
 import { merqoBaseUrl } from "@merqo/ui/kit-api";
 import { getLegalDocSource, LEGAL_VERSIONS } from "@merqo/ui/legal";
@@ -98,5 +98,5 @@ export async function acceptLegalTerms(formData: FormData): Promise<void> {
   }
 
   const next = z.string().max(512).catch("").parse(formData.get("next"));
-  redirect(safeRedirectPath(next, "/dashboard"));
+  redirect(safeNextPath(next) ?? "/dashboard");
 }

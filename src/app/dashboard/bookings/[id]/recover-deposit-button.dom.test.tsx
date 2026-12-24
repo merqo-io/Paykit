@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
@@ -36,7 +37,10 @@ describe("RecoverDepositButton", () => {
       screen.getByRole("button", { name: "Retry deposit payment" }),
     );
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Refresh and try again"),
+      expect(toast.error).toHaveBeenCalledWith(
+        "Refresh and try again",
+        undefined,
+      ),
     );
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -55,5 +59,25 @@ describe("RecoverDepositButton", () => {
     expect(
       screen.getByRole("button", { name: "Retry deposit payment" }),
     ).toBeEnabled();
+  });
+});
+
+describe("RecoverDepositButton without payment details", () => {
+  it("links to the payment settings", async () => {
+    recover.mockResolvedValue({
+      status: "error",
+      needsSetup: true,
+      message: "Set up payment details first.",
+    });
+    const user = userEvent.setup();
+    render(<RecoverDepositButton bookingId="b1" />);
+    await user.click(screen.getByRole("button"));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const options = vi.mocked(toast.error).mock.calls[0][1];
+    render(<>{options?.description as ReactNode}</>);
+    expect(
+      screen.getByRole("link", { name: "Set up payment details" }),
+    ).toHaveAttribute("href", "/dashboard/config");
   });
 });

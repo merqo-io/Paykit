@@ -6,6 +6,7 @@ import { Button } from "@merqo/ui/primitives";
 
 import { createBalanceCheckoutAction } from "../actions";
 import { toastText } from "../toast-text";
+import { PaymentSetupLink } from "../payment-setup-link";
 
 export function CreateBalanceCheckoutButton({
   bookingId,
@@ -23,6 +24,9 @@ export function CreateBalanceCheckoutButton({
             result.message ??
               "Could not create the balance payment. Try again.",
           ),
+          result.needsSetup
+            ? { description: <PaymentSetupLink />, duration: 10_000 }
+            : undefined,
         );
         return;
       }

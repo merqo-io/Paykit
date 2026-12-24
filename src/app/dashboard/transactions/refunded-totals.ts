@@ -2,14 +2,6 @@ import type { createServerClient } from "@/lib/supabase/server";
 
 type VendorClient = Awaited<ReturnType<typeof createServerClient>>;
 
-/** Refunded cents per transaction id; empty on a read failure so the page still renders. */
-export async function refundedCentsByTransaction(
-  supabase: VendorClient,
-  transactionIds: string[],
-): Promise<Record<string, number>> {
-  return (await readRefundedCents(supabase, transactionIds)) ?? {};
-}
-
 /** Refunded cents per transaction id, null on a read failure so a list can say so instead of showing refunded payments as plain ones. */
 export async function readRefundedCents(
   supabase: VendorClient,

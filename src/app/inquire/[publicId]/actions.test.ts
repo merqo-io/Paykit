@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   createServiceClientMock.mockResolvedValue(SUPABASE);
   allowedMock.mockResolvedValue(true);
-  loadMock.mockResolvedValue(FORM);
+  loadMock.mockResolvedValue({ ok: true, form: FORM });
   submitMock.mockResolvedValue({ ok: true });
 });
 
@@ -122,11 +122,21 @@ describe("submitInquiryAction", () => {
   });
 
   it("refuses when the form is gone or turned off", async () => {
-    loadMock.mockResolvedValue(null);
+    loadMock.mockResolvedValue({ ok: true, form: null });
     expect(await submitInquiryAction(PUBLIC_ID, IDLE, fd())).toEqual({
       status: "error",
       message:
         "This inquiry form is no longer available. Contact the business directly.",
+    });
+    expect(submitMock).not.toHaveBeenCalled();
+  });
+
+  it("asks to retry when the form cannot be read", async () => {
+    loadMock.mockResolvedValue({ ok: false });
+    expect(await submitInquiryAction(PUBLIC_ID, IDLE, fd())).toEqual({
+      status: "error",
+      message:
+        "Could not send your inquiry. Try again, or contact the business directly.",
     });
     expect(submitMock).not.toHaveBeenCalled();
   });

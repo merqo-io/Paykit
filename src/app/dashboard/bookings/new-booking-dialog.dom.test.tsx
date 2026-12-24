@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { NewBookingDialog } from "./new-booking-dialog";
 import type { BookingActionState } from "./actions";
 
@@ -9,11 +11,13 @@ const { createBookingActionMock } = vi.hoisted(() => ({
   createBookingActionMock: vi.fn(),
 }));
 
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn() } }));
 vi.mock("./actions", () => ({
   createBookingAction: createBookingActionMock,
 }));
 
 beforeEach(() => {
+  vi.clearAllMocks();
   createBookingActionMock
     .mockReset()
     .mockResolvedValue({ status: "ok" } satisfies BookingActionState);
@@ -230,5 +234,28 @@ describe("NewBookingDialog keeps typed values", () => {
     await user.click(screen.getByRole("button", { name: "New booking" }));
     for (const label of Object.keys(typed))
       expect(screen.getByLabelText(label)).toHaveDisplayValue("");
+  });
+});
+
+describe("NewBookingDialog without payment details", () => {
+  it("closes on the saved booking and links to the payment settings", async () => {
+    createBookingActionMock.mockResolvedValue({
+      status: "ok",
+      needsSetup: true,
+      message: "Booking saved. Set up payment details first.",
+    } satisfies BookingActionState);
+    const user = userEvent.setup();
+    render(<NewBookingDialog />);
+    await user.click(screen.getByRole("button", { name: "New booking" }));
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: /create booking/i }));
+
+    await waitFor(() => expect(toast.warning).toHaveBeenCalled());
+    const options = vi.mocked(toast.warning).mock.calls[0][1];
+    render(<>{options?.description as ReactNode}</>);
+    expect(
+      screen.getByRole("link", { name: "Set up payment details" }),
+    ).toHaveAttribute("href", "/dashboard/config");
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

@@ -35,6 +35,63 @@ function refundableTransaction(
   return confirmed.length === 1 ? confirmed[0] : null;
 }
 
+/** The refund part of the dialog, shown when exactly one payment can be refunded. */
+function RefundSection({
+  isPro,
+  leftCents,
+  value,
+  error,
+  onChange,
+}: {
+  isPro: boolean;
+  /** Null when the refunded totals could not be read. */
+  leftCents: number | null;
+  value: string;
+  error: string | null;
+  onChange: (value: string) => void;
+}) {
+  if (!isPro) {
+    return (
+      <p
+        id="cancel_refund_hint"
+        className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground"
+      >
+        Refund tracking comes with Pro.{" "}
+        <Link href="/dashboard/plan" className="underline underline-offset-4">
+          See plans
+        </Link>
+        . You can still cancel this booking.
+      </p>
+    );
+  }
+  if (leftCents === null) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Refunds could not load, so a refund cannot be added here. You can still
+        cancel this booking.
+      </p>
+    );
+  }
+  if (leftCents === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        This payment is already fully refunded.
+      </p>
+    );
+  }
+  return (
+    <MoneyField
+      id="cancel_refund_amount"
+      label="Refund amount (optional)"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="0.00"
+      hint={`Up to ${formatMoney(leftCents)}`}
+      error={error}
+    />
+  );
+}
+
 export function CancelBookingDialog({
   bookingId,
   depositTx = null,
@@ -47,8 +104,8 @@ export function CancelBookingDialog({
   balanceTx?: Transaction | null;
   /** Refund tracking is Pro-gated; free vendors see a hint instead. */
   isPro?: boolean;
-  /** Cents already refunded, per transaction id. */
-  refundedCents?: Record<string, number>;
+  /** Cents already refunded, per transaction id; null when they could not be read. */
+  refundedCents?: Record<string, number> | null;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -58,9 +115,12 @@ export function CancelBookingDialog({
   const [pending, start] = useTransition();
 
   const refundTx = refundableTransaction(depositTx, balanceTx);
-  const refundLeftCents = refundTx
-    ? Math.max(refundTx.amount_cents - (refundedCents[refundTx.id] ?? 0), 0)
-    : 0;
+  // With the totals unread, how much is left is unknown, so none is offered.
+  const refundUnknown = refundedCents === null;
+  const refundLeftCents =
+    refundTx && !refundUnknown
+      ? Math.max(refundTx.amount_cents - (refundedCents[refundTx.id] ?? 0), 0)
+      : 0;
 
   function onConfirm() {
     setError(null);
@@ -136,39 +196,17 @@ export function CancelBookingDialog({
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
-          {refundTx && isPro && refundLeftCents === 0 && (
-            <p className="text-sm text-muted-foreground">
-              This payment is already fully refunded.
-            </p>
-          )}
-          {isPro && refundLeftCents > 0 && (
-            <MoneyField
-              id="cancel_refund_amount"
-              label="Refund amount (optional)"
+          {refundTx && (
+            <RefundSection
+              isPro={isPro}
+              leftCents={refundUnknown ? null : refundLeftCents}
               value={refundAmount}
-              onChange={(e) => {
-                setRefundAmount(e.target.value);
+              error={amountError}
+              onChange={(value) => {
+                setRefundAmount(value);
                 setAmountError(null);
               }}
-              placeholder="0.00"
-              hint={`Up to ${formatMoney(refundLeftCents)}`}
-              error={amountError}
             />
-          )}
-          {refundTx && !isPro && (
-            <p
-              id="cancel_refund_hint"
-              className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground"
-            >
-              Refund tracking comes with Pro.{" "}
-              <Link
-                href="/dashboard/plan"
-                className="underline underline-offset-4"
-              >
-                See plans
-              </Link>
-              . You can still cancel this booking.
-            </p>
           )}
           {error && <FormError message={error} />}
           <DialogFooter>

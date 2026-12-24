@@ -69,7 +69,9 @@ export async function submitInquiryAction(
     return { status: "error", message: TOO_MANY };
   }
 
-  const form = await loadPublicForm(supabase, publicId);
+  const read = await loadPublicForm(supabase, publicId);
+  if (!read.ok) return { status: "error", message: TRY_AGAIN };
+  const { form } = read;
   if (!form) return { status: "error", message: NOT_FOUND };
 
   const result = await submitInquiry(supabase, form, parsed.data);
