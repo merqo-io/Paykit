@@ -7,7 +7,7 @@ import {
   statusRank,
   type VendorStatus,
 } from "@/lib/vendor-health";
-import { PER_ROUTE_LIMIT } from "@/lib/rate-limit";
+import { CHECKOUT_LOOKUP_LIMIT, PER_ROUTE_LIMIT } from "@/lib/rate-limit";
 import { MS_PER_DAY, MS_PER_HOUR } from "@/lib/utils";
 import type {
   Json,
@@ -161,7 +161,7 @@ export async function platformTotals(): Promise<PlatformTotals> {
 
 /**
  * Failed bearer-auth attempts (`auth_failures`) and rate-limit pressure
- * (`rate_limits` windows at the per-route limit), for the overview page.
+ * (`rate_limits` windows at their route's limit), for the overview page.
  * `key` is `${route}:${kitSlug}:${ip}` — the ip segment is whatever remains
  * after the first two colons, safe even for a colon-bearing IPv6 address.
  */
@@ -177,7 +177,7 @@ export async function securityStats(): Promise<SecurityStats> {
     readAllRowsResult((from, to) =>
       supabase
         .from("rate_limits")
-        .select("key")
+        .select("key, count")
         .gte("window_start", cutoff24h)
         .gte("count", PER_ROUTE_LIMIT)
         .order("key")
@@ -187,8 +187,14 @@ export async function securityStats(): Promise<SecurityStats> {
   if (authRes.error) throw new Error(`securityStats: ${authRes.error.message}`);
   if (rlRes.error) throw new Error(`securityStats: ${rlRes.error.message}`);
 
+  // The query floor is the lowest limit; lookup windows have a higher one.
+  const limited = (rlRes.data ?? []).filter(
+    (row) =>
+      !row.key.startsWith("checkout-lookup:") ||
+      row.count >= CHECKOUT_LOOKUP_LIMIT,
+  );
   const kitSlugs = new Set(
-    (rlRes.data ?? []).map((row) => row.key.split(":")[1]).filter(Boolean),
+    limited.map((row) => row.key.split(":")[1]).filter(Boolean),
   );
 
   return {

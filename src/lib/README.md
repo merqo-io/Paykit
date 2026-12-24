@@ -174,6 +174,8 @@ provide authorization.
 - `phone-links.ts`: `whatsappLink(phone)`: a `wa.me` link, adding 65 to a
   bare 8-digit Singapore number.
 - `rate-limit.ts` calls the database fixed-window limiter after authentication.
+  The checkout `order_ref` lookup has its own, higher limit
+  (`CHECKOUT_LOOKUP_LIMIT`), which `securityStats` applies to its windows.
   `rateLimit` fails open: a limiter failure permits the request and logs
   degradation. `rateLimitStrict` fails closed and is used by `hosted-pay.ts`
   (the public pay page) and the kit claim route, so a limiter outage cannot let
