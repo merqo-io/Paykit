@@ -5,7 +5,8 @@
 `/inquire/{public_id}`: where a client asks a vendor about booking them. The
 `public_id` is a random 16-hex value from `inquiry_forms`, so the URL never
 shows the vendor id. An unknown id and a form the vendor turned off both
-answer 404. The route carries `noindex` and `no-referrer` (metadata and the
+answer 404. A failed read of the form is not a 404: the page asks to try again,
+and the action answers its retry message. The route carries `noindex` and `no-referrer` (metadata and the
 `next.config.ts` header rule).
 
 ## Contents

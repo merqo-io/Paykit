@@ -31,21 +31,37 @@ describe("InquirePage", () => {
   });
 
   it("404s for an unknown or disabled form", async () => {
-    loadMock.mockResolvedValue(null);
+    loadMock.mockResolvedValue({ ok: true, form: null });
     await expect(InquirePage({ params })).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("renders the vendor's form with their terms", async () => {
     loadMock.mockResolvedValue({
-      vendor_id: "v1",
-      business_name: "Kopi Cart Co",
-      terms_url: "https://example.com/t",
-      terms_version: "v1",
+      ok: true,
+      form: {
+        vendor_id: "v1",
+        business_name: "Kopi Cart Co",
+        terms_url: "https://example.com/t",
+        terms_version: "v1",
+      },
     });
     render(await InquirePage({ params }));
     expect(
       screen.getByRole("heading", { name: "Kopi Cart Co" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("checkbox")).toBeInTheDocument();
+  });
+});
+
+describe("InquirePage when the form cannot be read", () => {
+  it("asks to try again instead of answering 404", async () => {
+    loadMock.mockResolvedValue({ ok: false });
+    notFoundMock.mockClear();
+    render(await InquirePage({ params: Promise.resolve({ publicId: "p1" }) }));
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
+      "href",
+      "/inquire/p1",
+    );
+    expect(notFoundMock).not.toHaveBeenCalled();
   });
 });

@@ -50,10 +50,31 @@ describe("balanceDueBadge", () => {
   });
 
   it("ignores time-of-day — only the calendar date matters", () => {
-    const lateInDay = new Date("2026-08-20T23:59:00Z");
+    const lateInDay = new Date("2026-08-20T15:59:00Z"); // 23:59 in Singapore
     expect(balanceDueBadge("deposit_paid", "2026-08-20", lateInDay)).toEqual({
       label: "Balance due today",
       urgency: "due-soon",
     });
+  });
+});
+
+describe("balanceDueBadge on Singapore calendar days", () => {
+  it("counts from the Singapore date before 08:00 there", () => {
+    // 07:59 on 21 Aug in Singapore, still 20 Aug in UTC.
+    const now = new Date("2026-08-20T23:59:00Z");
+    expect(balanceDueBadge("deposit_paid", "2026-08-21", now)?.label).toBe(
+      "Balance due today",
+    );
+  });
+
+  it("turns the day over at Singapore midnight", () => {
+    const before = new Date("2026-08-20T15:59:59Z");
+    const after = new Date("2026-08-20T16:00:00Z");
+    expect(balanceDueBadge("deposit_paid", "2026-08-20", before)?.label).toBe(
+      "Balance due today",
+    );
+    expect(balanceDueBadge("deposit_paid", "2026-08-20", after)?.label).toBe(
+      "Balance overdue by 1 day",
+    );
   });
 });

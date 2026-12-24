@@ -3,8 +3,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import DashboardLayout from "./layout";
+import { getVendorSession } from "@/lib/vendor-session";
 import { getOrCreateVendorProfile } from "@/lib/merqo-vendor-profile";
 
+const { requestPath } = vi.hoisted(() => ({
+  requestPath: { value: "/dashboard" },
+}));
+vi.mock("next/headers", () => ({
+  headers: vi.fn(
+    async () => new Headers({ "x-paykit-request-path": requestPath.value }),
+  ),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({ push: vi.fn() }),
@@ -114,5 +123,21 @@ describe("DashboardLayout", () => {
     expect(screen.getAllByText("vendor").length).toBeGreaterThan(0);
     expect(screen.queryByText("vendor@example.com")).not.toBeInTheDocument();
     expect(screen.queryByText("Your account")).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardLayout deep link", () => {
+  it("hands the requested path to the session gate", async () => {
+    requestPath.value = "/dashboard/bookings/b1?tab=x";
+    await DashboardLayout({ children: null });
+    expect(getVendorSession).toHaveBeenLastCalledWith(
+      "/dashboard/bookings/b1?tab=x",
+    );
+  });
+
+  it("drops a path that could leave the site", async () => {
+    requestPath.value = "//evil.example";
+    await DashboardLayout({ children: null });
+    expect(getVendorSession).toHaveBeenLastCalledWith(undefined);
   });
 });

@@ -11,6 +11,9 @@ not reverse a payment. Due reminders are dashboard badges, not scheduled sends.
 session. Deposit creation uses the stable `booking:<id>:deposit` reference.
 A checkout or link failure preserves the saved booking and asks the vendor to
 retry from its detail page; no compensating booking deletion occurs.
+When checkout answers 422 (payment details missing or incomplete) the action
+sets `needsSetup`, and the toast says to set them up first and links to
+`/dashboard/config` (`payment-setup-link.tsx`), for both deposit and balance.
 `deposit-actions.ts` and `[id]/recover-deposit-button.tsx` provide that retry.
 Service-role link RPCs receive the verified vendor, booking and transaction IDs.
 Balance creation follows the analogous guarded `link_booking_balance` path.
@@ -32,7 +35,8 @@ version, on or off) and copies the public link. `inquiry-actions.ts` holds
 upsert would write `vendor_id`, which has no update grant),
 `setInquiryStatusAction` (contacted or declined, never a converted row) and
 `deleteInquiryAction`, all under the vendor session. `inquiry-table.tsx`
-lists open inquiries with `inquiry-badges.tsx`'s status badge ("Inquiry"
+lists inquiries not yet converted (declined ones stay listed but are not
+counted in the heading; a failed read shows "Couldn’t load inquiries") with `inquiry-badges.tsx`'s status badge ("Inquiry"
 for a new one); `TermsSnapshot` shows what the client accepted.
 
 Converting: the inquiry page opens `NewBookingDialog` prefilled and with a

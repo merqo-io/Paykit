@@ -1,3 +1,4 @@
+import { sgDayKey } from "@merqo/ui";
 import type { BookingStatus } from "@/lib/types";
 
 export type BalanceDueBadge = {
@@ -9,9 +10,8 @@ const REMINDER_WINDOW_DAYS = 14;
 
 function daysUntil(isoDate: string, now: Date): number {
   const target = new Date(`${isoDate}T00:00:00Z`);
-  const today = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+  // Due dates are Singapore calendar days, so "today" has to be one too.
+  const today = new Date(`${sgDayKey(now.toISOString())}T00:00:00Z`);
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
 

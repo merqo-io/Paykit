@@ -154,8 +154,8 @@ provide authorization.
   `0025`), `publicIdSchema` (16 lowercase hex) and `inquiryStatusUpdateSchema`
   (only `contacted` or `declined`; `converted` is set by conversion).
 - `inquiries.ts`: the public form's server side, on the service client:
-  `loadPublicForm(supabase, publicId)` (enabled forms only, null for anything
-  else), `inquiryAllowed(supabase, ip, publicId)` (`INQUIRY_LIMITS`: 5 per
+  `loadPublicForm(supabase, publicId)` (enabled forms only; a null form for
+  anything else, `ok: false` for a failed read), `inquiryAllowed(supabase, ip, publicId)` (`INQUIRY_LIMITS`: 5 per
   address per 10 minutes, then 30 per form per hour; fails open with the
   limiter), `submitInquiry(supabase, form, input, now?)` (refuses
   `terms_required`, snapshots the terms from the server-read form, alerts
@@ -165,7 +165,8 @@ provide authorization.
   throws, sends nothing without the secret. `inquiryAlertText` is plain text
   with no link, so a forged inquiry cannot put one in front of the vendor.
 - `inquiry-inbox.ts`: vendor-session reads: `getInquiryForm`,
-  `listOpenInquiries` (newest first, converted left out), `getInquiry`,
+  `listOpenInquiries` (newest first, converted left out, null
+  on a failed read), `getInquiry`,
   `getInquiryForBooking`.
 - `inquiry-link.ts`: `linkInquiryToBooking(vendorId, inquiryId, bookingId)`,
   `server-only`: marks an unlinked inquiry converted, on the service role,
@@ -226,7 +227,8 @@ falling back to the transaction's Singapore creation date for unlinked checkouts
 records, not profit or tax submissions. `earnings-csv.ts` escapes customer text
 that could become a spreadsheet formula (via `@merqo/ui`'s `csvCell`, plus a guard for formulas behind leading whitespace).
 
-`booking-status.ts` provides dashboard-only due badges. `plan-view.ts` derives
+`booking-status.ts` provides dashboard-only due badges, counted in Singapore
+calendar days. `plan-view.ts` derives
 the Free/Pro label (a local map, because `@merqo/ui`'s `tierLabel` is client-only) and transaction-count copy; the plan page renders merqo's
 catalog separately. `merqoBaseUrl()` comes from `@merqo/ui/kit-api` (`MERQO_BASE_URL`,
 default `https://www.merqo.io`), shared by the merqo callers. `vendor-entitlement.ts` reads the

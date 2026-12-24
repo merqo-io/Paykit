@@ -18,8 +18,14 @@ export async function getInquiryForm(
   return data;
 }
 
-/** Open inquiries only: a converted one lives on as its booking. */
-export async function listOpenInquiries(vendorId: string): Promise<Inquiry[]> {
+/**
+ * Every inquiry not yet converted (a converted one lives on as its booking),
+ * or null when the read failed. Declined ones are listed so they stay
+ * reachable; the caller leaves them out of the open count.
+ */
+export async function listOpenInquiries(
+  vendorId: string,
+): Promise<Inquiry[] | null> {
   const supabase = await createServerClient();
   const { data, error } = await supabase
     .from("inquiries")
@@ -30,7 +36,7 @@ export async function listOpenInquiries(vendorId: string): Promise<Inquiry[]> {
     .limit(200);
   if (error) {
     console.error("listOpenInquiries failed", error.message);
-    return [];
+    return null;
   }
   return data ?? [];
 }

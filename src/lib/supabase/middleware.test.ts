@@ -7,7 +7,15 @@ const { createServerClient } = vi.hoisted(() => ({
 vi.mock("@supabase/ssr", () => ({ createServerClient }));
 
 import { safeNextPath } from "@/lib/return-to";
-import { updateSession } from "./middleware";
+import { REQUEST_PATH_HEADER, updateSession } from "./middleware";
+
+type CookieOptions = {
+  cookies: {
+    setAll: (
+      cookies: { name: string; value: string; options: object }[],
+    ) => void;
+  };
+};
 
 describe("updateSession — host-only duplicate auth cookie cleanup", () => {
   beforeEach(() => {
@@ -194,5 +202,44 @@ describe("updateSession — return path on the sign-in redirect", () => {
     const response = await visit("/pay/abc?x=1");
 
     expect(response.headers.get("location")).toBeNull();
+  });
+});
+
+describe("updateSession — request path header", () => {
+  const FORWARDED = `x-middleware-request-${REQUEST_PATH_HEADER}`;
+
+  beforeEach(() => {
+    createServerClient.mockImplementation(
+      (_url, _key, options: CookieOptions) => ({
+        auth: {
+          getUser: vi.fn().mockImplementation(async () => {
+            options.cookies.setAll([
+              { name: "sb-project-auth-token", value: "new", options: {} },
+            ]);
+            return { data: { user: { id: "u1" } } };
+          }),
+        },
+      }),
+    );
+  });
+  afterEach(() => vi.clearAllMocks());
+
+  it("forwards the path and query, replacing a client-supplied value", async () => {
+    const response = await updateSession(
+      new NextRequest("https://paykit.merqo.io/dashboard/bookings?q=a", {
+        headers: { [REQUEST_PATH_HEADER]: "/evil" },
+      }),
+    );
+
+    expect(response.headers.get(FORWARDED)).toBe("/dashboard/bookings?q=a");
+  });
+
+  it("keeps the refreshed auth cookie", async () => {
+    const response = await updateSession(
+      new NextRequest("https://paykit.merqo.io/dashboard/plan"),
+    );
+
+    expect(response.cookies.get("sb-project-auth-token")?.value).toBe("new");
+    expect(response.headers.get(FORWARDED)).toBe("/dashboard/plan");
   });
 });

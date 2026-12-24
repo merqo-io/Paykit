@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { safeRedirectPath } from "@merqo/ui";
 import { checkLegalAcceptance as checkSharedLegalAcceptance } from "@merqo/ui/auth";
 import { createServiceClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/return-to";
 
 /**
  * Is this vendor's terms + privacy acceptance current with the versions
@@ -81,7 +81,7 @@ export async function requireCurrentLegalAcceptance(
   if (!email) return;
   const status = await legalStatus(email);
   if (status === "current") return;
-  const next = safeRedirectPath(returnTo, "/dashboard");
+  const next = safeNextPath(returnTo) ?? "/dashboard";
   if (status === "stale") {
     redirect(
       returnTo

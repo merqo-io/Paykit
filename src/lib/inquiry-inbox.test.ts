@@ -74,7 +74,7 @@ describe("inquiry inbox reads", () => {
   it("falls back to empty on a read error", async () => {
     client(FAIL);
     expect(await getInquiryForm("v1")).toBeNull();
-    expect(await listOpenInquiries("v1")).toEqual([]);
+    expect(await listOpenInquiries("v1")).toBeNull();
     expect(await getInquiry("v1", "i1")).toBeNull();
     expect(await getInquiryForBooking("v1", "b1")).toBeNull();
   });

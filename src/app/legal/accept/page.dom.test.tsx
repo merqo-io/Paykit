@@ -93,3 +93,16 @@ describe("LegalAcceptPage", () => {
     expect(screen.getByText("Our terms have changed")).toBeInTheDocument();
   });
 });
+
+describe("LegalAcceptPage next path", () => {
+  it("refuses a next path that decodes to another host", async () => {
+    render(
+      await LegalAcceptPage({
+        searchParams: Promise.resolve({ next: "/%2F%2Fevil.example" }),
+      }),
+    );
+    expect(document.querySelector('input[name="next"]')).toHaveValue(
+      "/dashboard",
+    );
+  });
+});

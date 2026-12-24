@@ -10,7 +10,7 @@ folder's job is entirely to collect the vendor's consent and forward it.
 ## Contents
 
 - `page.tsx` — `LegalAcceptPage`. Reads the `next` search param (through
-  `safeRedirectPath`, `@merqo/ui`) and renders `@merqo/ui`'s `AcceptTermsPage` (a client component, so only
+  `safeNextPath`, `@/lib/return-to`) and renders `@merqo/ui`'s `AcceptTermsPage` (a client component, so only
   serialisable props: the server action, the sanitised `next`, the wordmark).
   Deliberately runs no legal-gate check itself — it is what the gate
   redirects to, so gating it would loop. The heading reads "Our terms have changed" and shows no version numbers.
@@ -25,7 +25,7 @@ folder's job is entirely to collect the vendor's consent and forward it.
   recorded `doc_sha256` hashes `getLegalDocSource(docType, "paykit")` —
   the same kit-scoped content `terms/page.tsx` actually renders, not the
   full multi-kit annex. On success it primes the local `legal_check_state`
-  cache (a failed cache write is logged and ignored) and redirects to a `safeRedirectPath`-checked `next` (default
+  cache (a failed cache write is logged and ignored) and redirects to a `safeNextPath`-checked `next` (default
   `/dashboard`).
 - The merqo base URL for the `legal-accept` POST comes from `merqoBaseUrl()` in `@merqo/ui/kit-api` (`MERQO_BASE_URL`, default `https://www.merqo.io`).
 - `actions.test.ts` — covers the two independent posts, the cache prime,
