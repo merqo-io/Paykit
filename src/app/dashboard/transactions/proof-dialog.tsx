@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { FormError } from "@merqo/ui";
+import { useDeferredValue, useState, useTransition } from "react";
+import { FormError, LiveRegion } from "@merqo/ui";
 import {
   Button,
   Dialog,
@@ -26,7 +26,7 @@ function EvidenceNotes({
   const { amount_match, duplicate_of } = proof.evidence.signals;
   const hint = amountHint(amount_match);
   return (
-    <div className="space-y-1 text-sm">
+    <div aria-hidden="true" className="space-y-1 text-sm">
       {hint && (
         <p className={amountHintTone(amount_match) ?? undefined}>{hint}</p>
       )}
@@ -40,6 +40,29 @@ function EvidenceNotes({
       )}
     </div>
   );
+}
+
+function announcement(pending: boolean, state: ProofState | null): string {
+  if (pending) return "Loading…";
+  // A failed load is announced by FormError's own alert.
+  if (state?.status !== "ok") return "";
+  const { amount_match, duplicate_of } = state.evidence.signals;
+  return [
+    "Screenshot loaded",
+    amountHint(amount_match),
+    duplicate_of &&
+      `Same screenshot as another payment: ${duplicate_of.order_ref}`,
+    state.duplicateUnchecked && DUPLICATE_UNCHECKED_WARNING,
+  ]
+    .filter(Boolean)
+    .join(". ")
+    .replaceAll("..", ".");
+}
+
+// The region mounts with the dialog, so it starts empty and takes its text in
+// the next render: one inserted already filled is often not announced.
+function Announcer({ message }: { message: string }) {
+  return <LiveRegion message={useDeferredValue(message, "")} />;
 }
 
 export function ProofDialog({ transactionId }: { transactionId: string }) {
@@ -77,7 +100,14 @@ export function ProofDialog({ transactionId }: { transactionId: string }) {
               confirm.
             </DialogDescription>
           </DialogHeader>
-          {pending && <p className="text-sm text-muted-foreground">Loading…</p>}
+          <Announcer message={announcement(pending, state)} />
+          {/* Visible copies of what the region says are hidden from screen
+              readers, so nothing is read twice. */}
+          {pending && (
+            <p aria-hidden="true" className="text-sm text-muted-foreground">
+              Loading…
+            </p>
+          )}
           {state?.status === "error" && <FormError message={state.message} />}
           {evidence?.proof_url && (
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed storage URL, not optimisable by next/image

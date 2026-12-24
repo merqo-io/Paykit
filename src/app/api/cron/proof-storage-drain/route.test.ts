@@ -56,6 +56,28 @@ describe("GET /api/cron/proof-storage-drain", () => {
     expect(drainMock).toHaveBeenCalledWith(client);
   });
 
+  it("returns 200 when there was nothing to delete", async () => {
+    drainMock.mockResolvedValue({ removed: 0, failed: 0 });
+    const res = await GET(req("Bearer cron-secret"));
+    expect(res.status).toBe(200);
+  });
+
+  it.each([
+    ["some deletions failed", { removed: 1, failed: 2 }],
+    ["the run stopped early", { removed: 0, failed: 0, incomplete: true }],
+  ])("returns 500 with the counts when %s", async (_, result) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    drainMock.mockResolvedValue(result);
+    const res = await GET(req("Bearer cron-secret"));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual(result);
+    expect(log).toHaveBeenCalledWith(
+      "proof storage drain left work behind",
+      result,
+    );
+    log.mockRestore();
+  });
+
   it("returns a JSON 500 when the service client cannot be created", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { createServiceClient } = await import("@/lib/supabase/server");

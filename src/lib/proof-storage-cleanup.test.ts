@@ -119,7 +119,7 @@ describe("drainProofDeletions", () => {
   it("removes nothing when the live-path check fails", async () => {
     liveResult.mockResolvedValue({ data: null, error: { message: "boom" } });
     const result = await drainProofDeletions(fakeClient());
-    expect(result).toEqual({ removed: 0, failed: 0 });
+    expect(result).toEqual({ removed: 0, failed: 0, incomplete: true });
     expect(removeResult).not.toHaveBeenCalled();
   });
 
@@ -201,6 +201,7 @@ describe("drainProofDeletions", () => {
     await expect(drainProofDeletions(fakeClient())).resolves.toEqual({
       removed: 0,
       failed: 0,
+      incomplete: true,
     });
     expect(removeResult).not.toHaveBeenCalled();
   });
@@ -210,6 +211,7 @@ describe("drainProofDeletions", () => {
     await expect(drainProofDeletions(fakeClient())).resolves.toEqual({
       removed: 0,
       failed: 0,
+      incomplete: true,
     });
   });
 });
