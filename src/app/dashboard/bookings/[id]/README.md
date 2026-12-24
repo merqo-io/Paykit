@@ -75,6 +75,6 @@ The booking detail page sits in `PageContainer` from `@merqo/ui` at the `form` w
 
 ## Payments on the booking
 
-Each payment card shows the shared `TransactionStatusBadge`. An active booking's pending payment has "Mark as paid" and a claimed one "Review payment", both opening `/dashboard/confirm/[id]` and hidden in print. A cancelled booking keeps only "Review payment" (the money may have arrived) and shows no QR, image or link for a payment that is not received.
+Each payment card shows the shared `TransactionStatusBadge`. An active booking's pending payment has "Mark as paid" and a claimed one "Review payment", both opening `/dashboard/confirm/[id]` and hidden in print. The QR, image or link shows only while the payment is `pending` on a booking that is not cancelled (`isStillToBePaid`, which the page also uses to decide which QR to render): a `claimed` customer has already paid and a `confirmed` payment is received. A cancelled booking keeps only "Review payment" for a claimed payment (the money may have arrived) and says to check for it.
 
 The cancel dialog hints the largest refund (amount less earlier refunds) and rejects a bigger one inline.

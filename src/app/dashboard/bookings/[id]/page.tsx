@@ -22,7 +22,10 @@ import { refundedCentsByTransaction } from "../../transactions/refunded-totals";
 import { BookingStatusBadge, BalanceDueIndicator } from "../booking-badges";
 import { TermsSnapshot } from "../inquiry-badges";
 import { CustomerPhone } from "../customer-phone";
-import { TransactionStatusCard } from "./transaction-status-card";
+import {
+  isStillToBePaid,
+  TransactionStatusCard,
+} from "./transaction-status-card";
 import { CreateBalanceCheckoutButton } from "./create-balance-checkout-button";
 import { CancelBookingDialog } from "./cancel-booking-dialog";
 import { RescheduleBookingDialog } from "./reschedule-booking-dialog";
@@ -55,16 +58,14 @@ export default async function BookingDetailPage({
     readVendorPlan(supabase, user.id),
   ]);
 
-  const [depositQr, balanceQr] = await Promise.all([
-    depositTx && checkoutKind(depositTx) === "qr"
-      ? qrSvg(depositTx.qr_payload)
-      : Promise.resolve(null),
-    balanceTx && checkoutKind(balanceTx) === "qr"
-      ? qrSvg(balanceTx.qr_payload)
-      : Promise.resolve(null),
-  ]);
-
   const cancelled = booking.status === "cancelled";
+  const [depositQr, balanceQr] = await Promise.all(
+    [depositTx, balanceTx].map((tx) =>
+      tx && isStillToBePaid(tx, cancelled) && checkoutKind(tx) === "qr"
+        ? qrSvg(tx.qr_payload)
+        : Promise.resolve(null),
+    ),
+  );
   // Only a received payment can be refunded, so only those need a total.
   const refundedCents = cancelled
     ? {}

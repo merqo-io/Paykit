@@ -16,7 +16,8 @@ establishes, so it renders for both signed-in and signed-out visitors (only
   in `src/lib/nonce-prefixes.ts`).
 - `reset-password-form.tsx`: client form with four states. `getUser()`
   decides between checking, ready, expired ("This link has expired", with
-  a link back to `/login`) and failed (a lookup error or rejection, with a
+  a link back to `/login`; also a missing or rejected session) and failed (a
+  network, rate-limit or server error, or a rejection, with a
   "Try again" retry). Submit validates with `passwordChangeSchema`, then
   calls `supabase.auth.updateUser({ password })`; success toasts "Password
   updated" and goes to `/dashboard`. Update errors go through

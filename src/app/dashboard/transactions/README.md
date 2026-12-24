@@ -132,3 +132,5 @@ Signed-out and stale-terms vendors come back here after sign-in or terms accepta
 ## Review link
 
 Claimed rows link to `/dashboard/confirm/[id]` for every plan: under the status badge on wider screens and in the `Actions` cell on phones, which appears whenever a row is claimed.
+
+The refund dialog keeps the typed amount and reason after an error (`submitKeepingValues`, `@/components/submit-keeping-values`) and clears them after a recorded refund.

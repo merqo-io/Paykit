@@ -130,3 +130,24 @@ describe("RefundDialog", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 });
+
+describe("RefundDialog keeps typed values", () => {
+  it("after a server error", async () => {
+    issueRefundActionMock.mockResolvedValue({
+      status: "error",
+      message: "Could not record refund.",
+    });
+    const user = userEvent.setup();
+    render(<RefundDialog transactionId="tx1" />);
+    await user.click(screen.getByRole("button", { name: /refund/i }));
+    await user.type(screen.getByLabelText("Amount"), "4.50");
+    await user.type(screen.getByLabelText("Reason (optional)"), "Cold drink");
+    await user.click(screen.getByRole("button", { name: /record refund/i }));
+
+    await screen.findByText("Could not record refund.");
+    expect(screen.getByLabelText("Amount")).toHaveValue(4.5);
+    expect(screen.getByLabelText("Reason (optional)")).toHaveValue(
+      "Cold drink",
+    );
+  });
+});

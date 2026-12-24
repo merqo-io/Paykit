@@ -68,6 +68,13 @@ const DEPOSIT_TX: Transaction = {
   confirmed_at: "2026-08-20T00:02:00Z",
   created_at: "2026-08-20T00:00:00Z",
 };
+// The payment display shows only while a payment is still to be paid.
+const UNPAID_TX: Transaction = {
+  ...DEPOSIT_TX,
+  status: "pending",
+  claimed_at: null,
+  confirmed_at: null,
+};
 
 beforeEach(() => {
   getVendorSessionMock.mockReset().mockResolvedValue({
@@ -121,7 +128,7 @@ describe("BookingDetailPage", () => {
     getBookingMock.mockResolvedValue(BOOKING);
     getTransactionMock.mockImplementation(
       async (_vendorId: string, id: string) =>
-        id === "tx-deposit" ? DEPOSIT_TX : null,
+        id === "tx-deposit" ? UNPAID_TX : null,
     );
     const jsx = await BookingDetailPage({
       params: Promise.resolve({ id: "b1" }),
@@ -136,7 +143,7 @@ describe("BookingDetailPage", () => {
     // exactly one QR should be present.
     expect(container.querySelectorAll("svg[shape-rendering]")).toHaveLength(1);
     expect(screen.getByText("Deposit paid")).toBeInTheDocument();
-    expect(screen.getByText("Received")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting payment")).toBeInTheDocument();
     expect(screen.getByText("Not yet created.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /print/i })).toBeInTheDocument();
     expect(screen.getByText("b1")).toBeInTheDocument();
@@ -219,7 +226,7 @@ describe("immutable payment display", () => {
     async (checkout_kind) => {
       getBookingMock.mockResolvedValue(BOOKING);
       getTransactionMock.mockResolvedValue({
-        ...DEPOSIT_TX,
+        ...UNPAID_TX,
         checkout_kind,
         checkout_label: checkout_kind === "link" ? "Original provider" : null,
         qr_payload: "https://pay.example/original.png",
@@ -343,29 +350,47 @@ describe("booking payments: accepting and cancellation", () => {
     },
   );
 
-  it.each([
+  const DISPLAYS = [
     ["qr", "0002..."],
     ["image", "https://pay.example/qr.png"],
     ["link", "https://pay.example/checkout"],
+  ] as const;
+
+  it.each([
+    ["pending", "deposit_paid", true],
+    ["claimed", "deposit_paid", false],
+    ["confirmed", "deposit_paid", false],
+    ["pending", "cancelled", false],
+    ["claimed", "cancelled", false],
+    ["confirmed", "cancelled", false],
   ] as const)(
-    "shows no %s for an unpaid payment on a cancelled booking",
-    async (checkout_kind, qr_payload) => {
-      for (const status of ["pending", "claimed"] as const) {
-        const { container, unmount } = await show(status, "cancelled", {
+    "%s payment on a %s booking shows the payment display: %s",
+    async (status, bookingStatus, shown) => {
+      for (const [checkout_kind, qr_payload] of DISPLAYS) {
+        const { container, unmount } = await show(status, bookingStatus, {
           checkout_kind,
           qr_payload,
         });
-        expect(container.querySelector("svg[shape-rendering]")).toBeNull();
-        expect(screen.queryByRole("img", { name: /payment QR/ })).toBeNull();
-        expect(
-          screen.queryByRole("link", { name: "Open payment link" }),
-        ).toBeNull();
-        expect(
-          screen.getAllByText(/Do not collect this payment/)[0],
-        ).toBeInTheDocument();
+        const found = {
+          qr: container.querySelector("svg[shape-rendering]"),
+          image: screen.queryByRole("img", { name: /payment QR/ }),
+          link: screen.queryByRole("link", { name: "Open payment link" }),
+        };
+        expect(Boolean(found[checkout_kind])).toBe(shown);
         expect(screen.getAllByText("S$300.00")[0]).toBeInTheDocument();
         unmount();
       }
+    },
+  );
+
+  it.each([
+    ["pending", /Do not collect this payment/],
+    ["claimed", /The customer says they paid/],
+  ] as const)(
+    "tells the vendor what to do with a %s payment on a cancelled booking",
+    async (status, message) => {
+      await show(status, "cancelled");
+      expect(screen.getAllByText(message)[0]).toBeInTheDocument();
     },
   );
 });
