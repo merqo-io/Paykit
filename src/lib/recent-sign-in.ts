@@ -6,7 +6,15 @@ type SessionClient = Awaited<ReturnType<typeof createServerClient>>;
 // which is the authority; this only decides what the vendor is shown.
 const RECENT_SECONDS = 15 * 60;
 const CLOCK_SKEW_SECONDS = 60;
-const NOT_A_SIGN_IN = new Set(["token_refresh", "anonymous"]);
+// Primary sign-ins only: a stolen session can enrol its own second factor.
+const SIGN_IN_METHODS = new Set([
+  "password",
+  "oauth",
+  "otp",
+  "magiclink",
+  "recovery",
+  "sso/saml",
+]);
 
 function signInTime(entry: unknown): number | null {
   if (typeof entry !== "object" || entry === null) return null;
@@ -15,9 +23,9 @@ function signInTime(entry: unknown): number | null {
     timestamp?: unknown;
   };
   if (typeof timestamp !== "number") return null;
-  return typeof method === "string" && NOT_A_SIGN_IN.has(method)
-    ? null
-    : timestamp;
+  return typeof method === "string" && SIGN_IN_METHODS.has(method)
+    ? timestamp
+    : null;
 }
 
 export function isRecentSignIn(amr: unknown, nowMs = Date.now()): boolean {

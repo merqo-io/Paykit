@@ -5,9 +5,10 @@
 -- Delete then insert would get round the update guard. The app never deletes.
 revoke delete on paykit.vendor_payment_config from authenticated;
 
--- True when the newest real sign-in in the JWT's `amr` claim is at most 15
--- minutes old. A token refresh is not a sign-in. Anything missing or malformed,
--- or dated more than a minute ahead, is not recent.
+-- True when the newest primary sign-in in the JWT's `amr` claim is at most 15
+-- minutes old. An allowlist, so second factors (a stolen session can enrol its
+-- own TOTP factor), token refreshes and unknown methods never count. Anything
+-- missing or malformed, or dated more than a minute ahead, is not recent.
 create function paykit.has_recent_sign_in()
 returns boolean language plpgsql stable set search_path = '' as $$
 declare
@@ -22,7 +23,8 @@ begin
     from pg_catalog.jsonb_array_elements(v_amr) as entry
     where pg_catalog.jsonb_typeof(entry) = 'object'
       and pg_catalog.jsonb_typeof(entry -> 'timestamp') = 'number'
-      and coalesce(entry ->> 'method', '') not in ('token_refresh', 'anonymous');
+      and entry ->> 'method' in
+        ('password', 'oauth', 'otp', 'magiclink', 'recovery', 'sso/saml');
   return coalesce(v_newest between v_now - 900 and v_now + 60, false);
 end;
 $$;
@@ -131,8 +133,10 @@ for each row execute function paykit.record_payout_change();
 -- write-once. Restrictive policies only narrow the permissive ones other kits
 -- own, and leave every other object and every delete alone. Checkouts count
 -- because an unpaid one still shows the image it was created with.
+-- Security definer so checkouts hidden by the free history window (0035) still
+-- count; the auth.uid() filters are then the only thing scoping it to the caller.
 create function paykit.is_payout_qr_object(p_bucket text, p_name text)
-returns boolean language sql stable set search_path = '' as $$
+returns boolean language sql stable security definer set search_path = '' as $$
   select p_bucket in ('vendor-images', 'booth-images') and exists (
     select 1
     from (

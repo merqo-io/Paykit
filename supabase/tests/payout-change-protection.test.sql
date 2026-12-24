@@ -84,6 +84,17 @@ select throws_ok(
 select pg_temp.claims_with_amr(jsonb_build_array(
   jsonb_build_object('method', 'password', 'timestamp', floor(extract(epoch from now())) - 86400),
   jsonb_build_object('method', 'totp', 'timestamp', floor(extract(epoch from now())) - 60)));
+select throws_ok(
+  $$ update paykit.vendor_payment_config set uen = '99999999Z' $$,
+  'PKR01', null, 'an old password with a fresh totp is rejected');
+select pg_temp.sign_in_as_a(0, 'something_new');
+select throws_ok(
+  $$ update paykit.vendor_payment_config set uen = '99999999Z' $$,
+  'PKR01', null, 'an unknown method is rejected');
+
+select pg_temp.claims_with_amr(jsonb_build_array(
+  jsonb_build_object('method', 'totp', 'timestamp', floor(extract(epoch from now())) - 86400),
+  jsonb_build_object('method', 'password', 'timestamp', floor(extract(epoch from now())) - 60)));
 select lives_ok(
   $$ update paykit.vendor_payment_config set uen = '88888888B' $$,
   'a fresh sign-in can change payment details');
@@ -157,6 +168,15 @@ values ('00360000-0000-0000-0000-00000000000a', 'qkit', 'PQ-1', 100,
   'http://127.0.0.1:54321/storage/v1/object/public/vendor-images/00360000-0000-0000-0000-00000000000a/sent.webp');
 insert into storage.objects (bucket_id, name)
 values ('vendor-images', '00360000-0000-0000-0000-00000000000a/spare.webp');
+-- A has no entitlement row, so the free history window hides this checkout.
+insert into paykit.transactions
+  (vendor_id, kit_slug, order_ref, amount_cents, qr_payload, created_at)
+values ('00360000-0000-0000-0000-00000000000a', 'qkit', 'PQ-OLD', 100,
+  'http://127.0.0.1:54321/storage/v1/object/public/vendor-images/00360000-0000-0000-0000-00000000000a/old.webp',
+  now() - interval '721 hours');
+insert into paykit.transactions (vendor_id, kit_slug, order_ref, amount_cents, qr_payload)
+values ('00360000-0000-0000-0000-00000000000b', 'qkit', 'PQ-B', 100,
+  'http://127.0.0.1:54321/storage/v1/object/public/vendor-images/00360000-0000-0000-0000-00000000000b/theirs.webp');
 
 set local role authenticated;
 select pg_temp.sign_in_as_a(86400);
@@ -172,6 +192,20 @@ select throws_ok(
   $$ update storage.objects set name = '00360000-0000-0000-0000-00000000000a/live.webp'
      where name = '00360000-0000-0000-0000-00000000000a/spare.webp' $$,
   '42501', null, 'another object cannot be moved onto the QR image');
+select is_empty(
+  $$ select 1 from paykit.transactions where order_ref = 'PQ-OLD' $$,
+  'the free vendor cannot read the old checkout');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('vendor-images', '00360000-0000-0000-0000-00000000000a/old.webp') $$,
+  '42501', null, 'an image a hidden old checkout shows cannot be uploaded again');
+select ok(
+  not paykit.is_payout_qr_object('vendor-images',
+    '00360000-0000-0000-0000-00000000000b/theirs.webp'),
+  'another vendor''s path is not reported as in use');
+select ok(
+  not has_function_privilege('anon', 'paykit.is_payout_qr_object(text, text)', 'EXECUTE'),
+  'anon cannot call the QR lookup');
 select lives_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('vendor-images', '00360000-0000-0000-0000-00000000000a/new.webp') $$,
