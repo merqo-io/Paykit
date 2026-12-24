@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { GET } from "./route";
+import { GET, POST } from "./route";
 
 const {
   verifyKitAuthMock,
@@ -24,6 +24,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   clientIp: () => "203.0.113.5",
   rateLimit: rateLimitMock,
+  CHECKOUT_LOOKUP_LIMIT: 180,
   PER_ROUTE_LIMIT: 60,
   PER_ROUTE_WINDOW_SECONDS: 60,
 }));
@@ -112,6 +113,16 @@ describe("GET /api/v1/checkout?order_ref=", () => {
     const res = await GET(req("?order_ref=A-001"));
     expect(res.status).toBe(429);
     expect(selectMock).not.toHaveBeenCalled();
+  });
+
+  it("limits the lookup at 180 per 60 s and POST at 60 per 60 s", async () => {
+    rateLimitMock.mockResolvedValue(false);
+    await GET(req("?order_ref=A-001"));
+    await POST(new Request(req("").url, { method: "POST" }));
+    expect(rateLimitMock.mock.calls.map((call) => call.slice(1))).toEqual([
+      ["checkout-lookup:qkit:203.0.113.5", 180, 60],
+      ["checkout:qkit:203.0.113.5", 60, 60],
+    ]);
   });
 
   it.each([

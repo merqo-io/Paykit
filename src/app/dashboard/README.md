@@ -98,7 +98,7 @@ The merqo base URL and the `ActionResult` shape come from `@merqo/ui/kit-api`; `
 
 The hub tiles show amounts through `@merqo/ui` `formatMoney` ("S$4.50").
 
-Signed-out and stale-terms vendors come back here after sign-in or terms acceptance: the page passes its own path and query to `getVendorSession` as `returnTo`.
+Signed-out and stale-terms vendors come back here after sign-in or terms acceptance: the page passes its own path and query to `getVendorSession` as `returnTo`. The layout does the same with the path the proxy put in the `x-paykit-request-path` header (checked by `safeNextPath`), since its terms gate runs before the page does.
 
 ## Dashboard UI patterns
 

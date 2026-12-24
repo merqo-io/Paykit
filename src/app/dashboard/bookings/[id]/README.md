@@ -19,10 +19,13 @@ original display type. A displayed instruction is not payment verification.
 ## Controls
 
 - `recover-deposit-button.tsx` retries deposit setup for a saved booking whose
-  initial checkout or guarded link failed.
+  initial checkout or guarded link failed; when payment details are missing its
+  error toast links to `/dashboard/config`.
 - `create-balance-checkout-button.tsx` requests the balance after deposit setup,
-  while no balance is linked.
+  while no balance is linked. When payment details are missing its error toast
+  links to `/dashboard/config`.
 - `cancel-booking-dialog.tsx` allows cancellation and optional refund bookkeeping.
+  When refunds cannot be read the page says so and the dialog offers no amount.
   Its refund field appears when exactly one linked transaction is confirmed;
   otherwise refunds remain available from the transaction page.
 - `reschedule-booking-dialog.tsx` edits event and balance-due dates.

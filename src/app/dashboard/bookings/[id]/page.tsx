@@ -18,7 +18,8 @@ import { getBooking } from "@/lib/bookings";
 import { getTransaction } from "@/lib/transactions";
 import { getInquiryForBooking } from "@/lib/inquiry-inbox";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
-import { refundedCentsByTransaction } from "../../transactions/refunded-totals";
+import { readRefundedCents } from "../../transactions/refunded-totals";
+import { RefundsUnavailable } from "../../transactions/refunds-unavailable";
 import { BookingStatusBadge, BalanceDueIndicator } from "../booking-badges";
 import { TermsSnapshot } from "../inquiry-badges";
 import { CustomerPhone } from "../customer-phone";
@@ -69,7 +70,7 @@ export default async function BookingDetailPage({
   // Only a received payment can be refunded, so only those need a total.
   const refundedCents = cancelled
     ? {}
-    : await refundedCentsByTransaction(
+    : await readRefundedCents(
         supabase,
         [depositTx, balanceTx].flatMap((tx) =>
           tx?.status === "confirmed" ? [tx.id] : [],
@@ -171,6 +172,8 @@ export default async function BookingDetailPage({
           bookingCancelled={cancelled}
         />
       </div>
+
+      {refundedCents === null && <RefundsUnavailable />}
 
       {booking.status !== "cancelled" && (
         <div className="flex flex-wrap items-center gap-3 print:hidden">

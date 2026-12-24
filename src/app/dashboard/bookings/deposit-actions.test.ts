@@ -155,9 +155,11 @@ describe("recoverDepositCheckoutAction", () => {
       status: 422,
       error: "missing config",
     });
-    expect((await recoverDepositCheckoutAction(bookingId)).status).toBe(
-      "error",
-    );
+    expect(await recoverDepositCheckoutAction(bookingId)).toEqual({
+      status: "error",
+      needsSetup: true,
+      message: "Set up payment details first.",
+    });
     expect(link).not.toHaveBeenCalled();
   });
   it.each([

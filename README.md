@@ -51,7 +51,8 @@ counterpart, `payment_audit` (`src/lib/payment-audit.ts`), attributed by
 `kit_slug` rather than a human `auth.users` actor — see
 `src/app/api/v1/checkout/README.md`. Every v1 checkout route that takes a transaction id (status, claim, confirm, unclaim, evidence) is scoped to the calling kit: another kit's id answers `404`. The same surface is also rate-limited
 (`src/lib/rate-limit.ts`, ported from QKit's own DB-backed fixed-window
-limiter, 60 requests/60s per `kit_slug`+IP), closing a real gap where a
+limiter, 60 requests/60s per `kit_slug`+IP; the `order_ref` lookup has its
+own limit of 180), closing a real gap where a
 leaked or misbehaving kit secret could hammer any endpoint unbounded (the
 client IP comes only from proxy-set headers, so a caller cannot pick its own
 rate-limit key; the public pay page and the claim route fail closed when the
@@ -74,7 +75,9 @@ calling kit's secret was last actually used, and
 window) rotation process. Provisioning refuses duplicate kit slugs; an existing
 key changes only with the explicit `--rotate` flag. A booking's own detail page can now be printed
 as a customer-facing summary (`bookings/[id]/print-booking-button.tsx`) —
-a view over existing data, not a new invoice/receipt subsystem.
+a view over existing data, not a new invoice/receipt subsystem. A booking payment
+that fails because payment details are not set up says so and links to them, and
+a booking page whose refunds cannot be read offers no refund amount.
 
 In production, the Supabase auth cookie is scoped to `.merqo.io`
 (`NEXT_PUBLIC_AUTH_COOKIE_DOMAIN`, `src/lib/supabase/`), so signing in on

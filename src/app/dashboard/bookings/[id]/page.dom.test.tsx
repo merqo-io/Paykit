@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { Booking, Transaction } from "@/lib/types";
 
 const {
@@ -393,4 +394,31 @@ describe("booking payments: accepting and cancellation", () => {
       expect(screen.getAllByText(message)[0]).toBeInTheDocument();
     },
   );
+});
+
+describe("BookingDetailPage when refunds cannot be read", () => {
+  it("says so and offers no refund amount", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getVendorSessionMock.mockResolvedValue({
+      supabase: {
+        from: () => ({
+          select: () => ({
+            in: async () => ({ data: null, error: { message: "down" } }),
+          }),
+        }),
+      },
+      user: { id: "v1" },
+    });
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue(DEPOSIT_TX);
+    const user = userEvent.setup();
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Refunds could not load",
+    );
+    await user.click(screen.getByRole("button", { name: "Cancel booking" }));
+    expect(screen.queryByLabelText(/refund amount/i)).toBeNull();
+    expect(screen.queryByText(/already fully refunded/)).toBeNull();
+    expect(screen.getByText(/a refund cannot be added here/)).toBeVisible();
+  });
 });

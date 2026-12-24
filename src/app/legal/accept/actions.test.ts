@@ -222,3 +222,14 @@ describe("acceptLegalTerms", () => {
     expect(redirectMock).toHaveBeenCalledWith("/dashboard/plan");
   });
 });
+
+describe("acceptLegalTerms next path", () => {
+  it("refuses a next path that decodes to another host", async () => {
+    getUserMock.mockResolvedValue({
+      data: { user: { id: "u1", email: "v@example.com" } },
+    });
+    global.fetch = okFetch();
+    await acceptLegalTerms(formData("/%2F%2Fevil.example"));
+    expect(redirectMock).toHaveBeenCalledWith("/dashboard");
+  });
+});

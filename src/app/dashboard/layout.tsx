@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { accountLabel } from "@merqo/ui";
 import { getVendorSession } from "@/lib/vendor-session";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
@@ -6,6 +7,8 @@ import { getOrCreateVendorProfile } from "@/lib/merqo-vendor-profile";
 import { signOutAction } from "@/app/actions/auth";
 import { SiteFooter } from "@/components/site-footer";
 import { claimedTxCount } from "@/lib/transactions";
+import { safeNextPath } from "@/lib/return-to";
+import { REQUEST_PATH_HEADER } from "@/lib/supabase/middleware";
 import { DashboardNav, DashboardRail, DashboardTabBar } from "./dashboard-nav";
 
 export default async function DashboardLayout({
@@ -13,7 +16,11 @@ export default async function DashboardLayout({
 }: {
   children: ReactNode;
 }) {
-  const { supabase, user } = await getVendorSession();
+  // Without the path, the legal gate here would drop the page's deep link.
+  const requestPath = (await headers()).get(REQUEST_PATH_HEADER);
+  const { supabase, user } = await getVendorSession(
+    safeNextPath(requestPath) ?? undefined,
+  );
   // Started before the profile reads so the tab-bar badge adds no round trip.
   const waitingPromise = claimedTxCount(user.id);
   const [plan, profile] = await Promise.all([
