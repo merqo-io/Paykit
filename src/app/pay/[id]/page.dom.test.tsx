@@ -362,3 +362,47 @@ describe("PayPage after a seller's decline", () => {
     expect(auditMock).not.toHaveBeenCalled();
   });
 });
+
+describe("PayPage for a booking payment", () => {
+  const BOOKING_ROW = {
+    ...ROW,
+    kit_slug: "paykit",
+    order_ref: "booking:33333333-3333-4333-8333-333333333333:balance",
+    status: "pending",
+  };
+  const show = async () => {
+    loadMock.mockResolvedValue({
+      ok: true,
+      row: BOOKING_ROW,
+      payment: { ...PAYMENT, title: "Booking balance", returnUrl: null },
+    });
+    render(await page());
+  };
+
+  it("shows no QR once the booking is cancelled", async () => {
+    auditMock.mockResolvedValue({
+      data: { status: "cancelled" },
+      error: null,
+    });
+    await show();
+    expect(
+      screen.getByRole("heading", { name: "This booking was cancelled" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Do not pay. If you already paid, contact the seller."),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("pay-panel")).toBeNull();
+  });
+
+  it("fails closed when the booking cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    auditMock.mockResolvedValue({ data: null, error: { message: "down" } });
+    await show();
+    expect(
+      screen.getByRole("heading", { name: "Could not load payment" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Contact the seller/)).toBeInTheDocument();
+    expect(screen.queryByText(/stall/)).toBeNull();
+    expect(screen.queryByTestId("pay-panel")).toBeNull();
+  });
+});

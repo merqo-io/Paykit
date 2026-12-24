@@ -7,6 +7,7 @@ import { getVendorSession } from "@/lib/vendor-session";
 // eslint-disable-next-line no-restricted-imports -- RLS has no client policy for this write; the caller is verified first
 import { createServiceClient } from "@/lib/supabase/server";
 import { createCheckout } from "@/lib/checkout";
+import { BOOKING_PAY_TITLE } from "@/lib/booking-pay-link";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
 import {
   createBookingInputSchema,
@@ -40,6 +41,7 @@ async function linkDepositCheckout(
       kitSlug: KIT_SLUG,
       orderRef: `booking:${bookingId}:deposit`,
       amountCents,
+      hostedPay: { returnUrl: null, title: BOOKING_PAY_TITLE.deposit },
     });
     if (!checkout.ok) {
       return checkout.status === NEEDS_SETUP_STATUS ? "needs_setup" : "failed";
@@ -206,6 +208,7 @@ export async function createBalanceCheckoutAction(
       kitSlug: KIT_SLUG,
       orderRef: `booking:${booking.id}:balance`,
       amountCents: booking.balance_amount_cents,
+      hostedPay: { returnUrl: null, title: BOOKING_PAY_TITLE.balance },
     });
     if (!checkout.ok) {
       if (checkout.status === NEEDS_SETUP_STATUS) {

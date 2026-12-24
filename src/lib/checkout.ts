@@ -11,8 +11,9 @@ import type { TxStatus, VendorPaymentConfig } from "@/lib/types";
 import { CONFIG_COLUMNS } from "@/lib/columns";
 
 /** What a caller that wants the hosted pay page supplies. `returnUrl` has
- *  already been checked against the calling kit's registered origin. */
-export type HostedPayInput = { returnUrl: string; title: string | null };
+ *  already been checked against the calling kit's registered origin; null
+ *  when there is no site to send the customer back to. */
+export type HostedPayInput = { returnUrl: string | null; title: string | null };
 
 export type CreateCheckoutInput = {
   vendorId: string;
@@ -91,7 +92,7 @@ type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 
 type HostedColumns = {
   pay_token_hash: string;
-  return_url: string;
+  return_url: string | null;
   pay_title: string | null;
 };
 

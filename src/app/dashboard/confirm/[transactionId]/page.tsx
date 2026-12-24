@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ElevatedCard, Money } from "@merqo/ui";
 import { uuidSchema } from "@/lib/api-schemas";
+import { readCancelledPaymentIds } from "@/lib/cancelled-booking";
 import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch, familyReturnUrl } from "@/lib/return-to";
 import { requireOwnTransaction } from "@/lib/vendor-transaction";
@@ -148,6 +149,7 @@ export default async function ConfirmPage({
   const proof = await loadProof(tx, supabase, user.id);
   const returnTo = familyReturnUrl(rawSearch.return_to) ?? undefined;
   const doneLink = paykitLink(tx.order_ref);
+  const cancelledIds = await readCancelledPaymentIds(supabase, [tx]);
 
   return (
     <PageShell title="Confirm payment" width="form">
@@ -159,7 +161,10 @@ export default async function ConfirmPage({
           <p className="text-muted-foreground">Order {tx.order_ref}</p>
           <div className="flex justify-center">
             {KNOWN_STATUSES.has(tx.status) ? (
-              <TransactionStatusBadge status={tx.status} />
+              <TransactionStatusBadge
+                status={tx.status}
+                bookingCancelled={cancelledIds.includes(tx.id)}
+              />
             ) : (
               <span className="text-muted-foreground capitalize">
                 {tx.status}

@@ -20,7 +20,7 @@ export function paymentLabelStatus(
 // checkout whose linking step failed has no column pointing at it.
 const BOOKING_REF = /^booking:([0-9a-f-]{36}):(?:deposit|balance)$/i;
 
-function bookingIdOf(tx: Transaction) {
+export function bookingIdOf(tx: Pick<Transaction, "kit_slug" | "order_ref">) {
   if (tx.kit_slug !== "paykit") return undefined;
   return BOOKING_REF.exec(tx.order_ref)?.[1];
 }

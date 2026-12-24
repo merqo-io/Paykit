@@ -16,6 +16,7 @@ import {
 import { getVendorSession } from "@/lib/vendor-session";
 import { getBooking } from "@/lib/bookings";
 import { getTransaction } from "@/lib/transactions";
+import { readBookingPayPaths } from "@/lib/booking-pay-link";
 import { getInquiryForBooking } from "@/lib/inquiry-inbox";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
 import { readRefundedCents } from "../../transactions/refunded-totals";
@@ -74,6 +75,19 @@ export default async function BookingDetailPage({
       tx?.status === "confirmed" ? [tx.id] : [],
     ),
   );
+
+  const payPaths = await readBookingPayPaths(
+    supabase,
+    user.id,
+    [depositTx, balanceTx].flatMap((tx) =>
+      tx && isStillToBePaid(tx, cancelled) ? [tx.id] : [],
+    ),
+  );
+
+  const payLinkFor = (tx: typeof depositTx) =>
+    tx && tx.id in payPaths
+      ? { bookingId: booking.id, path: payPaths[tx.id] ?? null }
+      : undefined;
 
   const canCreateBalanceCheckout =
     booking.status !== "cancelled" &&
@@ -161,6 +175,7 @@ export default async function BookingDetailPage({
           label="Deposit"
           transaction={depositTx}
           qrMarkup={depositQr}
+          payLink={payLinkFor(depositTx)}
           bookingCancelled={cancelled}
           refundedCents={refundedCents}
         />
@@ -168,6 +183,7 @@ export default async function BookingDetailPage({
           label="Balance"
           transaction={balanceTx}
           qrMarkup={balanceQr}
+          payLink={payLinkFor(balanceTx)}
           bookingCancelled={cancelled}
           refundedCents={refundedCents}
         />

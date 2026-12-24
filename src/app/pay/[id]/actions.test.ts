@@ -338,3 +338,58 @@ describe("getHostedPaymentStatus", () => {
     },
   );
 });
+
+describe("a booking payment", () => {
+  const BOOKING_ROW = {
+    ...ROW,
+    kit_slug: "paykit",
+    order_ref: "booking:33333333-3333-4333-8333-333333333333:deposit",
+  };
+  const MESSAGE =
+    "This booking was cancelled. Do not pay. If you already paid, contact the seller.";
+
+  function booking(result: { data: unknown; error: unknown }) {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      maybeSingle: async () => result,
+    };
+    createServiceClientMock.mockResolvedValue({ from: () => query });
+    loadMock.mockResolvedValue({
+      ok: true,
+      row: BOOKING_ROW,
+      payment: { ...PAYMENT, returnUrl: null },
+    });
+  }
+
+  it("refuses a claim once the booking is cancelled", async () => {
+    booking({ data: { status: "cancelled" }, error: null });
+    await expect(
+      claimHostedPayment(TX_ID, TOKEN, form(image())),
+    ).resolves.toEqual({ success: false, error: MESSAGE, cancelled: true });
+    expect(claimMock).not.toHaveBeenCalled();
+  });
+
+  it("tells the open page that the booking was cancelled", async () => {
+    booking({ data: { status: "cancelled" }, error: null });
+    await expect(getHostedPaymentStatus(TX_ID, TOKEN)).resolves.toEqual({
+      status: "pending",
+      returnUrl: null,
+      cancelled: true,
+    });
+  });
+
+  it("fails closed when the booking cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    booking({ data: null, error: { message: "down" } });
+    await expect(
+      claimHostedPayment(TX_ID, TOKEN, form(image())),
+    ).resolves.toEqual({
+      success: false,
+      error: "Could not record payment. Try again.",
+    });
+    await expect(getHostedPaymentStatus(TX_ID, TOKEN)).resolves.toBeNull();
+    expect(claimMock).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+});
