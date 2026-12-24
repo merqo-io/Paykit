@@ -39,3 +39,5 @@ covers the notice wording, the terms box and the hidden fields.
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
 
 The submit error renders through the shared `FormError`.
+
+The form keeps what the client typed after a server error: it submits through `submitKeepingValues` (`@/components/submit-keeping-values`) and keeps its `action`, so it still submits before JavaScript loads.

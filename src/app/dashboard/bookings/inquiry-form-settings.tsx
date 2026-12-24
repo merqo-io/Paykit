@@ -17,6 +17,7 @@ import {
 } from "@merqo/ui/primitives";
 
 import { Field } from "./field";
+import { submitKeepingValues } from "@/components/submit-keeping-values";
 import {
   saveInquiryFormAction,
   type InquiryActionState,
@@ -74,7 +75,10 @@ export function InquiryFormSettings({ form }: { form: InquiryForm | null }) {
               here.
             </DialogDescription>
           </DialogHeader>
-          <form action={formAction} className="space-y-4">
+          <form
+            onSubmit={submitKeepingValues(formAction)}
+            className="space-y-4"
+          >
             <Field
               id="business_name"
               name="business_name"

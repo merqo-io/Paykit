@@ -62,6 +62,16 @@ describe("ProofDialog", () => {
     ).toBeTruthy();
   });
 
+  it("says when it could not check whether the screenshot was used before", async () => {
+    loadProofMock.mockResolvedValue({ ...ok(true), duplicateUnchecked: true });
+    open();
+    expect(
+      await screen.findByText(
+        "We couldn't check whether this screenshot was used before.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("shows the error and no image on failure", async () => {
     loadProofMock.mockResolvedValue({
       status: "error",

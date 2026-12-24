@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { markQrPreviewed } from "../onboarding-actions";
 import { RadioOptionCard } from "./radio-option-card";
+import { submitKeepingValues } from "@/components/submit-keeping-values";
 import Image from "next/image";
 import QRCode from "react-qr-code";
 import { CheckCircle2, ExternalLink } from "lucide-react";
@@ -383,7 +384,11 @@ export function PaymentConfigForm({
   }
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form
+      action={formAction}
+      onSubmit={submitKeepingValues(formAction)}
+      className="space-y-6"
+    >
       <input type="hidden" name="kind" value={kind} />
 
       <fieldset>

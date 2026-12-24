@@ -132,3 +132,21 @@ describe("InquiryFormSettings", () => {
     );
   });
 });
+
+describe("InquiryFormSettings keeps edits", () => {
+  it("after a server error", async () => {
+    saveMock.mockResolvedValue({ status: "error", message: "Could not save." });
+    const user = userEvent.setup();
+    render(<InquiryFormSettings form={FORM} />);
+    await user.click(screen.getByRole("button", { name: "Inquiry form" }));
+    const name = screen.getByLabelText("Business name");
+    await user.clear(name);
+    await user.type(name, "New Name");
+    await user.click(screen.getByLabelText("Accept new inquiries"));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("Could not save.");
+    expect(screen.getByLabelText("Business name")).toHaveValue("New Name");
+    expect(screen.getByLabelText("Accept new inquiries")).not.toBeChecked();
+  });
+});

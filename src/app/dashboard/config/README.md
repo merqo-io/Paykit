@@ -8,7 +8,7 @@ own BYO payment link/QR image, and saves it as their `vendor_payment_config`.
 ## Contents
 
 - `page.tsx` — server component: loads the vendor's current config, renders
-  a `PageHeader` (title and description, no eyebrow) and `PaymentConfigForm`. Content sits in `PageContainer width="form"` (not
+  a `PageHeader` (title and description, no eyebrow) and `PaymentConfigForm`, or, when the read fails, an error with a retry link and no form (a blank form could overwrite saved details). Content sits in `PageContainer width="form"` (not
   `<main>` — the parent `dashboard/layout.tsx` owns that landmark and the
   page-family's canonical `max-w-7xl` outer width); a form this size reads
   better narrower than the full dashboard width.
@@ -37,7 +37,7 @@ own BYO payment link/QR image, and saves it as their `vendor_payment_config`.
   result (same pattern as `dashboard/layout.dom.test.tsx`), with
   `PaymentConfigForm` stubbed so the test stays focused on `page.tsx`'s own
   job: fetching the vendor + config and passing them through as props.
-- `actions.ts` — `saveConfigAction`: validates + persists the form via the
+- `actions.ts` — `getConfig` returns `{ ok: true, config }` (`config` null when nothing is saved) or `{ ok: false }` on a failed read. `saveConfigAction`: validates + persists the form via the
   vendor-scoped RLS client. Persists with an explicit select-then-
   insert-or-update, not `.upsert()`: PostgREST's `ON CONFLICT DO UPDATE`
   path requires table-level `UPDATE` privilege regardless of column-level
@@ -114,3 +114,5 @@ Inline save errors on the payment form use the shared `FormError`. The Stripe an
 The amber warning on a pointer URL uses the `warning` tone (`--warning` in `globals.css`), not a palette colour.
 
 The sample QR preview sits in a shared `ElevatedCard`.
+
+The payment setup form submits through `submitKeepingValues` (`@/components/submit-keeping-values`), so a failed save leaves the chosen options and typed values in place. It keeps its `action` because it is server-rendered: a Save before hydration must not become a plain GET.

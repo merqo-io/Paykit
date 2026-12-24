@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getVendorSession } from "@/lib/vendor-session";
@@ -13,7 +14,8 @@ import {
 import { countTransactionsBefore, queryTransactions } from "@/lib/transactions";
 import { transactionIdsWithProof } from "@/lib/ledger-proof";
 import { PageShell } from "@/components/page-shell";
-import { refundedCentsByTransaction } from "./refunded-totals";
+import { readRefundedCents } from "./refunded-totals";
+import { RefundsUnavailable } from "./refunds-unavailable";
 import { TransactionTable } from "./transaction-table";
 import { TransactionFilters } from "./transaction-filters";
 import { ListError } from "@/components/list/list-error";
@@ -37,6 +39,20 @@ function cutRangeShort(cutoff: string | undefined, from: string | undefined) {
 // An unreadable cutoff gives no date bound rather than an empty `min`.
 function minDateOf(cutoff: string | null | undefined): string | undefined {
   return (cutoff && sgDayKey(cutoff)) || undefined;
+}
+
+function LedgerTable({
+  refundedCents,
+  ...table
+}: Omit<ComponentProps<typeof TransactionTable>, "refundedCents"> & {
+  refundedCents: Record<string, number> | null;
+}) {
+  return (
+    <>
+      <TransactionTable {...table} refundedCents={refundedCents ?? {}} />
+      {refundedCents === null && <RefundsUnavailable />}
+    </>
+  );
 }
 
 export default async function TransactionsPage({
@@ -74,7 +90,7 @@ export default async function TransactionsPage({
     result.rows.map((tx) => tx.id),
   );
 
-  const refundedCents = await refundedCentsByTransaction(
+  const refundedCents = await readRefundedCents(
     supabase,
     result.rows.map((tx) => tx.id),
   );
@@ -112,7 +128,7 @@ export default async function TransactionsPage({
         />
       ) : (
         <>
-          <TransactionTable
+          <LedgerTable
             transactions={result.rows}
             isPro={isPaid}
             proofIds={[...proofIds]}

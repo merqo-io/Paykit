@@ -248,11 +248,11 @@ describe("claimedTxSummary", () => {
     expect(rangeMock).toHaveBeenNthCalledWith(2, 1000, 1999);
   });
 
-  it("logs and returns zeros on a query error", async () => {
+  it("returns null on a query error, so a failure never reads as zero", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     claimedClient([{ data: null, error: { message: "boom" } }]);
     const { claimedTxSummary } = await import("./transactions");
-    expect(await claimedTxSummary("v1")).toEqual({ count: 0, cents: 0 });
+    expect(await claimedTxSummary("v1")).toBeNull();
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });
@@ -280,17 +280,28 @@ describe("claimedTxCount", () => {
     expect(await claimedTxCount("v1")).toBe(0);
   });
 
-  it("logs and returns 0 on a query error", async () => {
+  it("logs and returns null on a query error", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     countClient({ count: null, error: { message: "boom" } });
     const { claimedTxCount } = await import("./transactions");
-    expect(await claimedTxCount("v1")).toBe(0);
+    expect(await claimedTxCount("v1")).toBeNull();
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });
 });
 
-describe("confirmedSince", () => {
+describe("confirmedTotals", () => {
+  const SINCE = {
+    monthStartIso: "2026-10-31T16:00:00.000Z",
+    todayStartIso: "2026-11-02T16:00:00.000Z",
+  };
+  const earlier = "2026-11-02T15:59:59+00:00";
+  const today = "2026-11-02T16:00:00+00:00";
+  const row = (id: string, amount_cents: number, confirmed_at = today) => ({
+    id,
+    amount_cents,
+    confirmed_at,
+  });
   const confirmedClient = (pages: unknown[]) => {
     const rangeMock = vi.fn();
     for (const page of pages) rangeMock.mockResolvedValueOnce(page);
@@ -303,44 +314,25 @@ describe("confirmedSince", () => {
     return gte;
   };
 
-  it("returns count and cents from the same confirmed_at-filtered rows", async () => {
+  it("derives month and today from one read of rows and refunds", async () => {
     const gte = confirmedClient([
-      { data: [{ amount_cents: 300 }, { amount_cents: 700 }], error: null },
+      { data: [row("a", 300, earlier), row("b", 700)], error: null },
       { data: [], error: null },
     ]);
-    const { confirmedSince } = await import("./transactions");
-    expect(await confirmedSince("v1", "2026-10-31T16:00:00.000Z")).toEqual({
-      count: 2,
-      cents: 1000,
+    const { confirmedTotals } = await import("./transactions");
+    expect(await confirmedTotals("v1", SINCE)).toEqual({
+      month: { count: 2, cents: 1000 },
+      today: { count: 1, cents: 700 },
     });
-    expect(gte).toHaveBeenCalledWith(
-      "confirmed_at",
-      "2026-10-31T16:00:00.000Z",
-    );
-  });
-
-  it("keeps count and amount in step for a payment created before the month edge and confirmed after it", async () => {
-    // Created 31 Oct, confirmed 2 Nov: the query keys on confirmed_at only, so
-    // this row is in both figures and nothing created in October is counted
-    // without its amount.
-    confirmedClient([
-      { data: [{ amount_cents: 450 }], error: null },
-      { data: [], error: null },
-    ]);
-    const { confirmedSince } = await import("./transactions");
-    const result = await confirmedSince("v1", "2026-10-31T16:00:00.000Z");
-    expect(result).toEqual({ count: 1, cents: 450 });
+    expect(gte).toHaveBeenCalledTimes(2);
+    expect(gte).toHaveBeenCalledWith("confirmed_at", SINCE.monthStartIso);
+    expect(listRefundedCentsMock).toHaveBeenCalledTimes(1);
+    expect(listRefundedCentsMock).toHaveBeenCalledWith("v1");
   });
 
   it("nets partial and full refunds off the amount and keeps the count", async () => {
     confirmedClient([
-      {
-        data: [
-          { id: "a", amount_cents: 300 },
-          { id: "b", amount_cents: 700 },
-        ],
-        error: null,
-      },
+      { data: [row("a", 300), row("b", 700)], error: null },
       { data: [], error: null },
     ]);
     listRefundedCentsMock.mockResolvedValue(
@@ -350,29 +342,31 @@ describe("confirmedSince", () => {
         ["older", 999],
       ]),
     );
-    const { confirmedSince } = await import("./transactions");
-    expect(await confirmedSince("v1", "x")).toEqual({ count: 2, cents: 500 });
-    expect(listRefundedCentsMock).toHaveBeenCalledWith("v1");
+    const { confirmedTotals } = await import("./transactions");
+    expect((await confirmedTotals("v1", SINCE))?.month).toEqual({
+      count: 2,
+      cents: 500,
+    });
   });
 
-  it("returns zeros, never the gross amount, when the refund read fails", async () => {
+  it("returns null, never zero or the gross amount, when the refund read fails", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     confirmedClient([
-      { data: [{ id: "a", amount_cents: 300 }], error: null },
+      { data: [row("a", 300)], error: null },
       { data: [], error: null },
     ]);
     listRefundedCentsMock.mockRejectedValue(new Error("boom"));
-    const { confirmedSince } = await import("./transactions");
-    expect(await confirmedSince("v1", "x")).toEqual({ count: 0, cents: 0 });
+    const { confirmedTotals } = await import("./transactions");
+    expect(await confirmedTotals("v1", SINCE)).toBeNull();
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });
 
-  it("logs and returns zeros when the read fails", async () => {
+  it("returns null when the read fails", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     confirmedClient([{ data: null, error: { message: "boom" } }]);
-    const { confirmedSince } = await import("./transactions");
-    expect(await confirmedSince("v1", "x")).toEqual({ count: 0, cents: 0 });
+    const { confirmedTotals } = await import("./transactions");
+    expect(await confirmedTotals("v1", SINCE)).toBeNull();
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });
@@ -459,13 +453,13 @@ describe("hasConfirmedTransaction", () => {
     expect(statusMock).toHaveBeenCalledWith("status", "confirmed");
   });
 
-  it("is false with no rows or on a query error", async () => {
+  it("is false with no rows and null on a query error", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { hasConfirmedTransaction } = await import("./transactions");
     eqClient({ count: 0, error: null });
     expect(await hasConfirmedTransaction("v1")).toBe(false);
     eqClient({ count: null, error: { message: "boom" } });
-    expect(await hasConfirmedTransaction("v1")).toBe(false);
+    expect(await hasConfirmedTransaction("v1")).toBeNull();
     errorSpy.mockRestore();
   });
 });
