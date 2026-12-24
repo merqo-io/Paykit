@@ -17,6 +17,7 @@ import {
 import { recordAudit } from "@/lib/admin-audit";
 import { linkInquiryToBooking } from "@/lib/inquiry-link";
 import { inquiryStatusUpdateSchema } from "@/lib/inquiry-schemas";
+import { NEEDS_SETUP_STATUS } from "./needs-setup-status";
 
 export type BookingActionState = {
   status: "idle" | "ok" | "error";
@@ -26,9 +27,6 @@ export type BookingActionState = {
 };
 
 const KIT_SLUG = "paykit";
-
-// createCheckout answers 422 only when the payment details are missing or incomplete.
-const NEEDS_SETUP_STATUS = 422;
 
 /** Creates the deposit checkout and links it to the booking. */
 async function linkDepositCheckout(

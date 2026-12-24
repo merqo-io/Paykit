@@ -165,8 +165,8 @@ provide authorization.
   throws, sends nothing without the secret. `inquiryAlertText` is plain text
   with no link, so a forged inquiry cannot put one in front of the vendor.
 - `inquiry-inbox.ts`: vendor-session reads: `getInquiryForm`,
-  `listOpenInquiries` (newest first, converted left out, null
-  on a failed read), `getInquiry`,
+  `listOpenInquiries` (newest first, converted left out, open
+  and declined capped apart, null on a failed read), `getInquiry`,
   `getInquiryForBooking`.
 - `inquiry-link.ts`: `linkInquiryToBooking(vendorId, inquiryId, bookingId)`,
   `server-only`: marks an unlinked inquiry converted, on the service role,

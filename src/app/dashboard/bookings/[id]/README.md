@@ -19,7 +19,8 @@ original display type. A displayed instruction is not payment verification.
 ## Controls
 
 - `recover-deposit-button.tsx` retries deposit setup for a saved booking whose
-  initial checkout or guarded link failed.
+  initial checkout or guarded link failed; when payment details are missing its
+  error toast links to `/dashboard/config`.
 - `create-balance-checkout-button.tsx` requests the balance after deposit setup,
   while no balance is linked. When payment details are missing its error toast
   links to `/dashboard/config`.

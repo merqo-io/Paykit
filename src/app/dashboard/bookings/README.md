@@ -13,7 +13,8 @@ A checkout or link failure preserves the saved booking and asks the vendor to
 retry from its detail page; no compensating booking deletion occurs.
 When checkout answers 422 (payment details missing or incomplete) the action
 sets `needsSetup`, and the toast says to set them up first and links to
-`/dashboard/config` (`payment-setup-link.tsx`), for both deposit and balance.
+`/dashboard/config` (`payment-setup-link.tsx`), for the deposit, its retry and
+the balance.
 `deposit-actions.ts` and `[id]/recover-deposit-button.tsx` provide that retry.
 Service-role link RPCs receive the verified vendor, booking and transaction IDs.
 Balance creation follows the analogous guarded `link_booking_balance` path.
