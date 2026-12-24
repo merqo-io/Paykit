@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { refundedCentsByTransaction } from "./refunded-totals";
+import {
+  readRefundedCents,
+  refundedCentsByTransaction,
+} from "./refunded-totals";
 
 function clientReturning(result: { data: unknown; error: unknown }) {
   const inFn = vi.fn().mockResolvedValue(result);
@@ -30,7 +33,13 @@ describe("refundedCentsByTransaction", () => {
     expect(from).not.toHaveBeenCalled();
   });
 
-  it("returns empty on a read error", async () => {
+  it("tells a read error apart from no refunds", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client } = clientReturning({ data: null, error: { message: "x" } });
+    expect(await readRefundedCents(client, ["a"])).toBeNull();
+  });
+
+  it("returns empty on a read error for callers that only need totals", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { client } = clientReturning({ data: null, error: { message: "x" } });
     expect(await refundedCentsByTransaction(client, ["a"])).toEqual({});

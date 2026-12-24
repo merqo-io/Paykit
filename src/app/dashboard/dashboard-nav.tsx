@@ -31,14 +31,14 @@ type Tier = "free" | "pro";
 function toLinkItem(
   item: NavItem,
   plan: Tier,
-  waitingCount: number,
+  waitingCount: number | null,
 ): NavLinkItem {
   return {
     key: item.key,
     label: item.label,
     href: item.href,
     icon: item.icon,
-    badge: item.key === "payments" ? waitingCount : undefined,
+    badge: item.key === "payments" ? (waitingCount ?? undefined) : undefined,
     badgeLabel: item.key === "payments" ? "waiting to confirm" : undefined,
     chip: isLocked(item, { plan }) ? <TierChip tier={item.tier} /> : undefined,
   };
@@ -50,7 +50,8 @@ export function DashboardTabBar({
   waitingCount,
 }: {
   plan: Tier;
-  waitingCount: number;
+  /** Null when the count could not be read; no badge is shown. */
+  waitingCount: number | null;
 }) {
   const path = usePathname();
   const router = useRouter();
@@ -90,7 +91,8 @@ export function DashboardRail({
   waitingCount,
 }: {
   plan: Tier;
-  waitingCount: number;
+  /** Null when the count could not be read; no badge is shown. */
+  waitingCount: number | null;
 }) {
   const path = usePathname();
   const ctx = { plan };

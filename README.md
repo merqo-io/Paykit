@@ -81,7 +81,7 @@ In production, the Supabase auth cookie is scoped to `.merqo.io`
 one merqo kit signs you in on the rest. First-run onboarding is a "Get set up"
 checklist at the top of Home (titled "Home"; on phones the bottom bar's More tab is marked current on its sheet's pages) (`src/components/onboarding-checklist.tsx`,
 state from `src/lib/onboarding.ts`) instead of the old spotlight tour, which
-PayKit no longer mounts. The transaction status badge
+PayKit no longer mounts. A vendor with a payment link or their own QR image has no "Preview your QR" step. A Home tile or list whose read fails says it could not load instead of showing zero or nothing (the Payments nav count and the checklist are hidden), a failed payment-config read never shows the set-up prompt or an empty form, and Home's recent payments carry the same "Refunded" / "Partly refunded" marker as the Payments table. The transaction status badge
 (`src/app/dashboard/transactions/transaction-status-badge.tsx`, built
 on `@merqo/ui`'s shared `StatusBadge` dot+pill shape) carries a persistent
 tap-to-open hint (`@merqo/ui`'s `InfoTooltip`, `trigger="tap"`) explaining

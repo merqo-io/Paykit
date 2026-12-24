@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import DashboardLayout from "./layout";
+import { claimedTxCount } from "@/lib/transactions";
 import { getOrCreateVendorProfile } from "@/lib/merqo-vendor-profile";
 
 vi.mock("next/navigation", () => ({
@@ -35,7 +36,7 @@ vi.mock("@/lib/merqo-vendor-profile", () => ({
   })),
 }));
 vi.mock("@/lib/transactions", () => ({
-  claimedTxCount: vi.fn(async () => 4),
+  claimedTxCount: vi.fn(async (): Promise<number | null> => 4),
 }));
 vi.mock("@/app/actions/auth", () => ({
   signOutAction: vi.fn(async () => {}),
@@ -83,6 +84,16 @@ describe("DashboardLayout", () => {
     expect(
       screen.getByRole("navigation", { name: "Sections" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows no Payments count, not even zero, when the count cannot be read", async () => {
+    vi.mocked(claimedTxCount).mockResolvedValueOnce(null);
+    const jsx = await DashboardLayout({ children: <div>page content</div> });
+    render(jsx);
+
+    expect(
+      screen.queryByRole("link", { name: /waiting to confirm/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("ends with the family footer, hidden in print, without a sign-in link", async () => {

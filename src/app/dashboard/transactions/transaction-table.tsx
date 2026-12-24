@@ -11,6 +11,7 @@ import {
 import { Button } from "@merqo/ui/primitives";
 import { ProofDialog } from "./proof-dialog";
 import { RefundDialog } from "./refund-dialog";
+import { RefundedNote } from "./refunded-note";
 import { TransactionStatusBadge } from "./transaction-status-badge";
 import type { Transaction } from "@/lib/types";
 
@@ -81,23 +82,6 @@ function canRefund(
     isPro &&
     tx.status === "confirmed" &&
     (refundedCents[tx.id] ?? 0) < tx.amount_cents
-  );
-}
-
-// A refund is its own row, so the transaction status stays "confirmed".
-function RefundedNote({
-  tx,
-  refundedCents,
-}: {
-  tx: Transaction;
-  refundedCents: Record<string, number>;
-}) {
-  const cents = refundedCents[tx.id] ?? 0;
-  if (cents === 0) return null;
-  return (
-    <span className="text-xs text-muted-foreground">
-      {cents >= tx.amount_cents ? "Refunded" : "Partly refunded"}
-    </span>
   );
 }
 

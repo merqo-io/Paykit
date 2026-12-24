@@ -39,7 +39,7 @@ beforeEach(() => {
 
 describe("ConfigPage", () => {
   it("renders the setup heading and passes vendorId + null initial config through", async () => {
-    getConfigMock.mockResolvedValue(null);
+    getConfigMock.mockResolvedValue({ ok: true, config: null });
 
     const jsx = await ConfigPage({ searchParams: Promise.resolve({}) });
     render(jsx);
@@ -68,7 +68,7 @@ describe("ConfigPage", () => {
       created_at: "2026-01-01T00:00:00Z",
       updated_at: "2026-01-01T00:00:00Z",
     };
-    getConfigMock.mockResolvedValue(config);
+    getConfigMock.mockResolvedValue({ ok: true, config });
 
     const jsx = await ConfigPage({ searchParams: Promise.resolve({}) });
     render(jsx);
@@ -93,7 +93,7 @@ describe("ConfigPage", () => {
     ],
     ["no address", undefined, null],
   ])("passes %s to the form as the way back", async (_, raw, expected) => {
-    getConfigMock.mockResolvedValue(null);
+    getConfigMock.mockResolvedValue({ ok: true, config: null });
 
     render(
       await ConfigPage({ searchParams: Promise.resolve({ return_to: raw }) }),
@@ -103,5 +103,20 @@ describe("ConfigPage", () => {
       expect.objectContaining({ returnTo: expected }),
       undefined,
     );
+  });
+
+  it("shows an error and no form when the read fails, so nothing can be overwritten", async () => {
+    getConfigMock.mockResolvedValue({ ok: false });
+
+    render(await ConfigPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load your payment details.",
+    );
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
+      "href",
+      "/dashboard/config",
+    );
+    expect(screen.queryByTestId("payment-config-form")).not.toBeInTheDocument();
   });
 });
