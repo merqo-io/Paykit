@@ -35,6 +35,9 @@ type Tables = {
   vendor_entitlements: Row[];
   transactions: Row[];
   refunds: Row[];
+  bookings: Row[];
+  inquiries: Row[];
+  vendor_payment_config: Row[];
 };
 type FailingRead = keyof Tables | "count";
 
@@ -43,10 +46,21 @@ const MAX_ROWS = 1000;
 
 let tables: Tables;
 let failing: FailingRead | null;
+/** `table:columns` of one non-head read to fail, leaving the others on that table. */
+let failingSelect: string | null;
+
+function compareBy(keys: string[], a: Row, b: Row) {
+  const key = keys.find((k) => a[k] !== b[k]);
+  if (!key) return 0;
+  return String(a[key]) < String(b[key]) ? -1 : 1;
+}
 
 /** Applies the filters for real, so a dropped filter changes the totals. */
 function query(table: keyof Tables) {
   const filters: ((row: Row) => boolean)[] = [];
+  const sortKeys: string[] = [];
+  let selected = "";
+  let max = Infinity;
   let head = false;
   let inner = false;
   /** As PostgREST does, an embed filter drops parents only on an inner join. */
@@ -63,16 +77,29 @@ function query(table: keyof Tables) {
     return builder;
   };
   const run = () => {
-    const failed = failing === (head ? "count" : table);
-    const rows = tables[table].filter((row) => filters.every((f) => f(row)));
+    const failed =
+      failing === (head ? "count" : table) ||
+      (!head && failingSelect === `${table}:${selected}`);
+    const rows = tables[table]
+      .filter((row) => filters.every((f) => f(row)))
+      .sort((a, b) => compareBy(sortKeys, a, b));
+    const embedded = inner
+      ? rows.map((row) => ({
+          ...row,
+          transactions: tables.transactions.find(
+            (t) => t.id === row.transaction_id,
+          ),
+        }))
+      : rows;
     return {
-      data: failed || head ? null : rows,
+      data: failed || head ? null : embedded.slice(0, max),
       count: failed ? null : rows.length,
       error: failed ? { message: "boom" } : null,
     };
   };
   const builder = {
     select(columns: string, options?: { head?: boolean }) {
+      selected = columns;
       head = options?.head ?? false;
       inner = columns.includes("transactions!inner(");
       return builder;
@@ -82,7 +109,18 @@ function query(table: keyof Tables) {
       where(column, (v) => Date.parse(String(v)) >= Date.parse(value)),
     lt: (column: string, value: string) =>
       where(column, (v) => Date.parse(String(v)) < Date.parse(value)),
-    order: () => builder,
+    lte: (column: string, value: string) =>
+      where(column, (v) => String(v) <= value),
+    in: (column: string, list: string[]) =>
+      where(column, (v) => list.includes(String(v))),
+    order(column: string) {
+      sortKeys.push(column);
+      return builder;
+    },
+    limit(count: number) {
+      max = count;
+      return builder;
+    },
     range(from: number, to: number) {
       const result = run();
       return Promise.resolve({
@@ -162,8 +200,16 @@ describe("GET /api/merqo/vendor-metrics (paykit)", () => {
       data: { users: [{ id: "u1", email: "Vendor@Business.sg" }] },
       error: null,
     });
-    tables = { vendor_entitlements: [PRO], transactions: [], refunds: [] };
+    tables = {
+      vendor_entitlements: [PRO],
+      transactions: [],
+      refunds: [],
+      bookings: [],
+      inquiries: [],
+      vendor_payment_config: [],
+    };
     failing = null;
+    failingSelect = null;
     fromMock.mockReset().mockImplementation(query);
   });
 
@@ -306,5 +352,268 @@ describe("GET /api/merqo/vendor-metrics (paykit)", () => {
     const res = await get();
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "Upstream unavailable" });
+  });
+
+  function booking(id: string, extra: Row = {}): Row {
+    return {
+      id,
+      vendor_id: "u1",
+      status: "deposit_paid",
+      event_date: "2027-02-01",
+      balance_due_date: "2027-01-25",
+      balance_amount_cents: 5000,
+      ...extra,
+    };
+  }
+
+  function inquiry(extra: Row = {}): Row {
+    return {
+      vendor_id: "u1",
+      status: "new",
+      event_date: "2027-03-05",
+      ...extra,
+    };
+  }
+
+  async function overview() {
+    const res = await get();
+    expect(res.status).toBe(200);
+    return (await res.json()).overview;
+  }
+
+  const EMPTY_DAY = { cents: 0, count: 0 };
+  const EMPTY_OVERVIEW = {
+    sales: { today: EMPTY_DAY, yesterday: EMPTY_DAY, week: EMPTY_DAY },
+    refunds: { today: 0, yesterday: 0, week: 0 },
+    has_sales: false,
+    todo: {
+      waiting: { count: 0, cents: 0 },
+      new_inquiries: { count: 0, event_date: null },
+      balances_due: { count: 0, cents: 0, next: null },
+    },
+    coming_up: [],
+    setup: { payments_ready: false },
+  };
+
+  describe("overview", () => {
+    it("is all empty for a vendor with no activity", async () => {
+      expect(await overview()).toEqual(EMPTY_OVERVIEW);
+    });
+
+    it("never reads another vendor's rows", async () => {
+      const other = { vendor_id: "u2" };
+      tables.transactions = [
+        payment("x", 9000, TODAY, other),
+        payment("y", 9000, TODAY, { ...other, status: "claimed" }),
+      ];
+      tables.refunds = [refund("x", 5000)];
+      tables.inquiries = [inquiry(other)];
+      tables.bookings = [
+        booking("b", { ...other, balance_due_date: "2026-12-23" }),
+      ];
+      tables.vendor_payment_config = [{ ...other, kind: "paynow" }];
+      expect(await overview()).toEqual(EMPTY_OVERVIEW);
+    });
+
+    it("leaves qkit sales out but keeps refunds on them", async () => {
+      tables.transactions = [
+        payment("own", 1000, TODAY, { kit_slug: "paykit" }),
+        payment("q", 7000, TODAY, { kit_slug: "qkit" }),
+      ];
+      tables.refunds = [refund("own", 100), refund("q", 300)];
+      const figures = await overview();
+      expect(figures.sales.today).toEqual({ cents: 1000, count: 1 });
+      expect(figures.sales.week).toEqual({ cents: 1000, count: 1 });
+      expect(figures.refunds).toEqual({ today: 400, yesterday: 0, week: 400 });
+    });
+
+    it("has sales once any confirmed payment exists, however old", async () => {
+      tables.transactions = [
+        payment("q", 100, "2025-01-01T00:00:00.000Z", { kit_slug: "qkit" }),
+      ];
+      const figures = await overview();
+      expect(figures.has_sales).toBe(true);
+      expect(figures.sales.week).toEqual(EMPTY_DAY);
+    });
+
+    it("counts a refund in its payment's period, not when recorded", async () => {
+      tables.transactions = [
+        payment("y", 1000, "2026-12-22T02:00:00.000Z"),
+        payment("old", 1000, "2026-12-01T02:00:00.000Z"),
+      ];
+      tables.refunds = [refund("y", 250), refund("old", 900)];
+      const figures = await overview();
+      expect(figures.refunds).toEqual({ today: 0, yesterday: 250, week: 250 });
+      expect(figures.sales.yesterday).toEqual({ cents: 1000, count: 1 });
+    });
+
+    it("splits today, yesterday and the week on Singapore midnight", async () => {
+      tables.transactions = [
+        payment("out", 1, "2026-12-16T15:59:59.999Z"),
+        payment("week", 10, "2026-12-16T16:00:00.000Z"),
+        payment("before-yesterday", 100, "2026-12-21T15:59:59.999Z"),
+        payment("yesterday", 1000, "2026-12-21T16:00:00.000Z"),
+        payment("late-yesterday", 10000, "2026-12-22T15:59:59.999Z"),
+        payment("today", 100000, "2026-12-22T16:00:00.000Z"),
+        payment("end", 200000, "2026-12-23T15:59:59.999Z"),
+        payment("tomorrow", 1000000, "2026-12-23T16:00:00.000Z"),
+      ];
+      expect((await overview()).sales).toEqual({
+        today: { cents: 300000, count: 2 },
+        yesterday: { cents: 11000, count: 2 },
+        week: { cents: 311110, count: 6 },
+      });
+    });
+
+    it("gives Free today and yesterday but no week", async () => {
+      tables.vendor_entitlements = [];
+      tables.transactions = [
+        payment("a", 1000, TODAY),
+        payment("y", 500, "2026-12-22T02:00:00.000Z"),
+      ];
+      tables.refunds = [refund("y", 50)];
+      const figures = await overview();
+      expect(figures.sales).toEqual({
+        today: { cents: 1000, count: 1 },
+        yesterday: { cents: 500, count: 1 },
+        week: null,
+      });
+      expect(figures.refunds).toEqual({ today: 0, yesterday: 50, week: null });
+    });
+
+    it("sums every claimed payment past the row cap", async () => {
+      tables.transactions = Array.from({ length: 1001 }, (_, i) =>
+        payment(`t${i}`, 100, "2026-01-01T00:00:00.000Z", {
+          status: "claimed",
+          kit_slug: i === 0 ? "qkit" : "paykit",
+        }),
+      );
+      expect((await overview()).todo.waiting).toEqual({
+        count: 1001,
+        cents: 100100,
+      });
+    });
+
+    it("gives the event date of a single new inquiry only", async () => {
+      tables.inquiries = [
+        inquiry(),
+        inquiry({ status: "contacted" }),
+        inquiry({ status: "converted" }),
+        inquiry({ status: "declined" }),
+      ];
+      expect((await overview()).todo.new_inquiries).toEqual({
+        count: 1,
+        event_date: "2027-03-05",
+      });
+
+      tables.inquiries.push(inquiry({ event_date: "2027-04-01" }));
+      expect((await overview()).todo.new_inquiries).toEqual({
+        count: 2,
+        event_date: null,
+      });
+    });
+
+    it("lists balances overdue or due within 7 days, earliest first", async () => {
+      const today = { balance_due_date: "2026-12-23" };
+      tables.bookings = [
+        booking("seventh", { balance_due_date: "2026-12-30" }),
+        booking("eighth", { balance_due_date: "2026-12-31" }),
+        booking("late-b", { balance_due_date: "2026-12-01" }),
+        booking("late-a", {
+          balance_due_date: "2026-12-01",
+          event_date: "2026-12-02",
+          balance_amount_cents: 700,
+        }),
+        booking("paid", { ...today, status: "fully_paid" }),
+        booking("pending", { ...today, status: "pending_deposit" }),
+        booking("cancelled", { ...today, status: "cancelled" }),
+      ];
+      expect((await overview()).todo.balances_due).toEqual({
+        count: 3,
+        cents: 10700,
+        next: {
+          booking_id: "late-a",
+          due_date: "2026-12-01",
+          event_date: "2026-12-02",
+          cents: 700,
+        },
+      });
+    });
+
+    it("shows the next three paid-for events from today", async () => {
+      const today = { event_date: "2026-12-23" };
+      tables.bookings = [
+        booking("past", { event_date: "2026-12-22" }),
+        booking("fourth", { event_date: "2027-01-09" }),
+        booking("tie-b", { event_date: "2026-12-25" }),
+        booking("tie-a", { event_date: "2026-12-25", status: "fully_paid" }),
+        booking("today", today),
+        booking("pending", { ...today, status: "pending_deposit" }),
+        booking("cancelled", { ...today, status: "cancelled" }),
+      ];
+      expect((await overview()).coming_up).toEqual([
+        { booking_id: "today", event_date: "2026-12-23", balance_cents: 5000 },
+        { booking_id: "tie-a", event_date: "2026-12-25", balance_cents: 0 },
+        { booking_id: "tie-b", event_date: "2026-12-25", balance_cents: 5000 },
+      ]);
+    });
+
+    it("moves to the next day at Singapore midnight", async () => {
+      vi.setSystemTime(new Date("2026-12-23T16:00:00.000Z"));
+      tables.bookings = [
+        booking("yesterday", {
+          event_date: "2026-12-23",
+          balance_due_date: "2027-01-01",
+        }),
+        booking("due", {
+          event_date: "2026-12-24",
+          balance_due_date: "2026-12-31",
+        }),
+      ];
+      const figures = await overview();
+      expect(figures.coming_up).toHaveLength(1);
+      expect(figures.coming_up[0].booking_id).toBe("due");
+      expect(figures.todo.balances_due.count).toBe(1);
+    });
+
+    it("is payable once a payment config is saved", async () => {
+      tables.vendor_payment_config = [{ vendor_id: "u1", kind: "pointer" }];
+      expect((await overview()).setup).toEqual({ payments_ready: true });
+    });
+
+    it.each([
+      "transactions:amount_cents, kit_slug, created_at",
+      "refunds:refunded_amount_cents, transactions!inner(created_at)",
+      "transactions:id",
+      "transactions:amount_cents",
+      "inquiries:event_date",
+      "bookings:id, balance_amount_cents, balance_due_date, event_date",
+      "bookings:id, event_date, status, balance_amount_cents",
+      "vendor_payment_config:kind",
+    ])("is left out, with metrics intact, when %s fails", async (read) => {
+      tables.transactions = [payment("a", 1000, TODAY)];
+      failingSelect = read;
+      const res = await get();
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).not.toHaveProperty("overview");
+      expect(contract.parse(body).metrics.map((m) => m.value)).toEqual([
+        "S$10.00",
+        "1",
+        "0",
+      ]);
+      expect(console.error).toHaveBeenCalledWith(
+        "paykit vendor-metrics: overview read failed",
+        expect.any(String),
+      );
+    });
+
+    it("is left out when a read throws", async () => {
+      fromMock.mockImplementation((table: keyof Tables) => {
+        if (table === "vendor_payment_config") throw new Error("network");
+        return query(table);
+      });
+      expect(await overview()).toBeUndefined();
+    });
   });
 });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { listAllUsers } from "@/lib/list-all-users";
 import { bearerOk } from "@/lib/merqo-auth";
+import { readOverview } from "@/lib/merqo-overview";
 import {
   computeVendorMetrics,
   vendorMetricsWindow,
@@ -110,7 +111,10 @@ export async function GET(request: Request) {
   const plan = await readVendorPlan(supabase, user.id, now);
   if (plan === null) return upstreamUnavailable("entitlement read failed");
 
-  const figures = await readFigures(supabase, user.id, plan, now);
+  const [figures, overview] = await Promise.all([
+    readFigures(supabase, user.id, plan, now),
+    readOverview(supabase, user.id, plan, now),
+  ]);
   if (figures.error !== null) return upstreamUnavailable(figures.error);
 
   return NextResponse.json({
@@ -122,5 +126,6 @@ export async function GET(request: Request) {
       refunds: figures.refunds,
       waitingCount: figures.waitingCount,
     }),
+    ...(overview && { overview }),
   });
 }
