@@ -60,7 +60,7 @@ provide authorization.
 - `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
   screenshot, via the vendor session) and `loadVendorProof` (ownership check,
   then `loadCheckedEvidence`) for the dashboard Payments ledger and confirm page; a stored screenshot that cannot be signed is `unavailable`, not missing.
-- `vendor-transition.ts` - `applyVendorDecision` confirms or declines one of the vendor's own transactions from the dashboard, taking its status moves from `tx-state.ts`. Unlike the kit routes, which answer 200 for a no-op, a status it cannot move from (such as expired) is `not_allowed`; a lost race that already reached the target status is `ok` with no second audit row or callback. `guarded-transition.ts` - `applyGuardedTransition`: the guarded update, audit row and kit callback shared by `conditionalTransition` (scoped by `kit_slug`) and `applyVendorDecision` (scoped by `vendor_id`). `vendor-transaction.ts` - `requireOwnTransaction` reads one of the vendor's rows or 404s. `amount-hint.ts` - the "Amount found" line shown beside a screenshot, and `amountHintTone`, its success or warning text colour.
+- `vendor-transition.ts` - `applyVendorDecision` confirms or declines one of the vendor's own transactions from the dashboard, taking its status moves from `tx-state.ts`. Unlike the kit routes, which answer 200 for a no-op, a status it cannot move from (such as expired) is `not_allowed`; a lost race that already reached the target status is `ok` with no second audit row or callback. `guarded-transition.ts` - `applyGuardedTransition`: the guarded update, audit row and kit callback shared by `conditionalTransition` (scoped by `kit_slug`) and `applyVendorDecision` (scoped by `vendor_id`). `vendor-transaction.ts` - `requireOwnTransaction` reads one of the vendor's rows or 404s. `amount-hint.ts` - the "Amount found" line shown beside a screenshot, and `amountHintTone`, its success or warning text colour, and `DUPLICATE_UNCHECKED_WARNING`, shared by the confirm page and the ledger's screenshot dialog.
 - `payment-evidence.ts` — `storeScreenshotEvidence(supabase, tx, proof)`
   uploads to a fresh `{vendor_id}/{transaction_id}/{uuid}` object per attempt
   (readers use the row's `storage_path`; older rows keep the two-part path) and upserts the transaction's
@@ -201,7 +201,7 @@ provide authorization.
 client; `queryTransactions(vendorId, query)` returns one filtered page (window, status, search) with an exact count; Free callers get their window from `resolveListRange` in `free-limits.ts`,
 `hasConfirmedTransaction` head-counts any confirmed payment for the onboarding checklist, and `countTransactionsBefore` counts hidden older rows (both service role, since RLS hides older rows from Free) (claimed ones are shown, so not counted) and `listConfirmedBetween`
 reads a bounded window for the Free totals; `claimedTxCount` is the head-only RLS-scoped count behind the Payments badge, `claimedTxSummary` an RLS-scoped count and SGD-cent total of claimed (awaiting
-confirmation) transactions and `confirmedSince` sums confirmed takings net of refunds since a cutoff (zeros if either read fails), both for the dashboard home. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
+confirmation) transactions and `confirmedTotals` this month's and today's confirmed takings net of refunds from one read, both for the dashboard home. All three, and `hasConfirmedTransaction`, return `null` when a read fails, so an outage is never shown as zero. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
 partial collections on later errors; it does not provide a transaction snapshot.
 `list-all-users.ts` paginates auth users and reports its safety ceiling as failure.
 `admin-data.ts` performs team-console service-role reads; callers must apply the
@@ -257,7 +257,7 @@ instead of redirecting an open dialog.
 feedback and support adapters. `merqo-vendor-profile.ts` uses field-specific
 patches: omitted columns stay unchanged and empty social links clear links.
 `onboarding.ts` derives the Home checklist's step state and visibility from
-plain inputs (payment config present, `qr_previewed_at`, a confirmed payment,
+plain inputs (payment config kind, `qr_previewed_at`, a confirmed payment,
 `onboarding_dismissed_at`, `tour_seen_at`); `tour_seen_at` now only means
 "already onboarded under the retired tour". The confirm-payment step copy says
 PayKit never holds your money. `tour-prefs.ts` holds the legacy

@@ -60,7 +60,11 @@ export async function issueRefundAction(
 }
 
 export type ProofState =
-  | { status: "ok"; evidence: CheckoutEvidenceResponse }
+  | {
+      status: "ok";
+      evidence: CheckoutEvidenceResponse;
+      duplicateUnchecked: boolean;
+    }
   | { status: "error"; message: string };
 
 // The signed link is made per open and never stored, so it can't outlive its

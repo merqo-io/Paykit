@@ -12,19 +12,24 @@ import type { VendorPaymentConfig } from "@/lib/types";
 const {
   getConfigMock,
   claimedTxSummaryMock,
-  confirmedSinceMock,
+  confirmedTotalsMock,
   maybeSingleMock,
   confirmedRowsMock,
   queryTransactionsMock,
   readVendorPlanMock,
+  refundedMock,
 } = vi.hoisted(() => ({
   getConfigMock: vi.fn(),
   claimedTxSummaryMock: vi.fn(),
-  confirmedSinceMock: vi.fn(),
+  confirmedTotalsMock: vi.fn(),
   maybeSingleMock: vi.fn(),
   confirmedRowsMock: vi.fn(),
   queryTransactionsMock: vi.fn(),
   readVendorPlanMock: vi.fn(),
+  refundedMock: vi.fn(),
+}));
+vi.mock("./transactions/refunded-totals", () => ({
+  readRefundedCents: refundedMock,
 }));
 vi.mock("@/lib/vendor-entitlement", () => ({
   readVendorPlan: readVendorPlanMock,
@@ -51,10 +56,26 @@ vi.mock("./config/actions", () => ({
 }));
 vi.mock("@/lib/transactions", () => ({
   claimedTxSummary: claimedTxSummaryMock,
-  confirmedSince: confirmedSinceMock,
+  confirmedTotals: confirmedTotalsMock,
   hasConfirmedTransaction: confirmedRowsMock,
   queryTransactions: queryTransactionsMock,
 }));
+
+function totals(
+  month = { count: 0, cents: 0 },
+  today = { count: 0, cents: 0 },
+) {
+  return { month, today };
+}
+
+const RECENT_ROW = {
+  id: "t1",
+  kit_slug: "qkit",
+  order_ref: "ORD-1",
+  amount_cents: 1250,
+  status: "confirmed",
+  created_at: "2026-11-27T02:00:00Z",
+};
 
 const PAYNOW_CONFIG: VendorPaymentConfig = {
   vendor_id: "v1",
@@ -86,9 +107,10 @@ beforeEach(() => {
     data: { tour_seen_at: "2026-01-01T00:00:00Z" },
   });
   confirmedRowsMock.mockResolvedValue(false);
-  getConfigMock.mockResolvedValue(PAYNOW_CONFIG);
+  getConfigMock.mockResolvedValue({ ok: true, config: PAYNOW_CONFIG });
   claimedTxSummaryMock.mockResolvedValue({ count: 0, cents: 0 });
-  confirmedSinceMock.mockResolvedValue({ count: 0, cents: 0 });
+  confirmedTotalsMock.mockResolvedValue(totals());
+  refundedMock.mockReset().mockResolvedValue({});
   queryTransactionsMock.mockResolvedValue({
     rows: [],
     total: 0,
@@ -98,7 +120,7 @@ beforeEach(() => {
 
 describe("DashboardPage", () => {
   it("shows only the setup prompt, with one action, when the vendor has no payment config yet", async () => {
-    getConfigMock.mockResolvedValue(null);
+    getConfigMock.mockResolvedValue({ ok: true, config: null });
 
     render(await DashboardPage());
 
@@ -109,7 +131,7 @@ describe("DashboardPage", () => {
   });
 
   it("hides the setup prompt once a config exists", async () => {
-    confirmedSinceMock.mockResolvedValue({ count: 10, cents: 0 });
+    confirmedTotalsMock.mockResolvedValue(totals({ count: 10, cents: 0 }));
 
     render(await DashboardPage());
 
@@ -128,14 +150,14 @@ describe("DashboardPage", () => {
       vi.useRealTimers();
     }
 
-    expect(confirmedSinceMock).toHaveBeenCalledWith(
+    expect(confirmedTotalsMock).toHaveBeenCalledWith(
       "v1",
-      "2026-10-31T16:00:00.000Z",
+      expect.objectContaining({ monthStartIso: "2026-10-31T16:00:00.000Z" }),
     );
   });
 
   it("titles the page Home, matching its nav label", async () => {
-    getConfigMock.mockResolvedValue(null);
+    getConfigMock.mockResolvedValue({ ok: true, config: null });
     const { unmount } = render(await DashboardPage());
     expect(
       screen.getByRole("heading", { level: 1, name: "Home" }),
@@ -155,9 +177,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows this month's confirmed amount next to the count", async () => {
-    confirmedSinceMock
-      .mockResolvedValueOnce({ count: 1, cents: 123450 })
-      .mockResolvedValueOnce({ count: 0, cents: 0 });
+    confirmedTotalsMock.mockResolvedValue(totals({ count: 1, cents: 123450 }));
 
     render(await DashboardPage());
 
@@ -177,7 +197,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows the pointer label (unmasked) for a BYO payment link/QR config", async () => {
-    getConfigMock.mockResolvedValue(POINTER_CONFIG);
+    getConfigMock.mockResolvedValue({ ok: true, config: POINTER_CONFIG });
 
     const jsx = await DashboardPage();
     render(jsx);
@@ -269,7 +289,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows an existing vendor the card when payment setup is missing", async () => {
-    getConfigMock.mockResolvedValue(null);
+    getConfigMock.mockResolvedValue({ ok: true, config: null });
 
     render(await DashboardPage());
 
@@ -285,9 +305,9 @@ describe("DashboardPage", () => {
       vi.useRealTimers();
     }
 
-    expect(confirmedSinceMock).toHaveBeenCalledWith(
+    expect(confirmedTotalsMock).toHaveBeenCalledWith(
       "v1",
-      "2026-11-02T16:00:00.000Z",
+      expect.objectContaining({ todayStartIso: "2026-11-02T16:00:00.000Z" }),
     );
     expect(screen.getByText("Confirmed today")).toBeInTheDocument();
   });
@@ -363,5 +383,139 @@ describe("DashboardPage", () => {
     expect(
       screen.queryByRole("link", { name: "View all payments" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Home when a read fails", () => {
+  it("says the confirmed tiles could not load instead of showing zero", async () => {
+    confirmedTotalsMock.mockResolvedValue(null);
+
+    render(await DashboardPage());
+
+    expect(screen.getAllByText(/^Could not load/)).toHaveLength(2);
+    expect(screen.queryByText("0 confirmed payments")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Nothing to confirm right now."),
+    ).toBeInTheDocument();
+  });
+
+  it("does not claim nothing is waiting when the waiting read fails", async () => {
+    claimedTxSummaryMock.mockResolvedValue(null);
+
+    render(await DashboardPage());
+
+    expect(screen.getAllByText(/^Could not load/)).toHaveLength(1);
+    expect(
+      screen.queryByText("Nothing to confirm right now."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View payments" })).toHaveAttribute(
+      "href",
+      "/dashboard/transactions",
+    );
+  });
+});
+
+describe("Home recent payments refunds", () => {
+  it.each([
+    [1250, "Refunded"],
+    [200, "Partly refunded"],
+  ])("marks %i refunded cents as %s", async (cents, label) => {
+    queryTransactionsMock.mockResolvedValue({
+      rows: [RECENT_ROW],
+      total: 1,
+      failed: false,
+    });
+    refundedMock.mockResolvedValue({ t1: cents });
+
+    render(await DashboardPage());
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(refundedMock).toHaveBeenCalledWith(expect.anything(), ["t1"]);
+  });
+});
+
+describe("Home checklist for a payment link vendor", () => {
+  it("leaves the QR preview step out of the count", async () => {
+    getConfigMock.mockResolvedValue({ ok: true, config: POINTER_CONFIG });
+    maybeSingleMock.mockResolvedValue({ data: null });
+
+    render(await DashboardPage());
+
+    expect(screen.getByText("1 of 2 done")).toBeInTheDocument();
+    expect(screen.queryByText("Preview your QR")).not.toBeInTheDocument();
+  });
+});
+
+describe("Home when setup or list reads fail", () => {
+  const setupHeading = "Add your PayNow details to start taking payments";
+
+  it("says recent payments could not load rather than that there are none", async () => {
+    queryTransactionsMock.mockResolvedValue({
+      rows: [],
+      total: 0,
+      failed: true,
+    });
+
+    render(await DashboardPage());
+
+    expect(
+      screen.getByText("Could not load. Refresh to try again."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No payments yet.")).not.toBeInTheDocument();
+  });
+
+  it("does not ask for setup when the config read fails, and keeps the totals and payments", async () => {
+    getConfigMock.mockResolvedValue({ ok: false });
+    maybeSingleMock.mockResolvedValue({ data: null });
+    queryTransactionsMock.mockResolvedValue({
+      rows: [RECENT_ROW],
+      total: 1,
+      failed: false,
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.queryByText(setupHeading)).not.toBeInTheDocument();
+    expect(screen.getByText("Confirmed today")).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(
+      screen.getByText("Could not load. Refresh to try again."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Get set up")).not.toBeInTheDocument();
+  });
+
+  it("says refunds could not load under Recent payments", async () => {
+    queryTransactionsMock.mockResolvedValue({
+      rows: [RECENT_ROW],
+      total: 1,
+      failed: false,
+    });
+    refundedMock.mockResolvedValue(null);
+
+    render(await DashboardPage());
+
+    expect(
+      screen.getByText("Refunds could not load. Refresh to try again."),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the checklist when the preferences read fails", async () => {
+    maybeSingleMock.mockResolvedValue({
+      data: null,
+      error: { message: "boom" },
+    });
+
+    render(await DashboardPage());
+
+    expect(screen.queryByText("Get set up")).not.toBeInTheDocument();
+  });
+
+  it("hides the checklist when the confirmed-payment read fails", async () => {
+    maybeSingleMock.mockResolvedValue({ data: null });
+    confirmedRowsMock.mockResolvedValue(null);
+
+    render(await DashboardPage());
+
+    expect(screen.queryByText("Get set up")).not.toBeInTheDocument();
   });
 });

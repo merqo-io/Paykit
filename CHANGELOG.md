@@ -27,6 +27,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Refunds are now taken off the earnings report, its CSV, the revenue chart, the Free revenue summary and Home's confirmed totals, against the date of the refunded payment. The CSV columns are now `Date,Customer,Revenue (SGD),Refunded (SGD),Net (SGD)`.
 - A payment-status callback that times out, hits a network error or gets a 408, 429 or 5xx is now retried twice (after 1 and 3 seconds) with the transaction's current status, so one bad request no longer leaves the kit showing a paid order as unpaid. A failed `kit_api_keys` lookup or a half-configured callback is now recorded as a `payment_callback_failed` event too.
 - A failed Google sign-in or recovery link now logs its reason on the server (`/auth/callback`); the page shown to the user is unchanged.
+- Home and Payments gaps: vendors with a payment link or their own QR image can finish the set-up checklist (the PayNow QR preview step is no longer counted for them); a failed read shows "Could not load" on Home (tiles, recent payments, refunds and payment method) and in the Payments list (refunds), hides the Payments count and the checklist, and on Payment setup shows an error instead of an empty form, rather than looking like zero, nothing or no setup; Home's recent payments mark refunds; the ledger's screenshot dialog says when the reused-screenshot check could not run; and the landing page says Free shows the last 30 days and that search, full history, full reports and CSV download are on paid plans.
 - A signed-out vendor who opens a link to a dashboard page, such as a booking, now lands on that page after signing in instead of the dashboard home.
 - Opening the password reset page without a valid link now says the link has expired instead of asking you to check your connection.
 - Cancelling a booking with a refund the payment cannot cover no longer cancels it and drops the refund: the amount, payment and plan are checked first, and the dialog shows the largest amount. A refund asked for on an already cancelled booking says it was not saved.
@@ -42,6 +43,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The balance-due badge counts days in Singapore time, so it is no longer a day off before 08:00.
 - The inquiry count no longer includes declined inquiries, and a failed load says so instead of "No open inquiries".
 - A public inquiry form that cannot be read asks the customer to try again instead of showing "not found".
+- When a booking's refunds cannot be read, the page says so and Cancel booking no longer offers a full refund.
 - A dashboard deep link is kept when the vendor has to accept updated terms first, and the terms pages use the stricter redirect check.
 
 ### Security
