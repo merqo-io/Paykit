@@ -10,8 +10,10 @@ import type { createServiceClient } from "@/lib/supabase/server";
 
 export type { RateLimitStore, RateLimitVerdict };
 
-/** Every `/api/v1/checkout*` route shares this per-route fixed-window limit. */
+/** Per-route fixed-window limit for the `/api/v1/checkout*` routes, except the `order_ref` lookup. */
 export const PER_ROUTE_LIMIT = 60;
+/** `order_ref` lookup: Qkit's 60/min background cap can put 120 in one window; the rest is for confirmations. Stay under kit auth's 300/IP. */
+export const CHECKOUT_LOOKUP_LIMIT = 180;
 /** Window length (seconds) the limit above applies over. */
 export const PER_ROUTE_WINDOW_SECONDS = 60;
 
