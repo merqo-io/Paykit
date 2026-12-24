@@ -539,9 +539,8 @@ describe("LoginPage festive decorations", () => {
     expect(motif).not.toBeNull();
     expect(motif.parentElement).toHaveClass("relative");
     expect(motif.parentElement).toHaveTextContent("PayKit");
-    expect(container.querySelector("h1")!.previousElementSibling).toContainHTML(
-      "<svg",
-    );
+    const signature = container.querySelector("h1")!.previousElementSibling;
+    expect(signature!.querySelector("svg")).not.toBeNull();
   };
 
   it("keeps the same decorations from the form to the check-email card", async () => {
