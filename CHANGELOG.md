@@ -8,9 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the header, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on public pages, on the counter screen, on admin pages or in print.
 - `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.
 - `GET /api/merqo/vendor-activity` returns a `paynow` field (`{ uen, mobile }` normalized, or `null` without a payment config) so merqo can block repeat 30-day Pro trials by PayNow ID.
 - `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.
+- `GET /api/merqo/vendor-metrics` also returns an optional `overview` for merqo's business overview page: sales and refunds for today, yesterday and (Pro) the last 7 days, to-dos (payments to confirm, new inquiries, balances due), the next three booked events and whether payment setup is done. It is left out if any of its reads fails.
 
 ### Removed
 
@@ -18,6 +20,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Bumped @merqo/ui to 0.84.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which PayKit does not use.
+- When merqo gives no answer to the legal-acceptance check, a vendor whose cached acceptance is current and under 24 hours old stays in instead of being sent to the accept page (from @merqo/ui 0.84.0).
 - Bumped `@merqo/ui` to 0.81.0: SkeletonReveal, Input/Textarea `showCount`, skeleton `delayMs`, StatTile `animateValue`; TabsList sliding indicator, popovers scale from their trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
 - Bumped `@merqo/ui` to 0.80.0: the founders offer on the plan page now reads "Limited spots" with no count, cap or end date.
 
@@ -27,6 +31,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The Reports page (`/dashboard/reports`, both tabs) loads again instead of showing "This page didn't load" for every vendor.
 - Refunds are now taken off the earnings report, its CSV, the revenue chart, the Free revenue summary and Home's confirmed totals, against the date of the refunded payment. The CSV columns are now `Date,Customer,Revenue (SGD),Refunded (SGD),Net (SGD)`.
 - A payment-status callback that times out, hits a network error or gets a 408, 429 or 5xx is now retried twice (after 1 and 3 seconds) with the transaction's current status, so one bad request no longer leaves the kit showing a paid order as unpaid. A failed `kit_api_keys` lookup or a half-configured callback is now recorded as a `payment_callback_failed` event too.
+- The plan page's plan cards now link to the merqo account ("Choose <plan>"), except the plan you are on.
+- The payment screenshot dialog now announces loading, the amount hint and duplicate warnings to screen readers.
+- The `proof-storage-drain` cron now answers 500 when a deletion fails or the run stops early, so Vercel shows the run as failed.
+- A payment-status callback whose address is refused, or whose settings lookup throws, is now recorded as a `payment_callback_failed` event.
 - A failed Google sign-in or recovery link now logs its reason on the server (`/auth/callback`); the page shown to the user is unchanged.
 - Home and Payments gaps: vendors with a payment link or their own QR image can finish the set-up checklist (the PayNow QR preview step is no longer counted for them); a failed read shows "Could not load" on Home (tiles, recent payments, refunds and payment method) and in the Payments list (refunds), hides the Payments count and the checklist, and on Payment setup shows an error instead of an empty form, rather than looking like zero, nothing or no setup; Home's recent payments mark refunds; the ledger's screenshot dialog says when the reused-screenshot check could not run; and the landing page says Free shows the last 30 days and that search, full history, full reports and CSV download are on paid plans.
 - A signed-out vendor who opens a link to a dashboard page, such as a booking, now lands on that page after signing in instead of the dashboard home.

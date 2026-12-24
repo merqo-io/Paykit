@@ -85,3 +85,8 @@ Google branding uses `GoogleMark` from `@merqo/ui`; no local copy remains.
 `layout.tsx` also forces per-request rendering so the nonce CSP from `proxy.ts` reaches this page's scripts.
 
 Buttons, inputs, dialogs, badges and the other shared primitives here are imported from `@merqo/ui/primitives`, not from a local `components/ui` copy.
+
+During a festival run both cards (the form and "Check your email") take
+`FestiveLoginDecoration` as `decoration`, a corner `FestiveMotif` as
+`signature` and a second motif beside the wordmark. None is given `now`, so the
+server HTML is plain and the browser clock decides after hydration.

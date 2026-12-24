@@ -55,7 +55,8 @@ provide authorization.
   on `payment_evidence` deletes, migration 0032), skips and clears queue rows whose path a live
   evidence row still uses, clears the rows that
   succeeded and counts an attempt on the rest (capped at 5). Never throws;
-  returns `{ removed, failed }`. Called by `/api/cron/proof-storage-drain`.
+  returns `{ removed, failed }`, plus `incomplete: true` when the run stopped
+  early. Called by `/api/cron/proof-storage-drain`, which answers 500 for either.
 - `merqo-auth.ts` also exports `cronBearerOk` (constant-time `CRON_SECRET` check).
 - `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
   screenshot, via the vendor session) and `loadVendorProof` (ownership check,
@@ -143,7 +144,8 @@ provide authorization.
   failed read skips that attempt. `recordOpsEvent` gets one
   `payment_callback_failed` per callback that could not be delivered, with the
   last failure as its code (`http_<status>`, `timeout` or `network_error`), or
-  `callback_lookup_failed` (the `kit_api_keys` read failed) or
+  `callback_lookup_failed` (the `kit_api_keys` read failed),
+  `callback_invalid_url` (the address was refused) or
   `callback_config_incomplete` (only one of the two columns is set).
   `schedulePaymentStatusCallback(tx)` registers it with
   `after`, so it runs once the response has gone out. The body is a hint: the
@@ -212,6 +214,8 @@ admin gate before invoking it. `auditLog({ action, since, before, page, pageSize
 `metrics.ts`, `merqo-vendor-activity.ts` and `merqo-vendor-metrics.ts` derive hub
 payloads (the last one net of refunds and limited to today on Free);
 `merqo-paynow-id.ts` normalizes the vendor PayNow proxy merqo uses for trial dedupe.
+`merqo-overview.ts` reads and builds the optional `overview` of the vendor-metrics
+response, returning null when any read fails.
 `ops-events.ts` holds `recordOpsEvent(supabase, e)`, which writes one
 `ops_events` row and never throws, and `summarizeIncidents(supabase, vendorId,
 sinceHours = 72)`, which groups written events with claims still `claimed`
@@ -250,8 +254,9 @@ mocked tests do not verify its database locking.
 
 `vendor-session.ts` establishes the vendor session and current legal acceptance.
 `admin.ts` establishes team authorization. `legal-gate.ts` validates merqo's
-legal-status response and caches it briefly; lookup failures fail closed, but a
-cache write failure is logged and ignored. `legalStatus` tells a stale acceptance
+legal-status response and caches it briefly; lookup failures fail closed, except
+that a cached current acceptance under 24 hours old stands when merqo gives no
+answer, and a cache write failure is logged and ignored. `legalStatus` tells a stale acceptance
 from a failed check (recent `is_current=false` row, 30 s clock skew allowed;
 the row read opts out of Next fetch memoization so it sees the fresh upsert), and
 `requireCurrentLegalAcceptance(email, returnTo?)` sends an outage to

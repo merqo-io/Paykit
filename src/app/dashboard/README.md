@@ -21,6 +21,17 @@ Feedback, Switch products and Sign out stay in the account menu. All of it comes
 from `src/lib/nav.ts`. `main` has bottom padding that clears the tab bar and the
 safe-area inset.
 
+During a festival run `layout.tsx` hangs `FestiveStrip` under the header,
+`dashboard-nav.tsx` hangs `FestiveMotif` beside the wordmark and turns on
+`festiveSwitch` (a per-device Subtle, Colour or Off row in the account menu),
+and `FestiveBackdrop` paints the empty space at the end of `main`, clipped from
+`lg` so it never passes behind the side rail. The layout passes one server
+instant as `now`, so the server HTML already holds them; `main` is a flex column
+for the pattern and a block again in print. The counter screen
+(`/dashboard/counter/*`) stays plain because customers read it: the decorations
+check the path on the client, since the layout does not re-render on
+navigation.
+
 The navigation wrapper uses `contents print:hidden` so it does not constrain the
 shared sticky header. One layout-level `main` owns the outer content width;
 pages may use narrower inner containers. Links come from the root `AppLinks`

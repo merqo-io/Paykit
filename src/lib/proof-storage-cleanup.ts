@@ -13,7 +13,13 @@ type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 // starving newer rows out of each batch.
 const MAX_ATTEMPTS = 5;
 
-export type DrainResult = { removed: number; failed: number };
+// `incomplete` marks a run that stopped before it could tell what was left, so
+// its zero counts are not read as an empty queue.
+export type DrainResult = {
+  removed: number;
+  failed: number;
+  incomplete?: true;
+};
 
 type QueueRow = { id: number; bucket: string; path: string; attempts: number };
 
@@ -84,12 +90,12 @@ export async function drainProofDeletions(
       .limit(limit);
     if (error) {
       console.error("proof storage drain read failed", error.message);
-      return result;
+      return { ...result, incomplete: true };
     }
     if (!rows || rows.length === 0) return result;
 
     const removable = await dropLivePaths(supabase, rows);
-    if (!removable) return result;
+    if (!removable) return { ...result, incomplete: true };
 
     const byBucket = new Map<string, QueueRow[]>();
     for (const row of removable) {
@@ -113,6 +119,7 @@ export async function drainProofDeletions(
     }
   } catch (error) {
     console.error("proof storage drain failed", error);
+    return { ...result, incomplete: true };
   }
   return result;
 }
