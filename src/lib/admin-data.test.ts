@@ -165,6 +165,16 @@ describe("admin-data", () => {
       });
     });
 
+    it.each([
+      ["checkout-lookup:qkit:ip", 60, 0],
+      ["checkout-lookup:qkit:ip", 179, 0],
+      ["checkout-lookup:qkit:ip", 180, 1],
+      ["checkout:qkit:ip", 60, 1],
+    ])("judges %s at %i against its own limit", async (key, count, kits) => {
+      mockTables({ rate_limits: [{ key, count }] });
+      expect((await securityStats()).rate_limited_kits_24h).toBe(kits);
+    });
+
     it("throws when the auth_failures read errors", async () => {
       fromMock.mockImplementation((table: string) =>
         table === "auth_failures"

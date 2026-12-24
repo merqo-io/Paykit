@@ -11,6 +11,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import {
   clientIp,
   rateLimit,
+  CHECKOUT_LOOKUP_LIMIT,
   PER_ROUTE_LIMIT,
   PER_ROUTE_WINDOW_SECONDS,
 } from "@/lib/rate-limit";
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
   const allowed = await rateLimit(
     supabase,
     `checkout-lookup:${auth.kitSlug}:${clientIp(request.headers)}`,
-    PER_ROUTE_LIMIT,
+    CHECKOUT_LOOKUP_LIMIT,
     PER_ROUTE_WINDOW_SECONDS,
   );
   if (!allowed)
