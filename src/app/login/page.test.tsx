@@ -1,7 +1,7 @@
 import LoginPage from "./page";
 import { PASSWORD_REQUIREMENTS_HINT } from "@merqo/ui";
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -57,6 +57,20 @@ beforeEach(() => {
   resetPasswordForEmailMock.mockReset().mockResolvedValue({ error: null });
   vi.mocked(toast.success).mockReset();
   vi.mocked(toast.error).mockReset();
+});
+
+// Decorations follow the calendar, so the clock is pinned: ORDINARY_DAY by
+// default, CHRISTMAS_DAY where a run is wanted.
+const ORDINARY_DAY = new Date("2027-04-15T04:00:00Z");
+const CHRISTMAS_DAY = new Date("2026-12-10T04:00:00Z");
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(ORDINARY_DAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("LoginPage", () => {
@@ -498,4 +512,59 @@ it("honors the landing page signup link", async () => {
   expect(
     screen.getByRole("button", { name: /create account/i }),
   ).toBeInTheDocument();
+});
+
+describe("LoginPage festive decorations", () => {
+  // jsdom has no matchMedia, which the festive strip reads to size itself.
+  beforeEach(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false })),
+    );
+    vi.setSystemTime(CHRISTMAS_DAY);
+    useSearchParamsMock.mockReturnValue(new URLSearchParams("mode=signup"));
+    useRouterMock.mockReturnValue({ push: vi.fn(), refresh: vi.fn() });
+    signUpMock.mockResolvedValue({ data: { session: null }, error: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const expectDecorated = (container: HTMLElement) => {
+    expect(
+      container.querySelector('[data-festive="login"]'),
+    ).toBeInTheDocument();
+    const motif = container.querySelector(".festive-beside")!;
+    expect(motif).not.toBeNull();
+    expect(motif.parentElement).toHaveClass("relative");
+    expect(motif.parentElement).toHaveTextContent("PayKit");
+    expect(container.querySelector("h1")!.previousElementSibling).toContainHTML(
+      "<svg",
+    );
+  };
+
+  it("keeps the same decorations from the form to the check-email card", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<LoginPage />);
+    expectDecorated(container);
+    const layer = container.querySelector('[data-festive="login"]');
+
+    await user.type(screen.getByLabelText("Email"), "new@example.com");
+    await user.type(screen.getByLabelText("Password"), "Str0ng-pass!");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByRole("heading", { name: "Check your email" });
+
+    expectDecorated(container);
+    expect(container.querySelector('[data-festive="login"]')).toBe(layer);
+  });
+
+  it("renders nothing festive outside a run", () => {
+    vi.setSystemTime(ORDINARY_DAY);
+    const { container } = render(<LoginPage />);
+
+    expect(
+      container.querySelector("[data-festive], .festive-beside"),
+    ).toBeNull();
+  });
 });
