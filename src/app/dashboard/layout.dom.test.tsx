@@ -254,6 +254,22 @@ describe("DashboardLayout festive decorations", () => {
     ).toBeNull();
   });
 
+  it("drops and restores the decorations as the vendor moves to and from the counter", async () => {
+    const found = () =>
+      document.querySelectorAll("[data-festive], .festive-beside").length;
+    const { rerender } = await renderLayout();
+    const decorated = found();
+    expect(decorated).toBeGreaterThan(0);
+
+    pathname.value = "/dashboard/counter/tx1";
+    rerender(await DashboardLayout({ children: <div>page content</div> }));
+    expect(found()).toBe(0);
+
+    pathname.value = "/dashboard";
+    rerender(await DashboardLayout({ children: <div>page content</div> }));
+    expect(found()).toBe(decorated);
+  });
+
   it("renders nothing festive outside a run", async () => {
     vi.setSystemTime(ORDINARY_DAY);
     const { container } = await renderLayout();
