@@ -1,3 +1,5 @@
+import type { VendorPaymentConfig } from "@/lib/types";
+
 export type OnboardingStepId = "paynow" | "preview" | "first-payment" | "gst";
 
 export type OnboardingStep = {
@@ -12,8 +14,8 @@ export type OnboardingStep = {
 };
 
 export type OnboardingInput = {
-  /** A vendor_payment_config row exists. */
-  hasConfig: boolean;
+  /** Kind of the saved vendor_payment_config row, null when there is none. */
+  configKind: VendorPaymentConfig["kind"] | null;
   /** vendor_prefs.qr_previewed_at, null when never stamped. */
   qrPreviewedAt: string | null;
   /** The vendor has at least one `confirmed` transaction. */
@@ -37,14 +39,15 @@ export type OnboardingState = {
 };
 
 export function deriveOnboarding(input: OnboardingInput): OnboardingState {
-  const steps: OnboardingStep[] = [
+  const paynowDone = input.configKind !== null;
+  const allSteps: OnboardingStep[] = [
     {
       id: "paynow",
       title: "Add your PayNow details",
       description:
         "Add your PayNow details or your own payment link so customers have somewhere to pay.",
       href: "/dashboard/config",
-      done: input.hasConfig,
+      done: paynowDone,
       optional: false,
       comingSoon: false,
     },
@@ -79,10 +82,15 @@ export function deriveOnboarding(input: OnboardingInput): OnboardingState {
     },
   ];
 
+  // Only the PayNow form can stamp the preview, so for a payment link or an
+  // uploaded QR image the step could never be ticked.
+  const steps =
+    input.configKind === "pointer"
+      ? allSteps.filter((s) => s.id !== "preview")
+      : allSteps;
   const counted = steps.filter((s) => !s.optional);
   const doneCount = counted.filter((s) => s.done).length;
   const totalCount = counted.length;
-  const paynowDone = steps[0].done;
 
   // A vendor who already finished the old tour only sees the card while
   // their payment setup is genuinely missing.

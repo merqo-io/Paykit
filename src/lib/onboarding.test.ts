@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { deriveOnboarding, type OnboardingInput } from "./onboarding";
 
 const FRESH: OnboardingInput = {
-  hasConfig: false,
+  configKind: null,
   qrPreviewedAt: null,
   hasConfirmedPayment: false,
   dismissedAt: null,
@@ -28,7 +28,7 @@ describe("deriveOnboarding", () => {
   it("derives each step from its own signal", () => {
     const s = deriveOnboarding({
       ...FRESH,
-      hasConfig: true,
+      configKind: "paynow",
       qrPreviewedAt: TS,
       hasConfirmedPayment: true,
     });
@@ -40,7 +40,7 @@ describe("deriveOnboarding", () => {
   });
 
   it("counts partial progress", () => {
-    const s = deriveOnboarding({ ...FRESH, hasConfig: true });
+    const s = deriveOnboarding({ ...FRESH, configKind: "paynow" });
     expect(s.mode).toBe("list");
     expect(s.doneCount).toBe(1);
   });
@@ -58,7 +58,7 @@ describe("deriveOnboarding", () => {
   it("shows the set-up state once steps 1 to 3 are done, GST untouched", () => {
     const s = deriveOnboarding({
       ...FRESH,
-      hasConfig: true,
+      configKind: "paynow",
       qrPreviewedAt: TS,
       hasConfirmedPayment: true,
     });
@@ -72,7 +72,7 @@ describe("deriveOnboarding", () => {
 
   it("hides the set-up state once dismissed", () => {
     const s = deriveOnboarding({
-      hasConfig: true,
+      configKind: "paynow",
       qrPreviewedAt: TS,
       hasConfirmedPayment: true,
       dismissedAt: TS,
@@ -82,7 +82,11 @@ describe("deriveOnboarding", () => {
   });
 
   it("hides for an existing vendor (tour seen) whose payment setup is done", () => {
-    const s = deriveOnboarding({ ...FRESH, tourSeenAt: TS, hasConfig: true });
+    const s = deriveOnboarding({
+      ...FRESH,
+      tourSeenAt: TS,
+      configKind: "paynow",
+    });
     expect(s.mode).toBe("hidden");
   });
 
@@ -97,7 +101,29 @@ describe("deriveOnboarding", () => {
   });
 
   it("still shows a new vendor with setup done but later steps pending", () => {
-    const s = deriveOnboarding({ ...FRESH, hasConfig: true });
+    const s = deriveOnboarding({ ...FRESH, configKind: "paynow" });
     expect(s.mode).toBe("list");
+  });
+});
+
+describe("deriveOnboarding preview step", () => {
+  it("drops it for a payment link or QR image, which has no PayNow QR to preview", () => {
+    const s = deriveOnboarding({ ...FRESH, configKind: "pointer" });
+    expect(s.steps.map((x) => x.id)).toEqual([
+      "paynow",
+      "first-payment",
+      "gst",
+    ]);
+    expect(s.totalCount).toBe(2);
+    expect(s.doneCount).toBe(1);
+  });
+
+  it("completes a payment-link vendor on their first confirmed payment", () => {
+    const s = deriveOnboarding({
+      ...FRESH,
+      configKind: "pointer",
+      hasConfirmedPayment: true,
+    });
+    expect(s.mode).toBe("complete");
   });
 });

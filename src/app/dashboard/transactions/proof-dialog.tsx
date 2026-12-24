@@ -11,8 +11,36 @@ import {
   DialogTitle,
 } from "@merqo/ui/primitives";
 
-import { amountHint, amountHintTone } from "@/lib/amount-hint";
+import {
+  amountHint,
+  amountHintTone,
+  DUPLICATE_UNCHECKED_WARNING,
+} from "@/lib/amount-hint";
 import { loadPaymentProofAction, type ProofState } from "./actions";
+
+function EvidenceNotes({
+  proof,
+}: {
+  proof: Extract<ProofState, { status: "ok" }>;
+}) {
+  const { amount_match, duplicate_of } = proof.evidence.signals;
+  const hint = amountHint(amount_match);
+  return (
+    <div className="space-y-1 text-sm">
+      {hint && (
+        <p className={amountHintTone(amount_match) ?? undefined}>{hint}</p>
+      )}
+      {duplicate_of && (
+        <p className="text-destructive">
+          Same screenshot as another payment: {duplicate_of.order_ref}
+        </p>
+      )}
+      {proof.duplicateUnchecked && (
+        <p className="text-warning">{DUPLICATE_UNCHECKED_WARNING}</p>
+      )}
+    </div>
+  );
+}
 
 export function ProofDialog({ transactionId }: { transactionId: string }) {
   const [open, setOpen] = useState(false);
@@ -31,12 +59,6 @@ export function ProofDialog({ transactionId }: { transactionId: string }) {
   }
 
   const evidence = state?.status === "ok" ? state.evidence : null;
-  const hint = evidence ? amountHint(evidence.signals.amount_match) : null;
-  const hintTone = evidence
-    ? amountHintTone(evidence.signals.amount_match)
-    : null;
-  const duplicate = evidence?.signals.duplicate_of;
-
   return (
     <>
       <Button
@@ -66,16 +88,7 @@ export function ProofDialog({ transactionId }: { transactionId: string }) {
               className="max-h-[60vh] w-full rounded-md border border-border object-contain"
             />
           )}
-          {evidence && (
-            <div className="space-y-1 text-sm">
-              {hint && <p className={hintTone ?? undefined}>{hint}</p>}
-              {duplicate && (
-                <p className="text-destructive">
-                  Same screenshot as another payment: {duplicate.order_ref}
-                </p>
-              )}
-            </div>
-          )}
+          {state?.status === "ok" && <EvidenceNotes proof={state} />}
         </DialogContent>
       </Dialog>
     </>

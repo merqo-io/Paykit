@@ -53,7 +53,7 @@ beforeEach(() => {
 
 describe("ConfigPage", () => {
   it("renders the setup heading and passes vendorId + null initial config through", async () => {
-    getConfigMock.mockResolvedValue(null);
+    getConfigMock.mockResolvedValue({ ok: true, config: null });
 
     const jsx = await ConfigPage({ searchParams: Promise.resolve({}) });
     render(jsx);
@@ -82,7 +82,7 @@ describe("ConfigPage", () => {
       created_at: "2026-01-01T00:00:00Z",
       updated_at: "2026-01-01T00:00:00Z",
     };
-    getConfigMock.mockResolvedValue(config);
+    getConfigMock.mockResolvedValue({ ok: true, config });
 
     const jsx = await ConfigPage({ searchParams: Promise.resolve({}) });
     render(jsx);
@@ -107,7 +107,7 @@ describe("ConfigPage", () => {
     ],
     ["no address", undefined, null],
   ])("passes %s to the form as the way back", async (_, raw, expected) => {
-    getConfigMock.mockResolvedValue(null);
+    getConfigMock.mockResolvedValue({ ok: true, config: null });
 
     render(
       await ConfigPage({ searchParams: Promise.resolve({ return_to: raw }) }),
@@ -118,6 +118,21 @@ describe("ConfigPage", () => {
       undefined,
     );
   });
+
+  it("shows an error and no form when the read fails, so nothing can be overwritten", async () => {
+    getConfigMock.mockResolvedValue({ ok: false });
+
+    render(await ConfigPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load your payment details.",
+    );
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
+      "href",
+      "/dashboard/config",
+    );
+    expect(screen.queryByTestId("payment-config-form")).not.toBeInTheDocument();
+  });
 });
 
 describe("ConfigPage payment detail changes", () => {
@@ -127,7 +142,7 @@ describe("ConfigPage payment detail changes", () => {
     render(await ConfigPage({ searchParams: Promise.resolve({}) }));
 
   it("says to sign in again when details exist and the sign-in is old", async () => {
-    getConfigMock.mockResolvedValue(config);
+    getConfigMock.mockResolvedValue({ ok: true, config });
     hasRecentSignInMock.mockResolvedValue(false);
     await show();
     expect(screen.getByText(notice)).toBeInTheDocument();
@@ -141,14 +156,14 @@ describe("ConfigPage payment detail changes", () => {
     ["the sign-in is recent", config, true],
     ["it is the first set-up", null, false],
   ])("says nothing when %s", async (_, initial, recent) => {
-    getConfigMock.mockResolvedValue(initial);
+    getConfigMock.mockResolvedValue({ ok: true, config: initial });
     hasRecentSignInMock.mockResolvedValue(recent);
     await show();
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
   it("shows when the details last changed and the masked history", async () => {
-    getConfigMock.mockResolvedValue(config);
+    getConfigMock.mockResolvedValue({ ok: true, config });
     readPayoutHistoryMock.mockResolvedValue({
       ok: true,
       value: [
@@ -187,7 +202,7 @@ describe("ConfigPage payment detail changes", () => {
   });
 
   it("says the history could not load rather than showing no changes", async () => {
-    getConfigMock.mockResolvedValue(config);
+    getConfigMock.mockResolvedValue({ ok: true, config });
     readPayoutHistoryMock.mockResolvedValue({ ok: false });
     await show();
     expect(

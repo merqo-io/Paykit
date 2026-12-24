@@ -5,7 +5,11 @@ import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch, familyReturnUrl } from "@/lib/return-to";
 import { requireOwnTransaction } from "@/lib/vendor-transaction";
 import { loadVendorProof } from "@/lib/ledger-proof";
-import { amountHint, amountHintTone } from "@/lib/amount-hint";
+import {
+  amountHint,
+  amountHintTone,
+  DUPLICATE_UNCHECKED_WARNING,
+} from "@/lib/amount-hint";
 // eslint-disable-next-line no-restricted-imports -- signing the private proof URL needs the service role; ownership is checked first
 import { createServiceClient } from "@/lib/supabase/server";
 import type { Transaction } from "@/lib/types";
@@ -103,8 +107,7 @@ function acceptWarning(
     signals.amount_match === false &&
       "The amount was not found in the screenshot.",
     signals.duplicate_of && "This screenshot is the same as another payment's.",
-    proof.duplicateUnchecked &&
-      "We couldn't check whether this screenshot was used before.",
+    proof.duplicateUnchecked && DUPLICATE_UNCHECKED_WARNING,
   ].filter(Boolean);
   return reasons.length > 0 ? reasons.join(" ") : undefined;
 }

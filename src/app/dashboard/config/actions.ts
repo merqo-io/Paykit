@@ -15,14 +15,22 @@ import { sendVendorAlert } from "@/lib/vendor-alert";
 import { removeReplacedQrImage } from "@/lib/qr-image-cleanup";
 import { CONFIG_COLUMNS } from "@/lib/columns";
 
-export async function getConfig(): Promise<VendorPaymentConfig | null> {
+/** A failed read is reported apart from "no row", which invites a fresh setup that would overwrite saved details. */
+export type ConfigRead =
+  { ok: true; config: VendorPaymentConfig | null } | { ok: false };
+
+export async function getConfig(): Promise<ConfigRead> {
   const { supabase, user } = await getVendorSession();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("vendor_payment_config")
     .select(CONFIG_COLUMNS)
     .eq("vendor_id", user.id)
     .maybeSingle();
-  return data;
+  if (error) {
+    console.error("getConfig failed", error.message);
+    return { ok: false };
+  }
+  return { ok: true, config: data };
 }
 
 function configInputFromForm(formData: FormData) {

@@ -8,6 +8,7 @@ import { PayoutHistory } from "./payout-history";
 import { SignInAgain } from "./sign-in-again";
 import { hasRecentSignIn } from "@/lib/recent-sign-in";
 import { readPayoutHistory } from "@/lib/payout-history";
+import { ListError } from "@/components/list/list-error";
 
 export const metadata: Metadata = {
   title: "Payment setup",
@@ -27,10 +28,11 @@ export default async function ConfigPage({
   const { supabase, user } = await getVendorSession(
     pathWithReturnTo("/dashboard/config", return_to),
   );
-  const config = await getConfig();
+  const read = await getConfig();
   const returnTo = familyReturnUrl(return_to);
   // The first set-up needs no recent sign-in.
-  const signInNeeded = config !== null && !(await hasRecentSignIn(supabase));
+  const signInNeeded =
+    read.ok && read.config !== null && !(await hasRecentSignIn(supabase));
   const history = await readPayoutHistory(supabase, user.id);
   return (
     <PageContainer width="form">
@@ -44,11 +46,19 @@ export default async function ConfigPage({
           <SignInAgain returnTo={returnTo} />
         </div>
       )}
-      <PaymentConfigForm
-        initial={config}
-        vendorId={user.id}
-        returnTo={returnTo}
-      />
+      {read.ok ? (
+        <PaymentConfigForm
+          initial={read.config}
+          vendorId={user.id}
+          returnTo={returnTo}
+        />
+      ) : (
+        // No form: saving a blank one would overwrite the details that failed to load.
+        <ListError
+          retryHref={pathWithReturnTo("/dashboard/config", return_to)}
+          message="Could not load your payment details."
+        />
+      )}
       <PayoutHistory history={history} />
     </PageContainer>
   );

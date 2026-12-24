@@ -13,7 +13,7 @@ vi.mock("@/app/dashboard/onboarding-actions", () => ({
 }));
 
 const FRESH: OnboardingInput = {
-  hasConfig: false,
+  configKind: null,
   qrPreviewedAt: null,
   hasConfirmedPayment: false,
   dismissedAt: null,
@@ -30,7 +30,7 @@ describe("OnboardingChecklist", () => {
       <OnboardingChecklist
         state={deriveOnboarding({
           ...FRESH,
-          hasConfig: true,
+          configKind: "paynow",
           hasConfirmedPayment: true,
         })}
       />,
@@ -58,7 +58,7 @@ describe("OnboardingChecklist", () => {
   it("shows progress out of the three counted steps", () => {
     render(
       <OnboardingChecklist
-        state={deriveOnboarding({ ...FRESH, hasConfig: true })}
+        state={deriveOnboarding({ ...FRESH, configKind: "paynow" })}
       />,
     );
 
@@ -118,7 +118,7 @@ describe("OnboardingChecklist", () => {
       <OnboardingChecklist
         state={deriveOnboarding({
           ...FRESH,
-          hasConfig: true,
+          configKind: "paynow",
           qrPreviewedAt: "2026-01-01T00:00:00Z",
           hasConfirmedPayment: true,
         })}
@@ -138,7 +138,7 @@ describe("OnboardingChecklist", () => {
   it("records the dismissal once when the set-up state first renders", () => {
     const done = deriveOnboarding({
       ...FRESH,
-      hasConfig: true,
+      configKind: "paynow",
       qrPreviewedAt: "2026-01-01T00:00:00Z",
       hasConfirmedPayment: true,
     });
