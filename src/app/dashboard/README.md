@@ -110,3 +110,5 @@ Gotchas:
 - `SegmentedControl` link mode needs `LinkComponent={Link}` (from `next/link`) for client-side navigation, and `selected` on the active option sets `aria-current="page"`. The file doing this must be a Client Component (`"use client"`): `SegmentedControl` is one, and React cannot pass a function such as `Link` to it from a Server Component, so the page crashes at request time.
 - `ElevatedCard` has no padding of its own; add `p-6` (or similar) on the card.
 - `@merqo/ui` has no bottom tab bar, More sheet or side rail export. Its `DashboardNav` only offers `mobileNav="menu" | "none"` (a burger menu), so the phone tab bar and desktop rail stay local in `src/components/nav`.
+
+`payout-change-notice.tsx` shows on Home for 7 days after a change to saved payment details (not the first set-up), links to Payment setup, and says so when the history read fails.

@@ -12,6 +12,8 @@ import { readVendorPlan } from "@/lib/vendor-entitlement";
 import { deriveOnboarding } from "@/lib/onboarding";
 import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import { getConfig } from "./config/actions";
+import { PayoutChangeNotice } from "./payout-change-notice";
+import { readRecentPayoutChange } from "@/lib/payout-history";
 import type { VendorPaymentConfig } from "@/lib/types";
 import { TransactionStatusBadge } from "./transactions/transaction-status-badge";
 import {
@@ -147,10 +149,12 @@ export default async function DashboardPage() {
 
   const waitingNoun = `${toConfirm.count} ${toConfirm.count === 1 ? "payment" : "payments"}`;
   const methodSummary = paymentMethodSummary(config);
+  const payoutChange = await readRecentPayoutChange(supabase, user.id);
   return (
     <PageContainer>
       <PageHeader responsive title="Home" />
 
+      <PayoutChangeNotice change={payoutChange} />
       <OnboardingChecklist state={onboarding} />
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

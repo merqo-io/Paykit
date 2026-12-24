@@ -48,6 +48,18 @@ own BYO payment link/QR image, and saves it as their `vendor_payment_config`.
 - `actions.test.ts` — unit coverage for both config kinds, validation
   failures, and the insert-vs-update branch.
 
+## Changing saved details
+
+Changing existing payment details needs a sign-in from the last 15 minutes. The
+database enforces it (migration `0036`); `page.tsx` and `saveConfigAction`
+check the same rule with `hasRecentSignIn` (`src/lib/recent-sign-in.ts`) only
+to tell the vendor. `sign-in-again.tsx` links to `/login?next=` this page and
+never signs out, because the session is shared across Merqo apps. A refused
+save keeps the typed values. After a saved change (not the first set-up or a
+no-op) the vendor gets a masked alert through `sendVendorAlert`, sent with
+`after()`. `payout-history.tsx` shows when the details last changed and the
+last five changes, or says the history could not load.
+
 ## Deferred QR upload
 
 `payment-config-form.tsx` passes `deferUpload` to its QR `ImageUploader`, so

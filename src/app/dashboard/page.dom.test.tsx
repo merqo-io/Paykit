@@ -26,6 +26,12 @@ const {
   queryTransactionsMock: vi.fn(),
   readVendorPlanMock: vi.fn(),
 }));
+const { readRecentPayoutChangeMock } = vi.hoisted(() => ({
+  readRecentPayoutChangeMock: vi.fn(),
+}));
+vi.mock("@/lib/payout-history", () => ({
+  readRecentPayoutChange: readRecentPayoutChangeMock,
+}));
 vi.mock("@/lib/vendor-entitlement", () => ({
   readVendorPlan: readVendorPlanMock,
 }));
@@ -86,6 +92,7 @@ beforeEach(() => {
     data: { tour_seen_at: "2026-01-01T00:00:00Z" },
   });
   confirmedRowsMock.mockResolvedValue(false);
+  readRecentPayoutChangeMock.mockResolvedValue({ ok: true, value: null });
   getConfigMock.mockResolvedValue(PAYNOW_CONFIG);
   claimedTxSummaryMock.mockResolvedValue({ count: 0, cents: 0 });
   confirmedSinceMock.mockResolvedValue({ count: 0, cents: 0 });
@@ -363,5 +370,38 @@ describe("DashboardPage", () => {
     expect(
       screen.queryByRole("link", { name: "View all payments" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardPage payment detail change notice", () => {
+  const link = { name: "Check payment details" };
+
+  it("links a recent change to the payment details page", async () => {
+    readRecentPayoutChangeMock.mockResolvedValue({
+      ok: true,
+      value: { changed_at: "2026-12-20T04:00:00Z" },
+    });
+    render(await DashboardPage());
+    expect(screen.getByText(/were changed on/)).toHaveTextContent(
+      /20 Dec 2026/,
+    );
+    expect(screen.getByRole("link", link)).toHaveAttribute(
+      "href",
+      "/dashboard/config",
+    );
+  });
+
+  it("shows nothing when there is no recent change", async () => {
+    render(await DashboardPage());
+    expect(screen.queryByRole("link", link)).not.toBeInTheDocument();
+    expect(screen.queryByText(/recent changes/)).not.toBeInTheDocument();
+  });
+
+  it("says the changes could not load when the read fails", async () => {
+    readRecentPayoutChangeMock.mockResolvedValue({ ok: false });
+    render(await DashboardPage());
+    expect(
+      screen.getByText(/couldn't load recent changes/),
+    ).toBeInTheDocument();
   });
 });

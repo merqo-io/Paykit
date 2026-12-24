@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Payment setup shows when your payment details last changed and the recent changes (masked). Home shows a notice for 7 days after a change, and you get a Telegram alert if Telegram is linked.
+- Changing saved payment details now needs a sign-in from the last 15 minutes, enforced by the database (`0036`). Vendors can no longer delete their payment config, and a payment QR image in use cannot be overwritten.
 - `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.
 - `GET /api/merqo/vendor-activity` returns a `paynow` field (`{ uen, mobile }` normalized, or `null` without a payment config) so merqo can block repeat 30-day Pro trials by PayNow ID.
 - `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.

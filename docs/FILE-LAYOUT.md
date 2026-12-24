@@ -33,6 +33,9 @@ src/lib/merqo-entitlement-contract.ts, Zod schema of merqo's entitlement push (c
 src/app/api/merqo/entitlement/   , POST receiver for merqo's entitlement push
 src/lib/proof-storage-cleanup.ts  — drains the queue of deleted payment screenshots from Storage
 src/app/api/cron/proof-storage-drain/ — daily Vercel Cron route that runs the drain
+src/lib/recent-sign-in.ts         — 15-minute recent sign-in check on the verified amr claim (UX; the database enforces it)
+src/lib/payout-history.ts         — payment detail change history reads and wording
+src/lib/vendor-alert.ts           — sendVendorAlert(): plain text through merqo's vendor Telegram bot
 src/lib/types.ts                  — type-only barrel over db-types/ (importers use @/lib/types)
 src/lib/db-types/database.ts      — Database interface (tables, RPCs; mirror of supabase/migrations)
 src/lib/db-types/json.ts          — Json type

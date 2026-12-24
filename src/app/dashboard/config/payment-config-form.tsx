@@ -29,6 +29,7 @@ import { ElevatedCard, FormError, resizeToWebp } from "@merqo/ui";
 import { buildPayNowPayload } from "@/lib/payments/paynow";
 import { isHttpUrl } from "@/lib/schemas";
 import { saveConfigAction, type SaveConfigState } from "./actions";
+import { SignInAgain } from "./sign-in-again";
 import {
   POINTER_PRESETS,
   POINTER_PRESET_ORDER,
@@ -235,7 +236,7 @@ function LinkFields({
           href={new URL(url).href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-6 items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
         >
           Open link
           <ExternalLink className="size-3" />
@@ -287,7 +288,10 @@ function SaveStatus({
 }) {
   return (
     <>
-      {state.status === "error" && <FormError message={state.message} />}
+      {state.signInAgain && <SignInAgain returnTo={returnTo} />}
+      {state.status === "error" && !state.signInAgain && (
+        <FormError message={state.message} />
+      )}
       {state.status === "ok" && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p

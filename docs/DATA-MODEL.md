@@ -65,6 +65,18 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
   keep `admin_audit` rows for 5 years**, matching IRAS's record-keeping
   norm for a small Singapore business; no archival/purge job exists yet —
   this is the stated policy so retention isn't decided ad hoc later.
+- `payout_change_history` (`0036`): one row per first set-up or real change to
+  a vendor's payment details, written only by a security-definer trigger.
+  Identifiers are masked (PayNow last 4, a link's host, nothing for a QR
+  image). A vendor reads their own rows; no role, service role included, can
+  insert, update or delete, as for `admin_audit`. Rows cascade with the auth
+  user, like the vendor's other rows. The same migration makes a change by the
+  `authenticated` role (`kind`, `uen`, `mobile`, `payee_name`, `label`, `url`,
+  `qr_image_url`) need a sign-in from the last 15 minutes (`amr` claim,
+  SQLSTATE `PKR01`), revokes vendor `DELETE` on `vendor_payment_config`, and
+  adds restrictive Storage policies so a QR image path used by the vendor's
+  config or checkouts cannot be overwritten or re-uploaded. The first set-up
+  and the service role are not gated.
 - `vendor_prefs` (PK `vendor_id`): dashboard UI state, currently just
   `tour_seen_at` (nullable; set for vendors who saw the retired tour, now
   read as "already onboarded"), `onboarding_dismissed_at` (nullable; the

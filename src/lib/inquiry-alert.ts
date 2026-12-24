@@ -1,5 +1,5 @@
 import { formatDate } from "@merqo/ui";
-import { merqoBaseUrl } from "@merqo/ui/kit-api";
+import { sendVendorAlert } from "@/lib/vendor-alert";
 
 /** Plain text: merqo sends it with no parse mode. No link, so a forged inquiry cannot carry one. */
 export function inquiryAlertText(
@@ -10,33 +10,11 @@ export function inquiryAlertText(
   return `New PayKit inquiry from ${customerName}${when}. Open Bookings in PayKit to reply.`;
 }
 
-/**
- * Fire and forget through merqo's vendor Telegram bot. Never throws: the
- * inquiry is already stored, and a vendor with no linked Telegram simply
- * gets no message.
- */
+/** The inquiry is already stored, so a lost alert never fails the submit. */
 export async function sendInquiryAlert(
   vendorId: string,
   customerName: string,
   eventDate: string | undefined,
 ): Promise<void> {
-  const secret = process.env.MERQO_CUSTOMER_SECRET;
-  if (!secret) return;
-  try {
-    const res = await fetch(`${merqoBaseUrl()}/api/merqo/notify-vendor`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secret}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        vendor_id: vendorId,
-        message: inquiryAlertText(customerName, eventDate),
-      }),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) console.error("sendInquiryAlert: merqo answered", res.status);
-  } catch {
-    console.error("sendInquiryAlert unavailable");
-  }
+  await sendVendorAlert(vendorId, inquiryAlertText(customerName, eventDate));
 }

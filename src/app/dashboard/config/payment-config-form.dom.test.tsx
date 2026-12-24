@@ -451,3 +451,29 @@ describe("PaymentConfigForm before hydration", () => {
     );
   });
 });
+
+describe("PaymentConfigForm when the sign-in has gone stale", () => {
+  it("shows the sign-in link and keeps what was typed", async () => {
+    saveConfigActionMock.mockResolvedValue({
+      status: "error",
+      signInAgain: true,
+    });
+    render(<PaymentConfigForm initial={null} vendorId="v1" />);
+    await userEvent.type(screen.getByLabelText("Payee name"), "New Cart");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "UEN" }),
+      "99999999Z",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save payment setup" }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Sign in again" }),
+    ).toHaveAttribute("href", "/login?next=%2Fdashboard%2Fconfig");
+    expect(screen.getByLabelText("Payee name")).toHaveValue("New Cart");
+    expect(screen.getByRole("textbox", { name: "UEN" })).toHaveValue(
+      "99999999Z",
+    );
+  });
+});
