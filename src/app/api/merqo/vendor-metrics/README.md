@@ -64,7 +64,9 @@ overview: {
 
 If any overview read fails, it is logged and `overview` is left out; the
 response is still `200` with `metrics`. A failed read is never shown as zero,
-false or an empty list.
+false or an empty list. The overview also has 1500 ms from the start of the
+request (after auth); past that it is left out the same way, so it cannot push
+the metrics past the hub's 2000 ms timeout.
 
 ## Errors
 

@@ -16,6 +16,9 @@ import { readVendorPlan } from "@/lib/vendor-entitlement";
 
 export const revalidate = 0;
 
+/** Under the hub's 2000 ms timeout, so a slow overview cannot cost the metrics. */
+const OVERVIEW_DEADLINE_MS = 1500;
+
 const querySchema = z.object({ email: z.email() });
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
@@ -23,6 +26,24 @@ type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 function upstreamUnavailable(message: string) {
   console.error("paykit vendor-metrics: read failed", message);
   return NextResponse.json({ error: "Upstream unavailable" }, { status: 503 });
+}
+
+async function beforeDeadline<T>(work: Promise<T>, deadlineAt: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<null>((resolve) => {
+    timer = setTimeout(
+      () => {
+        console.error("paykit vendor-metrics: overview deadline passed");
+        resolve(null);
+      },
+      Math.max(0, deadlineAt - Date.now()),
+    );
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function readFigures(
@@ -82,6 +103,7 @@ export async function GET(request: Request) {
   if (!bearerOk(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const deadlineAt = Date.now() + OVERVIEW_DEADLINE_MS;
 
   const { searchParams } = new URL(request.url);
   const parsed = querySchema.safeParse({
@@ -113,7 +135,7 @@ export async function GET(request: Request) {
 
   const [figures, overview] = await Promise.all([
     readFigures(supabase, user.id, plan, now),
-    readOverview(supabase, user.id, plan, now),
+    beforeDeadline(readOverview(supabase, user.id, plan, now), deadlineAt),
   ]);
   if (figures.error !== null) return upstreamUnavailable(figures.error);
 

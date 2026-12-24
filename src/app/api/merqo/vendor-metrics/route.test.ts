@@ -76,7 +76,7 @@ function query(table: keyof Tables) {
     });
     return builder;
   };
-  const run = () => {
+  const run = (from = 0, to = Infinity) => {
     const failed =
       failing === (head ? "count" : table) ||
       (!head && failingSelect === `${table}:${selected}`);
@@ -92,7 +92,10 @@ function query(table: keyof Tables) {
         }))
       : rows;
     return {
-      data: failed || head ? null : embedded.slice(0, max),
+      data:
+        failed || head
+          ? null
+          : embedded.slice(from, Math.min(to + 1, from + MAX_ROWS, max)),
       count: failed ? null : rows.length,
       error: failed ? { message: "boom" } : null,
     };
@@ -121,14 +124,7 @@ function query(table: keyof Tables) {
       max = count;
       return builder;
     },
-    range(from: number, to: number) {
-      const result = run();
-      return Promise.resolve({
-        ...result,
-        data:
-          result.data?.slice(from, Math.min(to + 1, from + MAX_ROWS)) ?? null,
-      });
-    },
+    range: (from: number, to: number) => Promise.resolve(run(from, to)),
     maybeSingle() {
       const result = run();
       return Promise.resolve({ ...result, data: result.data?.[0] ?? null });
@@ -427,6 +423,47 @@ describe("GET /api/merqo/vendor-metrics (paykit)", () => {
       expect(figures.refunds).toEqual({ today: 400, yesterday: 0, week: 400 });
     });
 
+    it("counts confirmed payments as sales and claimed ones as waiting", async () => {
+      tables.transactions = [
+        payment("a", 1000, TODAY),
+        payment("c", 900, TODAY, { status: "claimed" }),
+        payment("d", 700, TODAY, { status: "pending" }),
+      ];
+      const figures = await overview();
+      expect(figures.sales.today).toEqual({ cents: 1000, count: 1 });
+      expect(figures.sales.week).toEqual({ cents: 1000, count: 1 });
+      expect(figures.todo.waiting).toEqual({ count: 1, cents: 900 });
+      expect(figures.has_sales).toBe(true);
+    });
+
+    it("has no sales with only claimed and pending payments", async () => {
+      tables.transactions = [
+        payment("c", 900, TODAY, { status: "claimed" }),
+        payment("d", 700, TODAY, { status: "pending" }),
+      ];
+      expect((await overview()).has_sales).toBe(false);
+    });
+
+    it("sums sales and refunds past the row cap", async () => {
+      tables.transactions = Array.from({ length: 1001 }, (_, i) =>
+        payment(`t${i}`, 100, TODAY),
+      );
+      tables.refunds = tables.transactions.map((t) => refund(String(t.id), 10));
+      const figures = await overview();
+      expect(figures.sales.today).toEqual({ cents: 100100, count: 1001 });
+      expect(figures.refunds.today).toBe(10010);
+    });
+
+    it("sums due balances past the row cap", async () => {
+      tables.bookings = Array.from({ length: 1001 }, (_, i) =>
+        booking(`b${i}`, { balance_due_date: "2026-12-23" }),
+      );
+      expect((await overview()).todo.balances_due).toMatchObject({
+        count: 1001,
+        cents: 5005000,
+      });
+    });
+
     it("has sales once any confirmed payment exists, however old", async () => {
       tables.transactions = [
         payment("q", 100, "2025-01-01T00:00:00.000Z", { kit_slug: "qkit" }),
@@ -606,6 +643,85 @@ describe("GET /api/merqo/vendor-metrics (paykit)", () => {
         "paykit vendor-metrics: overview read failed",
         expect.any(String),
       );
+    });
+
+    describe("deadline", () => {
+      const METRICS = ["S$10.00", "1", "0"];
+
+      beforeEach(() => {
+        vi.useRealTimers();
+        vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+        vi.setSystemTime(new Date("2026-12-23T04:00:00.000Z"));
+        tables.transactions = [payment("a", 1000, TODAY)];
+      });
+
+      /** Holds the payment config read open until the returned reject is called. */
+      function stallOverview() {
+        const stalled = Promise.withResolvers<never>();
+        fromMock.mockImplementation((table: keyof Tables) =>
+          table === "vendor_payment_config"
+            ? {
+                select: () => ({
+                  eq: () => ({ maybeSingle: () => stalled.promise }),
+                }),
+              }
+            : query(table),
+        );
+        return stalled.reject;
+      }
+
+      async function expectMetricsOnly(res: Response) {
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body).not.toHaveProperty("overview");
+        expect(contract.parse(body).metrics.map((m) => m.value)).toEqual(
+          METRICS,
+        );
+      }
+
+      it("sends the metrics without an overview after 1500 ms", async () => {
+        const reject = stallOverview();
+        const settled = vi.fn();
+        const pending = get();
+        void pending.then(settled);
+        await vi.advanceTimersByTimeAsync(1499);
+        expect(settled).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(settled).toHaveBeenCalled();
+        await expectMetricsOnly(await pending);
+
+        reject(new Error("late"));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(console.error).toHaveBeenCalledWith(
+          "paykit vendor-metrics: overview read failed",
+          "late",
+        );
+      });
+
+      it("counts the deadline from the start of the request", async () => {
+        stallOverview();
+        listUsersMock.mockImplementation(
+          () =>
+            new Promise((resolve) =>
+              setTimeout(resolve, 1000, {
+                data: { users: [{ id: "u1", email: "vendor@business.sg" }] },
+                error: null,
+              }),
+            ),
+        );
+        const settled = vi.fn();
+        const pending = get();
+        void pending.then(settled);
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(settled).toHaveBeenCalled();
+        await expectMetricsOnly(await pending);
+      });
+
+      it("clears the timer once the overview arrives", async () => {
+        const res = await get();
+        expect(await res.json()).toHaveProperty("overview");
+        expect(vi.getTimerCount()).toBe(0);
+      });
     });
 
     it("is left out when a read throws", async () => {

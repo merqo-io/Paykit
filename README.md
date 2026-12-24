@@ -212,7 +212,10 @@ plan, triage status (reusing `src/lib/vendor-health.ts`'s existing
 transaction/volume/refund-rate metrics by email — same bearer secret and
 email-lookup convention as `vendor-status`. `/api/merqo/vendor-metrics`
 gives the hub vendor dashboard tile the same vendor's collected money, net of
-refunds, and payments waiting to be confirmed. The landing footer matches qkit's exactly (compact single-row
+refunds, and payments waiting to be confirmed. The same response carries an
+optional `overview` for the hub's overview page (sales, refunds, what needs
+doing, upcoming events and whether payments are set up), left out when a read
+fails or is too slow. The landing footer matches qkit's exactly (compact single-row
 wordmark/tagline/copyright/FAQ/sign-in link, no CTA band above it), and the
 landing page's `BackToTop` button matches the cross-kit landing-page
 parity pass.
