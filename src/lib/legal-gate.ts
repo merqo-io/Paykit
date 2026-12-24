@@ -11,7 +11,10 @@ import { safeNextPath } from "@/lib/return-to";
  * calls merqo's GET /api/merqo/legal-status and caches the answer in
  * paykit.legal_check_state for a short TTL. It fails closed: a missing
  * secret, an unreachable merqo, a non-2xx response or a malformed body all
- * resolve to `false`, which routes the vendor to /legal/accept.
+ * resolve to `false`, which routes the vendor to /legal/accept. The one
+ * exception: when merqo gives no answer and the cached row says current and is
+ * under 24 hours old, it resolves to `true`, so a merqo outage does not lock
+ * out recently accepted vendors.
  */
 export function checkLegalAcceptance(email: string): Promise<boolean> {
   return checkSharedLegalAcceptance(email, {
@@ -21,8 +24,7 @@ export function checkLegalAcceptance(email: string): Promise<boolean> {
   });
 }
 
-// The shared check answers only true/false, and fails closed to false on an
-// outage too. It upserts paykit.legal_check_state on every answer it really
+// The shared check answers only true/false, so a false can be an outage too. It upserts paykit.legal_check_state on every answer it really
 // got from merqo, so a recent is_current=false row means "terms changed" and
 // anything else means the check itself could not be answered. Must stay at or
 // above the shared cache TTL.
@@ -70,7 +72,7 @@ export async function legalStatus(email: string): Promise<LegalStatus> {
  * /login. A no-op when `email` is falsy (the caller has already handled the
  * no-session case) so it never runs after that redirect has fired.
  *
- * An outage still blocks (fail closed) but is sent with `reason=unavailable`
+ * An outage that leaves no recent acceptance still blocks (fail closed) but is sent with `reason=unavailable`
  * so the page does not claim the terms changed. `returnTo` is the retry
  * destination and is reduced to a same-origin relative path.
  */
