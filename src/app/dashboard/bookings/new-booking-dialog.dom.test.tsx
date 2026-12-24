@@ -167,3 +167,68 @@ describe("NewBookingDialog amounts", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("NewBookingDialog keeps typed values", () => {
+  const typed = {
+    "Customer name": "Jane Tan",
+    "Customer phone (optional)": "+6591234567",
+    "Event date": "2026-12-01",
+    "Balance due date": "2026-11-24",
+    "Total amount": "1000",
+    Deposit: "300",
+  };
+
+  async function openAndType(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: "New booking" }));
+    for (const [label, value] of Object.entries(typed))
+      await user.type(screen.getByLabelText(label), value);
+  }
+  const submit = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole("button", { name: /create booking/i }));
+  function expectTyped() {
+    for (const [label, value] of Object.entries(typed))
+      expect(screen.getByLabelText(label)).toHaveDisplayValue(value);
+  }
+
+  it("after a client-side error", async () => {
+    const user = userEvent.setup();
+    render(<NewBookingDialog />);
+    await openAndType(user);
+    await user.clear(screen.getByLabelText("Balance"));
+    await user.type(screen.getByLabelText("Balance"), "1");
+    await submit(user);
+
+    // The hint under the fields carries the same words as the error.
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("Deposit and balance must add up to the total."),
+      ).toHaveLength(2),
+    );
+    expectTyped();
+    expect(createBookingActionMock).not.toHaveBeenCalled();
+  });
+
+  it("after a server error, and clears them after a success", async () => {
+    createBookingActionMock.mockResolvedValueOnce({
+      status: "error",
+      message: "Could not create booking. Try again.",
+    } satisfies BookingActionState);
+    const user = userEvent.setup();
+    render(<NewBookingDialog />);
+    await openAndType(user);
+    await submit(user);
+    await screen.findByText("Could not create booking. Try again.");
+    expectTyped();
+
+    await submit(user);
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "New booking" })).toBeNull(),
+    );
+    const sent = createBookingActionMock.mock.calls[1][1] as FormData;
+    expect(sent.get("customer_name")).toBe("Jane Tan");
+
+    await user.click(screen.getByRole("button", { name: "New booking" }));
+    for (const label of Object.keys(typed))
+      expect(screen.getByLabelText(label)).toHaveDisplayValue("");
+  });
+});

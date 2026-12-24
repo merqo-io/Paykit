@@ -7,6 +7,15 @@ import { ElevatedCard, Money } from "@merqo/ui";
 import { TransactionStatusBadge } from "../../transactions/transaction-status-badge";
 import type { Transaction } from "@/lib/types";
 
+// A claimed payment is hidden as well as a confirmed one: showing the QR after
+// the customer says they paid invites a second payment.
+export function isStillToBePaid(
+  transaction: Transaction,
+  bookingCancelled: boolean,
+) {
+  return transaction.status === "pending" && !bookingCancelled;
+}
+
 // `qrMarkup` is rendered by the (server) page via @merqo/ui's `qrSvg` and
 // passed down as a plain string, rather than generated here: `qrSvg` is
 // async, and an async child cannot be rendered by this page's jsdom test.
@@ -37,11 +46,14 @@ export function TransactionStatusCard({
               className="text-sm font-medium"
             />
           </div>
-          {bookingCancelled && transaction.status !== "confirmed" ? (
+          {bookingCancelled && transaction.status !== "confirmed" && (
             <p className="mt-3 text-sm font-medium">
-              Booking cancelled. Do not collect this payment.
+              {transaction.status === "claimed"
+                ? "Booking cancelled. The customer says they paid, so check if the money arrived."
+                : "Booking cancelled. Do not collect this payment."}
             </p>
-          ) : (
+          )}
+          {isStillToBePaid(transaction, bookingCancelled) && (
             <PaymentDisplay
               transaction={transaction}
               label={label}

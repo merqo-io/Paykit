@@ -117,3 +117,7 @@ The list sections ("Inquiries" and "Your bookings") are `@merqo/ui` `Section`s, 
 ## Cancel with a refund
 
 Cancelling cannot be undone, so `cancelBookingAction` checks a requested refund before it writes (`refundBlocker`): the payment is this booking's deposit or balance, it is received, the plan allows refunds and the amount fits what is left after earlier refunds. A failed check or read leaves the booking as it was. The status update skips an already cancelled row, so of two concurrent cancels only one records a refund. A refund insert that still fails leaves the booking cancelled and tells the vendor to record it from Payments.
+
+## Typed values survive errors
+
+The New booking and Inquiry form dialogs submit through `submitKeepingValues` (`@/components/submit-keeping-values`), so React 19 does not reset their fields when the client check or the server returns an error.

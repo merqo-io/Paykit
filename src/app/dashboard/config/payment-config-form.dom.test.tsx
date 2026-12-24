@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { PaymentConfigForm } from "./payment-config-form";
 
 const { saveConfigActionMock, markQrPreviewedMock } = vi.hoisted(() => ({
@@ -379,5 +380,74 @@ describe("PaymentConfigForm accessible grouping", () => {
     const group = screen.getByRole("group", { name: "Payee ID type" });
     expect(within(group).getByRole("radio", { name: "UEN" })).toBeVisible();
     expect(within(group).getByRole("radio", { name: "Mobile" })).toBeVisible();
+  });
+});
+
+describe("PaymentConfigForm keeps choices after a server error", () => {
+  beforeEach(() => {
+    saveConfigActionMock.mockResolvedValue({
+      status: "error",
+      message: "Could not save.",
+    });
+  });
+  const save = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole("button", { name: "Save payment setup" }));
+
+  it("PayNow details", async () => {
+    const user = userEvent.setup();
+    render(<PaymentConfigForm initial={null} vendorId="v1" />);
+    await user.type(screen.getByLabelText("Payee name"), "Kopitiam Cart");
+    await user.click(screen.getByRole("radio", { name: /mobile/i }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Mobile" }),
+      "+6591234567",
+    );
+    await save(user);
+
+    await screen.findByText("Could not save.");
+    expect(saveConfigActionMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Payee name")).toHaveValue("Kopitiam Cart");
+    expect(screen.getByRole("radio", { name: /mobile/i })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Mobile" })).toHaveValue(
+      "+6591234567",
+    );
+  });
+
+  it("payment link details", async () => {
+    const user = userEvent.setup();
+    render(<PaymentConfigForm initial={null} vendorId="v1" />);
+    await user.click(screen.getByRole("radio", { name: /link/i }));
+    await user.click(screen.getByRole("radio", { name: /other/i }));
+    await user.click(screen.getByRole("radio", { name: "Payment link" }));
+    await user.clear(screen.getByLabelText("Button label"));
+    await user.type(screen.getByLabelText("Button label"), "Pay here");
+    await user.type(
+      screen.getByRole("textbox", { name: "Payment link" }),
+      "https://pay.example/me",
+    );
+    await save(user);
+
+    await screen.findByText("Could not save.");
+    expect(screen.getByRole("radio", { name: /other/i })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Payment link" })).toBeChecked();
+    expect(screen.getByLabelText("Button label")).toHaveValue("Pay here");
+    expect(screen.getByRole("textbox", { name: "Payment link" })).toHaveValue(
+      "https://pay.example/me",
+    );
+    const sent = saveConfigActionMock.mock.calls[0][1] as FormData;
+    expect(sent.get("kind")).toBe("pointer");
+  });
+});
+
+describe("PaymentConfigForm before hydration", () => {
+  it("carries React's action, so a Save is not a plain GET", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(
+      <PaymentConfigForm initial={null} vendorId="v1" />,
+    );
+    // Without an `action` the browser puts the payee details in the URL.
+    expect(html.querySelector("form")?.getAttribute("action")).toMatch(
+      /^javascript:/,
+    );
   });
 });

@@ -114,3 +114,5 @@ Inline save errors on the payment form use the shared `FormError`. The Stripe an
 The amber warning on a pointer URL uses the `warning` tone (`--warning` in `globals.css`), not a palette colour.
 
 The sample QR preview sits in a shared `ElevatedCard`.
+
+The payment setup form submits through `submitKeepingValues` (`@/components/submit-keeping-values`), so a failed save leaves the chosen options and typed values in place. It keeps its `action` because it is server-rendered: a Save before hydration must not become a plain GET.

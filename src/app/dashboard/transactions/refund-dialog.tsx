@@ -15,6 +15,7 @@ import {
 } from "@merqo/ui/primitives";
 
 import { issueRefundAction, type RefundState } from "./actions";
+import { submitKeepingValues } from "@/components/submit-keeping-values";
 
 export function RefundDialog({ transactionId }: { transactionId: string }) {
   const [open, setOpen] = useState(false);
@@ -49,7 +50,11 @@ export function RefundDialog({ transactionId }: { transactionId: string }) {
         <DialogHeader>
           <DialogTitle>Issue a refund</DialogTitle>
         </DialogHeader>
-        <form ref={formRef} action={formAction} className="space-y-4">
+        <form
+          ref={formRef}
+          onSubmit={submitKeepingValues(formAction)}
+          className="space-y-4"
+        >
           <input type="hidden" name="transaction_id" value={transactionId} />
           <div className="space-y-2">
             <Label htmlFor="refunded_amount">Amount</Label>
