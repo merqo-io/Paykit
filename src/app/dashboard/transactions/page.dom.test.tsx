@@ -315,3 +315,45 @@ describe("TransactionsPage", () => {
     expect(screen.getByRole("navigation")).toBeInTheDocument();
   });
 });
+
+describe("TransactionsPage cancelled bookings", () => {
+  const UNPAID: Transaction = {
+    ...TX,
+    kit_slug: "paykit",
+    order_ref: "booking:11111111-1111-4111-8111-111111111111:deposit",
+    status: "pending",
+  };
+  const show = async (result: { data: unknown; error: unknown }) => {
+    getVendorSessionMock.mockResolvedValue({
+      supabase: {
+        from: () => ({
+          select: () => ({ eq: () => ({ in: async () => result }) }),
+        }),
+      },
+      user: { id: "v1" },
+    });
+    readVendorPlanMock.mockResolvedValue("free");
+    queryTransactionsMock.mockResolvedValue(ok([UNPAID]));
+    await renderPage();
+  };
+
+  it("shows an unpaid payment of a cancelled booking as cancelled", async () => {
+    await show({
+      data: [{ id: "11111111-1111-4111-8111-111111111111" }],
+      error: null,
+    });
+    expect(screen.getAllByText("Booking cancelled")[0]).toBeInTheDocument();
+    expect(
+      screen.queryByText("Awaiting payment", { selector: "span" }),
+    ).toBeNull();
+  });
+
+  it("keeps Awaiting payment when the booking lookup fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await show({ data: null, error: { message: "down" } });
+    expect(screen.queryByText("Booking cancelled")).toBeNull();
+    expect(
+      screen.getAllByText("Awaiting payment", { selector: "span" })[0],
+    ).toBeInTheDocument();
+  });
+});

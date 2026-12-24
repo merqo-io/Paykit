@@ -422,3 +422,50 @@ describe("BookingDetailPage when refunds cannot be read", () => {
     expect(screen.getByText(/a refund cannot be added here/)).toBeVisible();
   });
 });
+
+describe("BookingDetailPage refunds and cancelled payments", () => {
+  const show = async (
+    status: Booking["status"],
+    tx: Transaction,
+    refunded: number,
+  ) => {
+    getVendorSessionMock.mockResolvedValue({
+      supabase: {
+        from: () => ({
+          select: () => ({
+            in: async () => ({
+              data: [
+                {
+                  transaction_id: "tx-deposit",
+                  refunded_amount_cents: refunded,
+                },
+              ],
+              error: null,
+            }),
+          }),
+        }),
+      },
+      user: { id: "v1" },
+    });
+    getBookingMock.mockResolvedValue({ ...BOOKING, status });
+    getTransactionMock.mockResolvedValue(tx);
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+  };
+
+  it.each([
+    ["deposit_paid", 10000, "Partly refunded S$100.00"],
+    ["cancelled", 30000, "Refunded S$300.00"],
+  ] as const)(
+    "shows the refunded amount on a %s booking",
+    async (status, cents, text) => {
+      await show(status, DEPOSIT_TX, cents);
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
+
+  it("labels an unpaid payment of a cancelled booking as cancelled", async () => {
+    await show("cancelled", UNPAID_TX, 0);
+    expect(screen.getByText("Booking cancelled")).toBeInTheDocument();
+    expect(screen.queryByText("Awaiting payment")).toBeNull();
+  });
+});

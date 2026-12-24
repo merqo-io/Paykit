@@ -229,6 +229,12 @@ falling back to the transaction's Singapore creation date for unlinked checkouts
 records, not profit or tax submissions. `earnings-csv.ts` escapes customer text
 that could become a spreadsheet formula (via `@merqo/ui`'s `csvCell`, plus a guard for formulas behind leading whitespace).
 
+`cancelled-booking.ts` labels an unpaid payment of a cancelled booking:
+`paymentLabelStatus` turns only `pending` into `cancelled`, and
+`readCancelledPaymentIds` finds those payments by their
+`booking:<id>:deposit|balance` reference in one RLS-scoped query (none on a
+failed read).
+
 `booking-status.ts` provides dashboard-only due badges, counted in Singapore
 calendar days. `plan-view.ts` derives
 the Free/Pro label (a local map, because `@merqo/ui`'s `tierLabel` is client-only) and transaction-count copy; the plan page renders merqo's

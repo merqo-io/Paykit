@@ -153,7 +153,7 @@ describe("TransactionTable refunds", () => {
     );
     expect(refundButtons()).toHaveLength(0);
     expect(
-      within(screen.getByRole("table")).getAllByText("Refunded").length,
+      within(screen.getByRole("table")).getAllByText("Refunded S$4.50").length,
     ).toBeGreaterThan(0);
   });
 
@@ -167,7 +167,8 @@ describe("TransactionTable refunds", () => {
     );
     expect(refundButtons().length).toBeGreaterThan(0);
     expect(
-      within(screen.getByRole("table")).getAllByText("Partly refunded").length,
+      within(screen.getByRole("table")).getAllByText("Partly refunded S$1.00")
+        .length,
     ).toBeGreaterThan(0);
   });
 });
@@ -201,6 +202,41 @@ describe("TransactionTable review link", () => {
         <TransactionTable transactions={[{ ...TX, status }]} isPro={false} />,
       );
       expect(screen.queryByRole("link", { name: /review/i })).toBeNull();
+    },
+  );
+});
+
+describe("TransactionTable on Free and cancelled bookings", () => {
+  it("marks a refund with its amount without offering to record one", () => {
+    render(
+      <TransactionTable
+        transactions={[TX]}
+        isPro={false}
+        refundedCents={{ tx1: 100 }}
+      />,
+    );
+    // Once in the Status column, once in the phone layout.
+    expect(screen.getAllByText("Partly refunded S$1.00")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /refund/i })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: /refund/i })).toBeNull();
+  });
+
+  it.each([
+    ["pending", "Booking cancelled"],
+    ["claimed", "Marked paid"],
+    ["confirmed", "Received"],
+  ] as const)(
+    "labels a %s payment of a cancelled booking %s",
+    (status, label) => {
+      render(
+        <TransactionTable
+          transactions={[{ ...TX, status }]}
+          isPro={false}
+          cancelledIds={["tx1"]}
+        />,
+      );
+      expect(screen.getAllByText(label)).toHaveLength(2);
+      expect(screen.queryByText("Awaiting payment")).toBeNull();
     },
   );
 });
