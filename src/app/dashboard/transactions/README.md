@@ -52,6 +52,8 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   open, so this can't be asserted via `renderToStaticMarkup`).
 - `proof-dialog.tsx` — `ProofDialog({ transactionId })`: a "View screenshot"
   button (all plans) that calls `loadPaymentProofAction` when the dialog opens
+  (loading and the loaded result are announced through one `LiveRegion`; the
+  visible copies are `aria-hidden`)
   and shows the customer's payment screenshot, an amount hint ("Amount found
   in screenshot" / "Amount not found"; nothing when the check is unknown) and
   "Same screenshot as another payment: <ref>" on a duplicate, or

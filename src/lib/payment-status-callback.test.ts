@@ -499,6 +499,33 @@ describe("notifyKitPaymentStatus configuration failures", () => {
     });
   });
 
+  it("records an event when the kit_api_keys read throws", async () => {
+    maybeSingleMock.mockRejectedValue(new Error("shared-secret"));
+    await notifyKitPaymentStatus(TX);
+    expect(recordOpsEventMock).toHaveBeenCalledWith(expect.anything(), {
+      vendorId: TX.vendor_id,
+      kind: "payment_callback_failed",
+      ref: TX.id,
+      code: "callback_lookup_failed",
+    });
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("shared-secret");
+  });
+
+  it("records an event, without the address, when it cannot be used", async () => {
+    configured({
+      callback_url: "https://user:url-password@qkit.test/api/paykit",
+      callback_secret: "shared-secret",
+    });
+    await notifyKitPaymentStatus(TX);
+    expect(recordOpsEventMock).toHaveBeenCalledTimes(1);
+    expect(recordOpsEventMock).toHaveBeenCalledWith(expect.anything(), {
+      vendorId: TX.vendor_id,
+      kind: "payment_callback_failed",
+      ref: TX.id,
+      code: "callback_invalid_url",
+    });
+  });
+
   it("records nothing for a kit with no callback at all", async () => {
     configured(NO_CALLBACK);
     await notifyKitPaymentStatus(TX);

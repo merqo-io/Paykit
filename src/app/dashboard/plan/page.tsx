@@ -17,6 +17,7 @@ import {
   PricingLadder,
   Section,
 } from "@merqo/ui";
+import { Button } from "@merqo/ui/primitives";
 
 export const metadata: Metadata = {
   title: "Plan",
@@ -180,6 +181,18 @@ export default async function PlanPage() {
             showBillingToggle
             showComparison={false}
             showFaq={false}
+            renderAction={(option) => {
+              // Free vendors have no ladder slug of their own, so any
+              // unpriced card is theirs.
+              const isCurrent =
+                option.slug === currentSlug ||
+                (!paid && option.monthly_cents === 0);
+              return isCurrent ? null : (
+                <Button asChild variant="outline" className="w-full">
+                  <a href={accountHref}>Choose {option.name}</a>
+                </Button>
+              );
+            }}
           />
           <PlanComparisonTable rows={PAYKIT_ROWS} />
           <PaywallFaq />
