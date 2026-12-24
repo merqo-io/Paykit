@@ -10,6 +10,10 @@ import {
   PasswordRequirementsHint,
   ResetPasswordForm as SharedResetPasswordForm,
 } from "@merqo/ui";
+import {
+  isAuthApiError,
+  isAuthSessionMissingError,
+} from "@supabase/supabase-js";
 
 import { passwordChangeSchema } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/client";
@@ -18,9 +22,18 @@ type SessionState = "checking" | "ready" | "expired" | "failed";
 
 const CONNECT_ERROR_MESSAGE = "Could not connect. Try again.";
 
+// Auth answers these when the token itself is bad. A 429 or 5xx says nothing
+// about the link, so those stay retryable.
+const DEAD_SESSION_STATUSES = new Set([400, 401, 403]);
+
+function isDeadSession(error: unknown): boolean {
+  if (isAuthSessionMissingError(error)) return true;
+  return isAuthApiError(error) && DEAD_SESSION_STATUSES.has(error.status);
+}
+
 // Sets a new password on the recovery session /auth/callback establishes. A
-// missing session means the link was used or expired, so the vendor is sent
-// back to sign in instead of seeing a form whose submit would fail.
+// missing or rejected session means the link was used or expired, so the vendor
+// is sent back to sign in instead of seeing a form whose submit would fail.
 export function ResetPasswordForm() {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
@@ -34,7 +47,7 @@ export function ResetPasswordForm() {
       .then(({ data, error: sessionError }) => {
         if (!active) return;
         if (sessionError) {
-          setState("failed");
+          setState(isDeadSession(sessionError) ? "expired" : "failed");
           return;
         }
         setState(data.user ? "ready" : "expired");

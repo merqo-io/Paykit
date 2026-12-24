@@ -27,6 +27,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Refunds are now taken off the earnings report, its CSV, the revenue chart, the Free revenue summary and Home's confirmed totals, against the date of the refunded payment. The CSV columns are now `Date,Customer,Revenue (SGD),Refunded (SGD),Net (SGD)`.
 - A payment-status callback that times out, hits a network error or gets a 408, 429 or 5xx is now retried twice (after 1 and 3 seconds) with the transaction's current status, so one bad request no longer leaves the kit showing a paid order as unpaid. A failed `kit_api_keys` lookup or a half-configured callback is now recorded as a `payment_callback_failed` event too.
 - A failed Google sign-in or recovery link now logs its reason on the server (`/auth/callback`); the page shown to the user is unchanged.
+- A signed-out vendor who opens a link to a dashboard page, such as a booking, now lands on that page after signing in instead of the dashboard home.
+- Opening the password reset page without a valid link now says the link has expired instead of asking you to check your connection.
 - Cancelling a booking with a refund the payment cannot cover no longer cancels it and drops the refund: the amount, payment and plan are checked first, and the dialog shows the largest amount. A refund asked for on an already cancelled booking says it was not saved.
 - A cancelled booking no longer shows a QR, image or payment link for a payment that has not been received.
 - A booking no longer shows a payment QR, image or link once the customer says they paid or the payment is received, including after the booking is cancelled. A claimed payment on a cancelled booking now asks the vendor to check if the money arrived.

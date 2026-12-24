@@ -5,6 +5,11 @@ import userEvent from "@testing-library/user-event";
 
 import { ResetPasswordForm } from "./reset-password-form";
 import { PASSWORD_REQUIREMENTS_HINT } from "@merqo/ui";
+import {
+  AuthApiError,
+  AuthRetryableFetchError,
+  AuthSessionMissingError,
+} from "@supabase/supabase-js";
 
 const {
   getUserMock,
@@ -91,7 +96,32 @@ describe("ResetPasswordForm", () => {
     expect(getUserMock).toHaveBeenCalledTimes(2);
   });
 
-  it("treats a returned lookup error as a failure", async () => {
+  it.each([
+    ["no session", new AuthSessionMissingError()],
+    ["a rejected token", new AuthApiError("bad jwt", 403, "bad_jwt")],
+    [
+      "a dead refresh token",
+      new AuthApiError("Invalid Refresh Token", 400, "refresh_token_not_found"),
+    ],
+  ])("shows the expired state for %s", async (_label, error) => {
+    getUserMock.mockResolvedValue({ data: { user: null }, error });
+    render(<ResetPasswordForm />);
+    expect(await screen.findByText("This link has expired")).toBeVisible();
+    expect(screen.queryByText("Could not check your reset link")).toBeNull();
+  });
+
+  it.each([
+    ["a network failure", new AuthRetryableFetchError("Failed to fetch", 0)],
+    ["a rate limit", new AuthApiError("slow down", 429, undefined)],
+  ])("keeps the retry state for %s", async (_label, error) => {
+    getUserMock.mockResolvedValue({ data: { user: null }, error });
+    render(<ResetPasswordForm />);
+    expect(
+      await screen.findByText("Could not check your reset link"),
+    ).toBeVisible();
+  });
+
+  it("treats an unrecognised lookup error as a failure", async () => {
     getUserMock.mockResolvedValue({
       data: { user: null },
       error: { message: "boom" },
