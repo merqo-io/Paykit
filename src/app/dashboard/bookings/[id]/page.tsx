@@ -73,14 +73,12 @@ export default async function BookingDetailPage({
     ),
   );
   // Only a received payment can be refunded, so only those need a total.
-  const refundedCents = cancelled
-    ? {}
-    : await readRefundedCents(
-        supabase,
-        [depositTx, balanceTx].flatMap((tx) =>
-          tx?.status === "confirmed" ? [tx.id] : [],
-        ),
-      );
+  const refundedCents = await readRefundedCents(
+    supabase,
+    [depositTx, balanceTx].flatMap((tx) =>
+      tx?.status === "confirmed" ? [tx.id] : [],
+    ),
+  );
 
   const canCreateBalanceCheckout =
     booking.status !== "cancelled" &&
@@ -169,12 +167,14 @@ export default async function BookingDetailPage({
           transaction={depositTx}
           qrMarkup={depositQr}
           bookingCancelled={cancelled}
+          refundedCents={refundedCents}
         />
         <TransactionStatusCard
           label="Balance"
           transaction={balanceTx}
           qrMarkup={balanceQr}
           bookingCancelled={cancelled}
+          refundedCents={refundedCents}
         />
       </div>
 

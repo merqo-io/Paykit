@@ -44,8 +44,8 @@ create trigger bookings_guard_vendor_status
 before update of status on paykit.bookings
 for each row execute function paykit.guard_vendor_booking_status();
 
--- Every payment of a booking, including ones a retry replaced, which only the
--- order_ref still ties to it. Callers must have checked who owns the booking.
+-- Every payment of a booking. The order_ref match catches one that was created
+-- but never linked to the booking. Callers must have checked who owns the booking.
 create function paykit.booking_payments(p_booking paykit.bookings)
 returns setof paykit.transactions
 language sql

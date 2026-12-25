@@ -43,8 +43,10 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
   booking with no `claimed` payment (`0037`,
   `remove_booking_customer_details()`): the name becomes "Removed", the phone
   is cleared, the linked inquiry's name, phone and message are cleared, and the
-  payment screenshots are deleted. Amounts, dates, payments and refunds
-  (including typed reasons) stay. `customer_details_removed_at`, on the booking
+  payment screenshots are deleted, including those of a payment that was
+  created but never linked to the booking (matched by `order_ref`). Amounts,
+  dates, payments and refunds (including typed reasons) stay, as does a typed
+  cancellation reason in the permanent `admin_audit` record. `customer_details_removed_at`, on the booking
   and the inquiry, is written only by that function. `booking_removal_check()`
   returns what the confirm dialog warns about.
 - `refunds` (Pro only): bookkeeping ledger row against a `confirmed`

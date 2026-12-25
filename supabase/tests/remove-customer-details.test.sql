@@ -16,7 +16,8 @@ insert into auth.users (id, instance_id, aud, role, email) values
 insert into paykit.transactions
   (id, vendor_id, kit_slug, order_ref, amount_cents, qr_payload, status, created_at)
 values
-  -- cancelled booking …01: a replaced deposit with a refund, and the linked one
+  -- cancelled booking …01: a deposit with a refund and a balance, neither
+  -- linked to it, so only the order_ref ties them
   ('00370000-0000-0000-0000-0000000000d1', '00370000-0000-0000-0000-00000000000a',
    'paykit', 'booking:00370000-0000-0000-0000-000000000001:deposit', 100, 'q',
    'confirmed', now() - interval '90 days'),
@@ -94,7 +95,7 @@ select results_eq(
   $$ select claimed, unrefunded, refund_reason
      from paykit.booking_removal_check('00370000-0000-0000-0000-000000000001') $$,
   $$ values (false, true, true) $$,
-  'the check sees a replaced payment outside the free window');
+  'the check sees an unlinked payment outside the free window');
 select results_eq(
   $$ select claimed from paykit.booking_removal_check('00370000-0000-0000-0000-000000000004') $$,
   $$ values (true) $$,

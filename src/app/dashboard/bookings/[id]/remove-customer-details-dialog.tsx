@@ -63,8 +63,14 @@ export function RemoveCustomerDetailsDialog({
           <DialogDescription>This can&rsquo;t be undone.</DialogDescription>
         </DialogHeader>
         <div className="space-y-2 text-sm">
-          <p>Removed: name, phone, inquiry message and payment screenshots.</p>
-          <p>Kept for tax records: amounts, dates, payments and any refunds.</p>
+          <p>
+            Removed: name, phone, the linked inquiry&rsquo;s message and payment
+            screenshots.
+          </p>
+          <p>
+            Kept for tax records: amounts, dates, payments and any refunds. A
+            cancellation reason you typed stays too.
+          </p>
           {warnRefund && (
             <p className="font-medium text-destructive">
               Refund first if you still need to contact this customer.

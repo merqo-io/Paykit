@@ -21,6 +21,17 @@ Feedback, Switch products and Sign out stay in the account menu. All of it comes
 from `src/lib/nav.ts`. `main` has bottom padding that clears the tab bar and the
 safe-area inset.
 
+During a festival run `layout.tsx` hangs `FestiveStrip` under the header,
+`dashboard-nav.tsx` hangs `FestiveMotif` beside the wordmark and turns on
+`festiveSwitch` (a per-device Subtle, Colour or Off row in the account menu),
+and `FestiveBackdrop` paints the empty space at the end of `main`, clipped from
+`lg` so it never passes behind the side rail. The layout passes one server
+instant as `now`, so the server HTML already holds them; `main` is a flex column
+for the pattern and a block again in print. The counter screen
+(`/dashboard/counter/*`) stays plain because customers read it: the decorations
+check the path on the client, since the layout does not re-render on
+navigation.
+
 The navigation wrapper uses `contents print:hidden` so it does not constrain the
 shared sticky header. One layout-level `main` owns the outer content width;
 pages may use narrower inner containers. Links come from the root `AppLinks`
@@ -42,6 +53,7 @@ for page render/data failures; it offers "Try again" and a "Back to dashboard" l
   and count of payments waiting to be confirmed (as `StatTile` captions; the link goes to `/dashboard/transactions?status=claimed` when something is waiting) and this
   month's confirmed amount (net of refunds) and payment count; a vendor with no setup sees only the setup prompt. Usage does not impose a volume
   cap. It also shows a Confirmed today card (Singapore day) and the five most recent payments (each opens the ledger, filtered to its reference on paid plans) with a "View all payments" link.
+  An unpaid payment of a cancelled booking reads "Booking cancelled" there.
 - `config/` saves PayNow or a payment link/QR image. Deferred uploads commit on
   Save.
 - `transactions/` lists vendor transactions and Pro-gated refund bookkeeping.

@@ -403,6 +403,7 @@ describe("BookingDetailPage when refunds cannot be read", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     getVendorSessionMock.mockResolvedValue({
       supabase: {
+        rpc: async () => ({ data: [], error: null }),
         from: () => ({
           select: () => ({
             in: async () => ({ data: null, error: { message: "down" } }),
@@ -422,5 +423,87 @@ describe("BookingDetailPage when refunds cannot be read", () => {
     expect(screen.queryByLabelText(/refund amount/i)).toBeNull();
     expect(screen.queryByText(/already fully refunded/)).toBeNull();
     expect(screen.getByText(/a refund cannot be added here/)).toBeVisible();
+  });
+});
+
+describe("BookingDetailPage refunds and cancelled payments", () => {
+  const show = async (
+    status: Booking["status"],
+    tx: Transaction,
+    refunded: number,
+  ) => {
+    getVendorSessionMock.mockResolvedValue({
+      supabase: {
+        rpc: async () => ({ data: [], error: null }),
+        from: () => ({
+          select: () => ({
+            in: async () => ({
+              data: [
+                {
+                  transaction_id: "tx-deposit",
+                  refunded_amount_cents: refunded,
+                },
+              ],
+              error: null,
+            }),
+          }),
+        }),
+      },
+      user: { id: "v1" },
+    });
+    getBookingMock.mockResolvedValue({ ...BOOKING, status });
+    getTransactionMock.mockResolvedValue(tx);
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+  };
+
+  it.each([
+    ["deposit_paid", 10000, "Partly refunded S$100.00"],
+    ["cancelled", 30000, "Refunded S$300.00"],
+  ] as const)(
+    "shows the refunded amount on a %s booking",
+    async (status, cents, text) => {
+      await show(status, DEPOSIT_TX, cents);
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
+
+  it("labels an unpaid payment of a cancelled booking as cancelled", async () => {
+    await show("cancelled", UNPAID_TX, 0);
+    expect(screen.getByText("Booking cancelled")).toBeInTheDocument();
+    expect(screen.queryByText("Awaiting payment")).toBeNull();
+  });
+});
+
+describe("BookingDetailPage customer details removal", () => {
+  async function show(check: {
+    claimed: boolean;
+    unrefunded: boolean;
+    refund_reason: boolean;
+  }) {
+    const rpc = vi.fn(async () => ({ data: [check], error: null }));
+    getVendorSessionMock.mockResolvedValue({
+      supabase: { rpc },
+      user: { id: "v1" },
+    });
+    getBookingMock.mockResolvedValue({ ...BOOKING, status: "cancelled" });
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+    expect(rpc).toHaveBeenCalledWith("booking_removal_check", {
+      p_booking_id: "b1",
+    });
+  }
+  const remove = () =>
+    screen.queryByRole("button", { name: "Remove customer details" });
+
+  it("renders the section and passes on what the check found", async () => {
+    await show({ claimed: false, unrefunded: false, refund_reason: true });
+    await userEvent.setup().click(remove()!);
+    expect(screen.getByText(/Refund reasons you typed stay/)).toBeVisible();
+    // Shown when the check is missing, so its absence proves it arrived.
+    expect(screen.queryByText(/Refund first/)).toBeNull();
+  });
+
+  it("offers no removal while a payment is claimed", async () => {
+    await show({ claimed: true, unrefunded: false, refund_reason: false });
+    expect(remove()).toBeNull();
   });
 });
