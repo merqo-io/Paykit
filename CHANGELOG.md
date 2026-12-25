@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Payment setup shows when your payment details last changed and the recent changes (masked). Home shows a notice for 7 days after a change, and you get a Telegram alert if Telegram is linked.
+- Changing saved payment details now needs a sign-in from the last 15 minutes, enforced by the database (`0036`). Vendors can no longer delete their payment config, and a payment QR image in use cannot be overwritten.
 - A cancelled or fully paid booking now has "Remove customer details", for a customer who asks to be forgotten: it removes their name, phone, the linked inquiry's message and payment screenshots and keeps amounts, dates, payments, refunds and any typed cancellation reason. Migration `0037` must be applied before this is deployed.
 - Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the header, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on public pages, on the counter screen, on admin pages or in print.
 - `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.

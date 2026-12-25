@@ -23,6 +23,7 @@ import type {
 import type {
   LegalCheckState,
   PaymentConfigKind,
+  PayoutChange,
   VendorEntitlement,
   VendorPaymentConfig,
   VendorPrefs,
@@ -59,6 +60,13 @@ export interface Database {
           verification_method?: VerificationMethod;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      // Written only by a database trigger; no role can insert or change rows.
+      payout_change_history: {
+        Row: PayoutChange;
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
         Relationships: [];
       };
       transactions: {

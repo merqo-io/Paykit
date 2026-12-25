@@ -7,6 +7,8 @@ const {
   updateMock,
   createServerClientMock,
   removeMock,
+  getClaimsMock,
+  alertMock,
 } = vi.hoisted(() => ({
   getUserMock: vi.fn(),
   maybeSingleMock: vi.fn(),
@@ -14,7 +16,13 @@ const {
   updateMock: vi.fn(),
   createServerClientMock: vi.fn(),
   removeMock: vi.fn(),
+  getClaimsMock: vi.fn(),
+  alertMock: vi.fn(),
 }));
+
+vi.mock("next/server", () => ({ after: (task: () => unknown) => task() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/vendor-alert", () => ({ sendVendorAlert: alertMock }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: createServerClientMock,
@@ -33,8 +41,10 @@ beforeEach(() => {
     eq: vi.fn().mockResolvedValue({ error: null }),
   });
   removeMock.mockReset().mockResolvedValue({ error: null });
+  alertMock.mockReset().mockResolvedValue(undefined);
+  signedIn(0);
   createServerClientMock.mockReset().mockResolvedValue({
-    auth: { getUser: getUserMock },
+    auth: { getUser: getUserMock, getClaims: getClaimsMock },
     storage: { from: () => ({ remove: removeMock }) },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: maybeSingleMock }) }),
@@ -43,6 +53,14 @@ beforeEach(() => {
     }),
   });
 });
+
+/** A sign-in `secondsAgo` old, as the verified claims report it. */
+function signedIn(secondsAgo: number) {
+  const timestamp = Math.floor(Date.now() / 1000) - secondsAgo;
+  getClaimsMock.mockReset().mockResolvedValue({
+    data: { claims: { amr: [{ method: "password", timestamp }] } },
+  });
+}
 
 function formData(fields: Record<string, string>) {
   const fd = new FormData();
@@ -222,3 +240,88 @@ describe("saveConfigAction", () => {
 const PUBLIC = "https://abc.supabase.co/storage/v1/object/public";
 const OLD_QR = `${PUBLIC}/vendor-images/v1/old.webp`;
 const NEW_QR = `${PUBLIC}/vendor-images/v1/new.webp`;
+
+describe("saveConfigAction changing saved payment details", () => {
+  const saved = {
+    vendor_id: "v1",
+    kind: "paynow",
+    payee_name: "Kopitiam Cart",
+    uen: "53312345A",
+    mobile: null,
+    label: null,
+    url: null,
+    qr_image_url: null,
+  };
+  const fields = {
+    kind: "paynow",
+    payee_name: "Kopitiam Cart",
+    uen: "53312345A",
+  };
+  const changed = { ...fields, uen: "99999999Z" };
+
+  async function save(input: Record<string, string>) {
+    const { saveConfigAction } = await import("./actions");
+    return saveConfigAction({ status: "idle" }, formData(input));
+  }
+
+  beforeEach(() => {
+    maybeSingleMock.mockResolvedValue({ data: saved });
+  });
+
+  it("asks for a new sign-in, writing and sending nothing, when it is stale", async () => {
+    signedIn(16 * 60);
+    await expect(save(changed)).resolves.toEqual({
+      status: "error",
+      signInAgain: true,
+    });
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for a new sign-in when the claims cannot be read", async () => {
+    getClaimsMock.mockRejectedValue(new Error("down"));
+    await expect(save(changed)).resolves.toMatchObject({ signInAgain: true });
+  });
+
+  it("does the same when only the database finds the sign-in stale", async () => {
+    updateMock.mockReturnValue({
+      eq: vi.fn().mockResolvedValue({
+        error: { code: "PKR01", message: "recent sign-in required" },
+      }),
+    });
+    await expect(save(changed)).resolves.toEqual({
+      status: "error",
+      signInAgain: true,
+    });
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("saves and alerts the vendor, masked, after a recent sign-in", async () => {
+    await expect(save(changed)).resolves.toEqual({ status: "ok" });
+    expect(alertMock).toHaveBeenCalledExactlyOnceWith(
+      "v1",
+      "Your PayKit payment details were changed to PayNow ending 999Z. If this wasn't you, sign in to PayKit and check them.",
+    );
+  });
+
+  it("saves unchanged details with a stale sign-in and sends no alert", async () => {
+    signedIn(86400);
+    await expect(save(fields)).resolves.toEqual({ status: "ok" });
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("sends no alert for the first set-up, and needs no recent sign-in", async () => {
+    signedIn(86400);
+    maybeSingleMock.mockResolvedValue({ data: null });
+    await expect(save(fields)).resolves.toEqual({ status: "ok" });
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("sends no alert when the save fails", async () => {
+    updateMock.mockReturnValue({
+      eq: vi.fn().mockResolvedValue({ error: { message: "nope" } }),
+    });
+    await expect(save(changed)).resolves.toMatchObject({ status: "error" });
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+});
