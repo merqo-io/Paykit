@@ -162,9 +162,9 @@ provide authorization.
   limiter), `submitInquiry(supabase, form, input, now?)` (refuses
   `terms_required`, snapshots the terms from the server-read form, alerts
   after the insert), `MIN_FILL_MS` and `formRenderedAt()`.
-- `inquiry-alert.ts`: `sendInquiryAlert(vendorId, name, eventDate)` posts to
-  merqo's `POST /api/merqo/notify-vendor` with `MERQO_CUSTOMER_SECRET`; never
-  throws, sends nothing without the secret. `inquiryAlertText` is plain text
+- `inquiry-alert.ts`: `sendInquiryAlert(vendorId, name, eventDate)` sends
+  through `sendVendorAlert` (merqo's `POST /api/merqo/notify-vendor` with
+  `MERQO_CUSTOMER_SECRET`); never throws, sends nothing without the secret. `inquiryAlertText` is plain text
   with no link, so a forged inquiry cannot put one in front of the vendor.
 - `inquiry-inbox.ts`: vendor-session reads: `getInquiryForm`,
   `listOpenInquiries` (newest first, converted left out, open
@@ -322,3 +322,9 @@ The profile name schema message reads "Business name is required".
 Removed or made module-private by the knip sweep: the unused `z.infer` `*Input` types in `schemas.ts` and `inquiry-schemas.ts` (deleted), `MAX_INPUT_PIXELS`, `WrittenKind`, `ServiceClient` and `VendorActivityMetric`. `metrics.ts` takes `MS_PER_DAY` from `utils.ts`.
 
 `landing-nav-user.ts` is the public-page nav identity: `landingNavUser(supabase, user)` reads the stall name through `getOrCreateVendorProfile` and maps it with `toNavUser`; a failed lookup falls back to the auth user's name or email. Covered by `landing-nav-user.test.ts`.
+
+`recent-sign-in.ts` reads the verified `amr` claim and applies the database's 15-minute recent sign-in rule, for what the vendor is shown only.
+
+`payout-history.ts` reads `payout_change_history` (a failed read is `ok: false`, never an empty list) and words the masked method and the change alert.
+
+`vendor-alert.ts`: `sendVendorAlert(vendorId, message)` posts plain text to merqo's vendor Telegram bot with a 5 s timeout and never throws; the inquiry and payment-change alerts use it.

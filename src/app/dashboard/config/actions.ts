@@ -1,9 +1,17 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getVendorSession } from "@/lib/vendor-session";
 import { vendorPaymentConfigInputSchema } from "@/lib/schemas";
 import type { VendorPaymentConfig } from "@/lib/types";
-import { paymentConfigRow } from "@/lib/payment-config-row";
+import {
+  paymentConfigRow,
+  type PaymentConfigRow,
+} from "@/lib/payment-config-row";
+import { hasRecentSignIn } from "@/lib/recent-sign-in";
+import { payoutChangedAlertText } from "@/lib/payout-history";
+import { sendVendorAlert } from "@/lib/vendor-alert";
 import { removeReplacedQrImage } from "@/lib/qr-image-cleanup";
 import { CONFIG_COLUMNS } from "@/lib/columns";
 
@@ -45,7 +53,31 @@ function configInputFromForm(formData: FormData) {
 export type SaveConfigState = {
   status: "idle" | "ok" | "error";
   message?: string;
+  /** The change was refused until the vendor signs in again. */
+  signInAgain?: boolean;
 };
+
+const SIGN_IN_AGAIN: SaveConfigState = { status: "error", signInAgain: true };
+
+// What paykit.guard_payout_change() raises.
+const STALE_SIGN_IN_CODE = "PKR01";
+
+const PAYOUT_FIELDS = [
+  "kind",
+  "payee_name",
+  "uen",
+  "mobile",
+  "label",
+  "url",
+  "qr_image_url",
+] as const;
+
+function changesPayout(
+  before: VendorPaymentConfig,
+  next: PaymentConfigRow,
+): boolean {
+  return PAYOUT_FIELDS.some((field) => before[field] !== next[field]);
+}
 
 export async function saveConfigAction(
   _prev: SaveConfigState,
@@ -74,9 +106,11 @@ export async function saveConfigAction(
   const { vendor_id, ...writableFields } = row;
   const { data: existing } = await supabase
     .from("vendor_payment_config")
-    .select("vendor_id, qr_image_url")
+    .select(CONFIG_COLUMNS)
     .eq("vendor_id", vendor_id)
     .maybeSingle();
+  const changed = existing !== null && changesPayout(existing, row);
+  if (changed && !(await hasRecentSignIn(supabase))) return SIGN_IN_AGAIN;
 
   const { error } = existing
     ? await supabase
@@ -85,6 +119,7 @@ export async function saveConfigAction(
         .eq("vendor_id", vendor_id)
     : await supabase.from("vendor_payment_config").insert(row);
   if (error) {
+    if (error.code === STALE_SIGN_IN_CODE) return SIGN_IN_AGAIN;
     console.error("saveConfigAction failed", error.message);
     return { status: "error", message: "Could not save. Try again." };
   }
@@ -94,5 +129,10 @@ export async function saveConfigAction(
     existing?.qr_image_url,
     row.qr_image_url,
   );
+  if (changed) {
+    after(() => sendVendorAlert(vendor_id, payoutChangedAlertText(row)));
+  }
+  revalidatePath("/dashboard/config");
+  revalidatePath("/dashboard");
   return { status: "ok" };
 }

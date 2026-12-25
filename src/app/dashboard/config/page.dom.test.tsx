@@ -20,6 +20,18 @@ const { getVendorSessionMock, getConfigMock, PaymentConfigFormMock } =
     )),
   }));
 
+const { hasRecentSignInMock, readPayoutHistoryMock } = vi.hoisted(() => ({
+  hasRecentSignInMock: vi.fn(),
+  readPayoutHistoryMock: vi.fn(),
+}));
+
+vi.mock("@/lib/recent-sign-in", () => ({
+  hasRecentSignIn: hasRecentSignInMock,
+}));
+vi.mock("@/lib/payout-history", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/payout-history")>()),
+  readPayoutHistory: readPayoutHistoryMock,
+}));
 vi.mock("@/lib/vendor-session", () => ({
   getVendorSession: getVendorSessionMock,
 }));
@@ -35,6 +47,8 @@ beforeEach(() => {
   });
   getConfigMock.mockReset();
   PaymentConfigFormMock.mockClear();
+  hasRecentSignInMock.mockReset().mockResolvedValue(true);
+  readPayoutHistoryMock.mockReset().mockResolvedValue({ ok: true, value: [] });
 });
 
 describe("ConfigPage", () => {
@@ -118,5 +132,81 @@ describe("ConfigPage", () => {
       "/dashboard/config",
     );
     expect(screen.queryByTestId("payment-config-form")).not.toBeInTheDocument();
+  });
+});
+
+describe("ConfigPage payment detail changes", () => {
+  const config = { vendor_id: "v1", kind: "paynow" } as VendorPaymentConfig;
+  const notice = "To change your payment details, sign in again.";
+  const show = async () =>
+    render(await ConfigPage({ searchParams: Promise.resolve({}) }));
+
+  it("says to sign in again when details exist and the sign-in is old", async () => {
+    getConfigMock.mockResolvedValue({ ok: true, config });
+    hasRecentSignInMock.mockResolvedValue(false);
+    await show();
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in again" })).toHaveAttribute(
+      "href",
+      "/login?next=%2Fdashboard%2Fconfig",
+    );
+  });
+
+  it.each([
+    ["the sign-in is recent", config, true],
+    ["it is the first set-up", null, false],
+  ])("says nothing when %s", async (_, initial, recent) => {
+    getConfigMock.mockResolvedValue({ ok: true, config: initial });
+    hasRecentSignInMock.mockResolvedValue(recent);
+    await show();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+
+  it("shows when the details last changed and the masked history", async () => {
+    getConfigMock.mockResolvedValue({ ok: true, config });
+    readPayoutHistoryMock.mockResolvedValue({
+      ok: true,
+      value: [
+        {
+          changed_at: "2026-12-20T04:00:00Z",
+          old_kind: "paynow",
+          old_hint: "345A",
+          new_kind: "pointer",
+          new_hint: "pay.example.com",
+        },
+        {
+          changed_at: "2026-12-01T04:00:00Z",
+          old_kind: "paynow",
+          old_hint: "345A",
+          new_kind: "paynow",
+          new_hint: "345A",
+        },
+        {
+          changed_at: "2026-11-01T04:00:00Z",
+          old_kind: null,
+          old_hint: null,
+          new_kind: "paynow",
+          new_hint: "345A",
+        },
+      ],
+    });
+    await show();
+    expect(screen.getByText(/Last changed/)).toHaveTextContent(/20 Dec 2026/);
+    expect(
+      screen.getByText(
+        "Changed from PayNow ending 345A to a payment link (pay.example.com)",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Updated: PayNow ending 345A")).toBeInTheDocument();
+    expect(screen.getByText("Set up: PayNow ending 345A")).toBeInTheDocument();
+  });
+
+  it("says the history could not load rather than showing no changes", async () => {
+    getConfigMock.mockResolvedValue({ ok: true, config });
+    readPayoutHistoryMock.mockResolvedValue({ ok: false });
+    await show();
+    expect(
+      screen.getByText(/couldn't load the change history/),
+    ).toBeInTheDocument();
   });
 });

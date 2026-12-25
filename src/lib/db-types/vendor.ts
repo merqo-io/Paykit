@@ -26,6 +26,17 @@ export type VendorPaymentConfig = {
   updated_at: string;
 };
 
+/** One row of the append-only `payout_change_history`; `old_*` are null for the first set-up. */
+export type PayoutChange = {
+  id: string;
+  vendor_id: string;
+  changed_at: string;
+  old_kind: PaymentConfigKind | null;
+  old_hint: string | null;
+  new_kind: PaymentConfigKind;
+  new_hint: string | null;
+};
+
 export type VendorPrefs = {
   vendor_id: string;
   tour_seen_at: string | null;
