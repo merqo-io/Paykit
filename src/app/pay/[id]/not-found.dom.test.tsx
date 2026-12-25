@@ -8,7 +8,9 @@ describe("PayNotFound", () => {
   it("says what happened and gives the buyer a next step", () => {
     render(<PayNotFound />);
     expect(screen.getByText(/This payment link is not valid/)).toBeVisible();
-    expect(screen.getByText(/Ask the stall to show a new QR/)).toBeVisible();
+    expect(
+      screen.getByText(/Ask the seller for a new link or QR/),
+    ).toBeVisible();
     expect(screen.getByText(/do not pay again/)).toBeVisible();
   });
 

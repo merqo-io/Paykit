@@ -212,6 +212,7 @@ describe("createBookingAction", () => {
       kitSlug: "paykit",
       orderRef: "booking:b1:deposit",
       amountCents: 30000,
+      hostedPay: { returnUrl: null, title: "Booking deposit" },
     });
     expect(recordAuditMock).toHaveBeenCalledWith("v1", "create_booking", "b1", {
       event_date: "2026-12-01",
@@ -292,6 +293,7 @@ describe("createBalanceCheckoutAction", () => {
       kitSlug: "paykit",
       orderRef: "booking:b1:balance",
       amountCents: 70000,
+      hostedPay: { returnUrl: null, title: "Booking balance" },
     });
     expect(serviceLinkMock).toHaveBeenCalledWith("link_booking_balance", {
       p_booking_id: "b1",

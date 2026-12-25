@@ -35,6 +35,13 @@ cancelled".
   otherwise refunds remain available from the transaction page.
 - `reschedule-booking-dialog.tsx` edits event and balance-due dates.
 - The booking ID row uses `booking-id-copy.tsx`, a client wrapper around `CopyButton` from `@merqo/ui` that toasts on clipboard failure, so vendors can copy the identifier for QKit booth linking.
+- `payment-link.tsx` shows on a deposit or balance that is `pending` on a live
+  booking: "Copy payment link" for its hosted `/pay` page, or "Create payment
+  link" for one without (`pay-link-actions.ts`, which writes only the pay page
+  columns, so the QR and amount stay). The server rebuilds the link
+  (`@/lib/booking-pay-link`); the browser adds this site's origin.
+- The QR on an unpaid payment is drawn with a current expiry date
+  (`@/lib/booking-qr`).
 - `print-booking-button.tsx` prints the summary; action controls are print-hidden.
 
 Cancelled bookings hide mutation controls. Every action revalidates its inputs

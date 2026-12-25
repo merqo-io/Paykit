@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@merqo/ui/primitives";
 
 import { ElevatedCard, Money } from "@merqo/ui";
+import { PaymentLink } from "./payment-link";
 import { TransactionStatusBadge } from "../../transactions/transaction-status-badge";
 import { RefundedNote } from "../../transactions/refunded-note";
 import type { Transaction } from "@/lib/types";
@@ -25,12 +26,16 @@ export function TransactionStatusCard({
   transaction,
   qrMarkup,
   bookingCancelled = false,
+  payLink,
   refundedCents = {},
 }: {
   label: string;
   transaction: Transaction | null;
   qrMarkup: string | null;
   bookingCancelled?: boolean;
+  /** `path` is null when there is no hosted pay page yet. Absent when the
+   *  payment needs no link, or whether it has one could not be checked. */
+  payLink?: { bookingId: string; path: string | null };
   /** Refunded cents per transaction id, null when unreadable. */
   refundedCents?: Record<string, number> | null;
 }) {
@@ -68,6 +73,14 @@ export function TransactionStatusCard({
               transaction={transaction}
               label={label}
               qrMarkup={qrMarkup}
+            />
+          )}
+          {payLink && isStillToBePaid(transaction, bookingCancelled) && (
+            <PaymentLink
+              bookingId={payLink.bookingId}
+              transactionId={transaction.id}
+              label={label}
+              path={payLink.path}
             />
           )}
           <AcceptLink

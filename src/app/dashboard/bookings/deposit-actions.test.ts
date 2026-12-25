@@ -138,6 +138,7 @@ describe("recoverDepositCheckoutAction", () => {
       kitSlug: "paykit",
       orderRef: "booking:" + bookingId + ":deposit",
       amountCents: 30000,
+      hostedPay: { returnUrl: null, title: "Booking deposit" },
     });
   });
   it("handles a rejected checkout without losing the recovery path", async () => {

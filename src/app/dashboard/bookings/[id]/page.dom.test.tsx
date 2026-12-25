@@ -11,7 +11,9 @@ const {
   notFoundMock,
   readVendorPlanMock,
   getInquiryForBookingMock,
+  payPathsMock,
 } = vi.hoisted(() => ({
+  payPathsMock: vi.fn(),
   getInquiryForBookingMock: vi.fn(),
   readVendorPlanMock: vi.fn(),
   getVendorSessionMock: vi.fn(),
@@ -36,7 +38,13 @@ vi.mock("@/lib/vendor-entitlement", () => ({
   readVendorPlan: readVendorPlanMock,
 }));
 
+vi.mock("@/lib/booking-pay-link", () => ({
+  readBookingPayPaths: payPathsMock,
+}));
+
 import BookingDetailPage from "./page";
+import { qrSvg } from "@merqo/ui";
+import { buildPayNowPayload, payNowExpiryDate } from "@/lib/payments/paynow";
 
 const BOOKING: Booking = {
   id: "b1",
@@ -93,6 +101,7 @@ beforeEach(() => {
   notFoundMock.mockClear();
   getInquiryForBookingMock.mockReset().mockResolvedValue(null);
   readVendorPlanMock.mockReset().mockResolvedValue("pro");
+  payPathsMock.mockReset().mockResolvedValue({});
 });
 
 describe("BookingDetailPage", () => {
@@ -471,6 +480,75 @@ describe("BookingDetailPage refunds and cancelled payments", () => {
     await show("cancelled", UNPAID_TX, 0);
     expect(screen.getByText("Booking cancelled")).toBeInTheDocument();
     expect(screen.queryByText("Awaiting payment")).toBeNull();
+  });
+});
+
+describe("BookingDetailPage payment link", () => {
+  const show = async () =>
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+  const linkButton = () =>
+    screen.queryByRole("button", { name: /payment link: deposit/ });
+
+  it("offers the link for an unpaid payment of a live booking", async () => {
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue(UNPAID_TX);
+    payPathsMock.mockResolvedValue({ "tx-deposit": "/pay/tx-deposit?k=abc" });
+    await show();
+    expect(payPathsMock).toHaveBeenCalledWith(expect.anything(), "v1", [
+      "tx-deposit",
+    ]);
+    expect(linkButton()).toHaveAccessibleName("Copy payment link: deposit");
+  });
+
+  it("offers to create one for a payment that has none", async () => {
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue(UNPAID_TX);
+    payPathsMock.mockResolvedValue({ "tx-deposit": null });
+    await show();
+    expect(linkButton()).toHaveAccessibleName("Create payment link: deposit");
+  });
+
+  it.each([
+    ["claimed", "deposit_paid", "claimed"],
+    ["confirmed", "deposit_paid", "confirmed"],
+    ["pending on a cancelled booking", "cancelled", "pending"],
+  ] as const)("offers none for a payment %s", async (_name, status, tx) => {
+    getBookingMock.mockResolvedValue({ ...BOOKING, status });
+    getTransactionMock.mockResolvedValue({ ...UNPAID_TX, status: tx });
+    await show();
+    expect(payPathsMock).toHaveBeenCalledWith(expect.anything(), "v1", []);
+    expect(linkButton()).toBeNull();
+  });
+});
+
+describe("BookingDetailPage QR expiry", () => {
+  const args = {
+    uen: "201912345A",
+    payeeName: "Kopi Cart",
+    amountCents: 30000,
+    reference: "ref",
+  };
+  const svgOf = async (payload: string) => {
+    const holder = document.createElement("div");
+    holder.innerHTML = await qrSvg(payload);
+    return holder.innerHTML;
+  };
+
+  it("draws a booking payment's QR with a current expiry", async () => {
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue({
+      ...UNPAID_TX,
+      order_ref: "booking:33333333-3333-4333-8333-333333333333:deposit",
+      qr_payload: buildPayNowPayload({ ...args, expiry: "20200101" }),
+    });
+    const { container } = render(
+      await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }),
+    );
+    const current = buildPayNowPayload({
+      ...args,
+      expiry: payNowExpiryDate(new Date()),
+    });
+    expect(container.innerHTML).toContain(await svgOf(current));
   });
 });
 

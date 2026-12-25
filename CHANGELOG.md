@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An unpaid booking deposit or balance has a hosted pay link: "Copy payment link" on the booking page. The customer pays on `/pay` and reports it with a screenshot. A payment made before this has "Create payment link". Once a booking is cancelled, the link of an unpaid payment says not to pay and takes no claim, and the confirm page labels it "Booking cancelled". A booking's PayNow QR is shown with a current expiry date, so a bank app does not refuse it days later. The pay page's not-found and retry messages ask the seller for a new link or QR.
+
 - Payment setup shows when your payment details last changed and the recent changes (masked). Home shows a notice for 7 days after a change, and you get a Telegram alert if Telegram is linked.
 - Changing saved payment details now needs a sign-in from the last 15 minutes, enforced by the database (`0036`). Vendors can no longer delete their payment config, and a payment QR image in use cannot be overwritten.
 - A cancelled or fully paid booking now has "Remove customer details", for a customer who asks to be forgotten: it removes their name, phone, the linked inquiry's message and payment screenshots and keeps amounts, dates, payments, refunds and any typed cancellation reason. Migration `0037` must be applied before this is deployed.

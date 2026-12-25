@@ -7,6 +7,8 @@ import {
 } from "@/lib/hosted-pay";
 import { derivePayToken, payTokenKey } from "@/lib/pay-token";
 
+import { buildPayNowPayload, payNowExpiryDate } from "./payments/paynow";
+
 const TX_ID = "22222222-2222-2222-8222-222222222222";
 const OTHER_ID = "33333333-3333-3333-8333-333333333333";
 const VENDOR_ID = "11111111-1111-1111-8111-111111111111";
@@ -371,5 +373,55 @@ describe("wasDeclinedByVendor", () => {
       wasDeclinedByVendor(query as never, TX_ID),
     ).resolves.toBeNull();
     log.mockRestore();
+  });
+});
+
+describe("loadHostedPayment QR expiry", () => {
+  const args = {
+    uen: "201912345A",
+    payeeName: "Kopi Cart",
+    amountCents: 30000,
+    reference: "ref",
+  };
+  const stored = buildPayNowPayload({ ...args, expiry: "20200101" });
+
+  async function shownFor(kit_slug: string, order_ref: string) {
+    maybeSingle.mockResolvedValue({
+      data: {
+        ...ROW,
+        kit_slug,
+        order_ref,
+        amount_cents: 30000,
+        qr_payload: stored,
+        checkout_kind: "qr",
+      },
+      error: null,
+    });
+    const read = await loadHostedPayment(supabase, TX_ID, token);
+    if (!read.ok) throw new Error("not read");
+    expect(read.row.qr_payload).toBe(stored);
+    return read.payment.view;
+  }
+
+  it("shows a booking payment with a current expiry", async () => {
+    await expect(
+      shownFor(
+        "paykit",
+        "booking:33333333-3333-4333-8333-333333333333:balance",
+      ),
+    ).resolves.toEqual({
+      type: "qr",
+      payload: buildPayNowPayload({
+        ...args,
+        expiry: payNowExpiryDate(new Date()),
+      }),
+    });
+  });
+
+  it("shows a QKit payment as stored", async () => {
+    await expect(shownFor("qkit", "order-1")).resolves.toEqual({
+      type: "qr",
+      payload: stored,
+    });
   });
 });

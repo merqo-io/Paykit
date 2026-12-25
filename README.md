@@ -379,6 +379,8 @@ Payment screenshots belong to the transaction. A calling kit may attach the cust
 
 The customer can pay on a page PayKit hosts. A calling kit passes `return_url` and `title` (and optionally a readable `payment_reference` for the PayNow bill number) to `POST /api/v1/checkout` and sends the customer to the `pay_url` it answers. `/pay/{transaction_id}?k=<token>` is one of PayKit's two public, unauthenticated pages: the random token in the link is the whole authorization (PayKit keeps only its sha256), `return_url` must be on the kit's registered `kit_api_keys.return_origin`, and the page takes the screenshot and the claim through the same `claimTransaction` as the claim endpoint before sending the customer back. Migration `0024` (applied by hand) adds the columns. See `src/app/pay/[id]/README.md`.
 
+A booking's deposit and balance use the same page, with no return address and the title "Booking deposit" or "Booking balance": the vendor copies the link from the booking page and sends it to the customer. An unpaid payment of a cancelled booking shows "do not pay" there instead of the code. A booking is paid long after its checkout, so its PayNow QR is shown, here and on the booking page, with the expiry date of a checkout made now; the stored payload is unchanged, and so are other kits' QRs.
+
 ## Changing payment details
 
 Changing saved payment details needs a sign-in from the last 15 minutes. The database enforces it, keeps a masked, append-only history, and the vendor is told: a Telegram alert, a 7-day notice on Home and the history on Payment setup. The first set-up is not gated. A vendor cannot delete their payment config, and a payment QR image in use cannot be overwritten. Migration `0036`; details in `docs/DATA-MODEL.md`.

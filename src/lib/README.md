@@ -240,6 +240,14 @@ that could become a spreadsheet formula (via `@merqo/ui`'s `csvCell`, plus a gua
 `booking:<id>:deposit|balance` reference in one RLS-scoped query (none on a
 failed read).
 
+`booking-pay-link.ts` holds the neutral pay page titles of booking payments and
+rebuilds their `/pay` paths from the derived token (`readBookingPayPaths`, null
+where the stored hash does not match; server only). `hosted-booking.ts`
+(`readHostedBookingState`) tells the public pay page whether an unpaid booking
+payment's booking is cancelled or unreadable. `booking-qr.ts`
+(`displayQrPayload`) gives a booking payment's PayNow payload a current expiry
+date for display on `/pay` and the booking page; the stored row is untouched.
+
 `booking-status.ts` provides dashboard-only due badges, counted in Singapore
 calendar days. `plan-view.ts` derives
 the Free/Pro label (a local map, because `@merqo/ui`'s `tierLabel` is client-only) and transaction-count copy; the plan page renders merqo's
