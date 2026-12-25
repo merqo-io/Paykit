@@ -178,6 +178,9 @@ export const cancelBookingInputSchema = z
 export const createBalanceCheckoutInputSchema = z.object({
   booking_id: z.uuid("Invalid booking"),
 });
+export const removeCustomerDetailsInputSchema = z.object({
+  booking_id: z.uuid("Invalid booking"),
+});
 export const rescheduleBookingInputSchema = z
   .object({
     booking_id: z.uuid("Invalid booking"),
