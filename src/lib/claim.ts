@@ -1,4 +1,5 @@
 import type { createServiceClient } from "@/lib/supabase/server";
+import { scheduleBookingClaimAlert } from "@/lib/booking-claim-alert";
 import { claimTransition } from "@/lib/tx-state";
 import { recordPaymentAudit } from "@/lib/payment-audit";
 import { schedulePaymentStatusCallback } from "@/lib/payment-status-callback";
@@ -62,7 +63,7 @@ async function outcomeAfterLostUpdate(
  * a transaction is never claimed on the strength of a file paykit does not
  * hold. Once a vendor has confirmed, the evidence they confirmed against is
  * left alone. An already claimed or confirmed transaction is answered as it
- * stands, with no audit row and no callback.
+ * stands, with no audit row, callback or alert.
  */
 export async function claimTransaction(
   supabase: ServiceClient,
@@ -115,5 +116,6 @@ export async function claimTransaction(
     detail: audit.detail ?? null,
   });
   schedulePaymentStatusCallback(updated);
+  scheduleBookingClaimAlert(supabase, updated);
   return { ok: true, row: updated };
 }
