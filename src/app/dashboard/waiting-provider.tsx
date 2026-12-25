@@ -29,6 +29,22 @@ type Waiting = {
   offer: (reading: WaitingReading) => void;
 };
 
+type State = {
+  held: WaitingReading | null;
+  /** When the value stopped being trusted, as an estimated server time. */
+  loss: { since: number; signedOut: boolean } | null;
+};
+
+/**
+ * Takes a successful server read. Only one taken after a loss vouches for the
+ * value again; a cached render from before it says nothing about now.
+ */
+function withRead(state: State, reading: WaitingReading): State {
+  const loss =
+    state.loss && reading.readAt <= state.loss.since ? state.loss : null;
+  return { held: newestReading(state.held, reading), loss };
+}
+
 const WaitingContext = createContext<Waiting | null>(null);
 
 /**
@@ -46,23 +62,48 @@ export function WaitingProvider({
   readAt: number;
   children: ReactNode;
 }) {
-  const [held, setHeld] = useState<WaitingReading | null>(() =>
-    count === null ? null : { count, cents: null, readAt },
-  );
+  const [{ held, loss }, setState] = useState<State>(() => ({
+    held: count === null ? null : { count, cents: null, readAt },
+    loss: null,
+  }));
   const [seenReadAt, setSeenReadAt] = useState(readAt);
-  const [lost, setLost] = useState(false);
-  const [signedOut, setSignedOut] = useState(false);
   const failures = useRef(0);
+  /** The newest server instant seen, and the client's clock when it arrived. */
+  const anchor = useRef({ readAt: 0, at: 0 });
+  const lost = loss !== null;
 
-  const offer = useCallback((reading: WaitingReading) => {
-    setHeld((current) => newestReading(current, reading));
+  const see = useCallback((at: number) => {
+    if (at > anchor.current.readAt) {
+      anchor.current = { readAt: at, at: Date.now() };
+    }
   }, []);
+  useEffect(() => see(readAt), [readAt, see]);
+
+  // Carried forward by elapsed client time, so it compares with a `readAt`
+  // whatever the two clocks say.
+  const serverNow = () =>
+    anchor.current.readAt + (Date.now() - anchor.current.at);
+
+  // A server read can end a loss, and the next one needs three failures again.
+  useEffect(() => {
+    if (!lost) failures.current = 0;
+  }, [lost]);
+
+  const offer = useCallback(
+    (reading: WaitingReading) => {
+      see(reading.readAt);
+      setState((state) => withRead(state, reading));
+    },
+    [see],
+  );
 
   // A server action re-renders the layout with a fresh count; taking it during
   // render shows it in the same paint as the rest of that update.
   if (readAt !== seenReadAt) {
     setSeenReadAt(readAt);
-    if (count !== null) offer({ count, cents: null, readAt });
+    if (count !== null) {
+      setState((state) => withRead(state, { count, cents: null, readAt }));
+    }
   }
 
   usePolling(
@@ -71,20 +112,35 @@ export function WaitingProvider({
         const response = await fetch(WAITING_PATH, { cache: "no-store" });
         if (response.status === 401) {
           // Nothing will refresh the value again, so it must not look live.
-          setSignedOut(true);
-          setLost(true);
+          const since = serverNow();
+          setState((state) => ({
+            ...state,
+            loss: { since, signedOut: true },
+          }));
           return;
         }
         if (!response.ok) throw new Error(`status ${response.status}`);
-        offer(waitingResponseSchema.parse(await response.json()));
+        const reading = waitingResponseSchema.parse(await response.json());
+        see(reading.readAt);
+        // A poll is asked for now, so its answer is current by construction.
+        setState((state) => ({
+          held: newestReading(state.held, reading),
+          loss: null,
+        }));
         failures.current = 0;
-        setLost(false);
       } catch {
         failures.current += 1;
-        if (failures.current >= MAX_FAILURES) setLost(true);
+        if (failures.current >= MAX_FAILURES) {
+          const since = serverNow();
+          // The first loss stands: a read taken since then is newer evidence.
+          setState((state) => ({
+            ...state,
+            loss: state.loss ?? { since, signedOut: false },
+          }));
+        }
       }
     },
-    { intervalMs: POLL_MS, enabled: !signedOut },
+    { intervalMs: POLL_MS, enabled: !loss?.signedOut },
   );
 
   const shown = lost ? null : (held?.count ?? null);

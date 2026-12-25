@@ -2,10 +2,23 @@
 // The provider, its readers and the poll, under fake timers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
+import { LiveDashboardRail, LiveDashboardTabBar } from "./live-nav";
 import { WaitingLink, WaitingTile } from "./waiting-home";
 import { useWaitingCount, WaitingProvider } from "./waiting-provider";
 
 const fetchMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+  useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock("@/app/dashboard/onboarding-actions", () => ({
+  reopenOnboarding: vi.fn(),
+}));
+vi.mock("@/app/actions/feedback", () => ({ submitFeedbackAction: vi.fn() }));
+vi.mock("@/app/actions/support", () => ({
+  submitSupportMessageAction: vi.fn(),
+}));
 
 function answer(count: number, cents: number, readAt: number) {
   return new Response(JSON.stringify({ count, cents, readAt }));
@@ -40,6 +53,7 @@ const announced = () => screen.getByRole("status").textContent;
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(1_000);
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
 });
@@ -182,5 +196,117 @@ describe("waiting payments on the dashboard", () => {
     expect(badge()).toBe("null");
     expect(screen.getByText(/^Could not load/)).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("counts failures afresh after a poll succeeds", async () => {
+    fetchMock.mockImplementation(async () => failure());
+    render(tree({ count: 2, readAt: 100 }));
+    await tick(0);
+    await tick();
+    fetchMock.mockImplementation(async () => answer(2, 900, 200));
+    await tick();
+
+    fetchMock.mockImplementation(async () => failure());
+    await tick();
+    await tick();
+
+    expect(badge()).toBe("2");
+  });
+
+  it("changes the rail and tab bar badges after a poll", async () => {
+    fetchMock.mockImplementation(async () => answer(1, 450, 100));
+    render(
+      <WaitingProvider count={1} readAt={100}>
+        <LiveDashboardRail plan="free" />
+        <LiveDashboardTabBar plan="free" />
+      </WaitingProvider>,
+    );
+    await tick(0);
+    const badged = (count: number) =>
+      screen.queryAllByRole("link", {
+        name: new RegExp(`Payments, ${count} waiting to confirm`),
+      });
+    expect(badged(1)).toHaveLength(2);
+
+    fetchMock.mockImplementation(async () => answer(3, 900, 200));
+    await tick();
+
+    expect(badged(3)).toHaveLength(2);
+    expect(badged(1)).toHaveLength(0);
+  });
+});
+
+describe("waiting payments after an outage", () => {
+  const layout = { count: 2, readAt: 100 };
+  const home = { count: 2, cents: 1650, readAt: 100 };
+  // Server instants either side of the loss, which comes 60s in.
+  const BEFORE_LOSS = 200;
+  const AFTER_LOSS = 70_000;
+
+  async function loseValue(view = tree(layout)) {
+    fetchMock.mockImplementation(async () => failure());
+    const rendered = render(view);
+    await tick(0);
+    await tick();
+    await tick();
+    expect(badge()).toBe("null");
+    return rendered;
+  }
+
+  it("recovers from Home's read taken after the loss, and counts failures afresh", async () => {
+    const view = await loseValue();
+
+    view.rerender(tree(layout, { count: 3, cents: 300, readAt: AFTER_LOSS }));
+
+    expect(badge()).toBe("3");
+    expect(screen.getByText("S$3.00")).toBeInTheDocument();
+    await tick();
+    await tick();
+    expect(badge()).toBe("3");
+    await tick();
+    expect(badge()).toBe("null");
+  });
+
+  it("recovers from a layout re-render taken after the loss", async () => {
+    const view = await loseValue();
+
+    view.rerender(tree({ count: 1, readAt: AFTER_LOSS }));
+
+    expect(badge()).toBe("1");
+  });
+
+  it("stays unknown when Home renders again with the props it had", async () => {
+    const view = await loseValue(tree(layout, home));
+
+    view.rerender(tree(layout));
+    view.rerender(tree(layout, home));
+
+    expect(badge()).toBe("null");
+    expect(screen.getByText(/^Could not load/)).toBeInTheDocument();
+  });
+
+  it("stays unknown for a newer read taken before the loss", async () => {
+    const view = await loseValue();
+
+    view.rerender(tree({ count: 1, readAt: BEFORE_LOSS }));
+
+    expect(badge()).toBe("null");
+  });
+
+  it("resumes polling after a 401 once a later server render succeeds", async () => {
+    fetchMock.mockImplementation(
+      async () => new Response("{}", { status: 401 }),
+    );
+    const view = render(tree(layout));
+    await tick(0);
+    await tick(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockImplementation(async () => answer(4, 400, 80_000));
+    view.rerender(tree({ count: 3, readAt: AFTER_LOSS }));
+    await tick();
+
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+    expect(badge()).toBe("4");
   });
 });

@@ -58,7 +58,9 @@ polls carry a `readAt` taken before their read, and the newer one wins
 (`waiting-reading.ts`); `request-read-at.ts` gives the layout and Home the same
 instant within one render. A count of null is unknown, never zero: after three
 failed polls in a row, or a 401 (which stops polling), the badge is hidden and
-the tile says it could not load. An amount is shown only with the count it was
+the tile says it could not load. A later successful poll, or a server render
+taken after the loss, restores the value and, after a 401, resumes polling; an
+older render does not. An amount is shown only with the count it was
 read with.
 
 ## Routes

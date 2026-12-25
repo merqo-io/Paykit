@@ -34,6 +34,31 @@ describe("GET /api/dashboard/waiting", () => {
     expect(claimedTxSummary).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["unreachable", 0],
+    ["failing", 500],
+    ["unavailable", 503],
+    ["rate limiting", 429],
+    ["answering nonsense", undefined],
+  ])("answers 503, not 401, when the auth server is %s", async (_, status) => {
+    getUser.mockResolvedValue({ data: { user: null }, error: { status } });
+
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    expect(claimedTxSummary).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing", 400],
+    ["invalid", 401],
+    ["revoked", 403],
+  ])("answers 401 when the session is %s", async (_, status) => {
+    getUser.mockResolvedValue({ data: { user: null }, error: { status } });
+
+    expect((await GET()).status).toBe(401);
+  });
+
   it("returns the session vendor's own summary, stamped before the read", async () => {
     claimedTxSummary.mockImplementation(async () => {
       vi.setSystemTime(5_000);
