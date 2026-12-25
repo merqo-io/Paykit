@@ -7,7 +7,7 @@ import {
 import { formatMoney, type AuditLogEntry } from "@merqo/ui";
 import { z } from "zod";
 
-import { stallNamesFor, vendorHref } from "@/lib/admin-stalls";
+import { readStallNames, vendorHref } from "@/lib/admin-stalls";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/types";
 
@@ -109,8 +109,8 @@ async function toAuditEntries(
   supabase: ServiceClient,
   rows: AuditRow[],
   currentVendorId?: string,
-): Promise<AuditLogEntry[]> {
-  if (rows.length === 0) return [];
+): Promise<{ rows: AuditLogEntry[]; stallNamesFailed: boolean }> {
+  if (rows.length === 0) return { rows: [], stallNamesFailed: false };
   const targetOf = (r: AuditRow) =>
     VENDOR_TARGET_ACTIONS.includes(r.action) ? r.target_id : null;
   const targets = [
@@ -118,20 +118,22 @@ async function toAuditEntries(
   ];
 
   const listed = new Map<string, string | null>();
-  let stallNames = new Map<string, string>();
+  let stalls = { names: new Map<string, string>(), failed: false };
   if (targets.length) {
     const [configs, names] = await Promise.all([
       supabase
         .from("vendor_payment_config")
-        .select("vendor_id, payee_name")
+        .select("vendor_id, payee_name, label")
         .in("vendor_id", targets),
-      stallNamesFor(supabase, targets),
+      readStallNames(supabase, targets),
     ]);
     if (configs.error) {
       throw new Error(`auditEntries: ${configs.error.message}`);
     }
-    for (const c of configs.data ?? []) listed.set(c.vendor_id, c.payee_name);
-    stallNames = names;
+    for (const c of configs.data ?? []) {
+      listed.set(c.vendor_id, c.payee_name ?? c.label);
+    }
+    stalls = names;
   }
 
   const emails = new Map<string, string>();
@@ -139,18 +141,21 @@ async function toAuditEntries(
     [...new Set([...rows.map((r) => r.admin_id), ...targets])].map(
       async (id) => {
         // A deleted account has no user left to name; its id still shows.
-        const { data } = await supabase.auth.admin.getUserById(id);
+        const { data, error } = await supabase.auth.admin.getUserById(id);
+        if (error && error.code !== "user_not_found") {
+          console.error("audit user lookup failed", error.message);
+        }
         if (data.user?.email) emails.set(id, data.user.email);
       },
     ),
   );
 
-  return rows.map((r) => {
+  const entries = rows.map((r) => {
     const vendorId = targetOf(r);
     const target =
       vendorId === null
         ? null
-        : (stallNames.get(vendorId) ??
+        : (stalls.names.get(vendorId) ??
           listed.get(vendorId) ??
           emails.get(vendorId) ??
           vendorId);
@@ -169,6 +174,7 @@ async function toAuditEntries(
     if (!listed.has(vendorId)) return entry;
     return { ...entry, targetHref: vendorHref(vendorId) };
   });
+  return { rows: entries, stallNamesFailed: stalls.failed };
 }
 
 /**
@@ -187,6 +193,28 @@ function vendorAuditRows(
     .or(`target_id.eq.${vendorId},admin_id.eq.${vendorId}`);
 }
 
+/** What the Activity page calls the vendor it is filtered to. */
+async function filteredVendor(
+  supabase: ServiceClient,
+  vendorId: string,
+): Promise<{ vendorName?: string; stallNamesFailed: boolean }> {
+  const stalls = await readStallNames(supabase, [vendorId]);
+  let name: string | null | undefined = stalls.names.get(vendorId);
+  if (stalls.failed) {
+    const config = await supabase
+      .from("vendor_payment_config")
+      .select("payee_name, label")
+      .eq("vendor_id", vendorId)
+      .maybeSingle();
+    if (config.error) throw new Error(`listAudit: ${config.error.message}`);
+    name = config.data?.payee_name ?? config.data?.label;
+  }
+  return {
+    ...(name ? { vendorName: name } : {}),
+    stallNamesFailed: stalls.failed,
+  };
+}
+
 /**
  * One newest-first page of the audit log, filtered and counted in SQL: every
  * vendor's, or `state.vendor`'s. A vendor value that is not a UUID gives no
@@ -196,6 +224,7 @@ export async function listAudit(state: AdminActivityState): Promise<{
   rows: AuditLogEntry[];
   total: number;
   vendorName?: string;
+  stallNamesFailed?: boolean;
 }> {
   const vendor = state.vendor ?? undefined;
   if (vendor !== undefined && !z.guid().safeParse(vendor).success) {
@@ -203,11 +232,10 @@ export async function listAudit(state: AdminActivityState): Promise<{
   }
 
   const supabase = await createServiceClient();
-  const named: { vendorName?: string } = {};
-  if (vendor !== undefined) {
-    const name = (await stallNamesFor(supabase, [vendor])).get(vendor);
-    if (name) named.vendorName = name;
-  }
+  const named =
+    vendor === undefined
+      ? { stallNamesFailed: false }
+      : await filteredVendor(supabase, vendor);
   const { fromInclusive, toExclusive } = adminActivityRange(state);
   // The page and the past-the-end count must apply the same filters.
   const matching = (options: { count: "exact"; head?: boolean }) => {
@@ -233,10 +261,12 @@ export async function listAudit(state: AdminActivityState): Promise<{
     return { rows: [], total: past.count ?? 0, ...named };
   }
   if (error) throw new Error(`listAudit: ${error.message}`);
+  const entries = await toAuditEntries(supabase, data ?? []);
   return {
-    rows: await toAuditEntries(supabase, data ?? []),
-    total: count ?? 0,
     ...named,
+    rows: entries.rows,
+    total: count ?? 0,
+    stallNamesFailed: named.stallNamesFailed || entries.stallNamesFailed,
   };
 }
 
@@ -244,7 +274,7 @@ export async function listAudit(state: AdminActivityState): Promise<{
 export async function vendorActivity(
   supabase: ServiceClient,
   id: string,
-): Promise<AuditLogEntry[]> {
+): Promise<{ rows: AuditLogEntry[]; stallNamesFailed: boolean }> {
   const { data, error } = await vendorAuditRows(supabase, id)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })

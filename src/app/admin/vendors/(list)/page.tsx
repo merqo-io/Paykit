@@ -12,6 +12,7 @@ import { Badge } from "@merqo/ui/primitives";
 
 import { requireAdmin } from "@/lib/admin";
 import { listVendors, type AdminVendorListRow } from "@/lib/admin-data";
+import { STALL_NAMES_NOTICE } from "@/lib/admin-stalls";
 import { loadFailed } from "@/lib/load-failed";
 
 export const metadata: Metadata = {
@@ -67,7 +68,11 @@ export default async function AdminVendorsPage({
       state={state}
       result={result}
       columns={COLUMNS}
-      description="Most urgent first. Search by email, stall name, payee name or ID."
+      description={
+        result?.stallNamesFailed
+          ? `${STALL_NAMES_NOTICE} Most urgent first. Search by email, payee name or ID.`
+          : "Most urgent first. Search by email, stall name, payee name or ID."
+      }
       LinkComponent={Link}
       FormComponent={Form}
     />

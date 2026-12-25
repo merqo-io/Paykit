@@ -245,3 +245,24 @@ describe("activity", () => {
     );
   });
 });
+
+describe("when stall names cannot be read", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.errors.vendor_profile = { message: "no merqo schema" };
+  });
+
+  const notice = /Stall names could not be loaded\./;
+
+  it.each([
+    ["vendor list", () => vendors()],
+    ["vendor page", () => vendor(V1)],
+    ["activity", () => activity({ vendor: V1 })],
+  ])("keeps the %s, with a notice", async (_page, show) => {
+    await show();
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.getAllByText(/Tan Kopi/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("No stall name")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

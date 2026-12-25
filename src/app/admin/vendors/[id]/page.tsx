@@ -12,6 +12,7 @@ import { PaymentsPanel } from "@/app/admin/vendors/[id]/vendor-panels";
 import { requireAdmin } from "@/lib/admin";
 import { loadVendor, type VendorDetail } from "@/lib/admin-data";
 import { admin, LEGACY_ACTIONS } from "@/lib/admin-manifest";
+import { STALL_NAMES_NOTICE } from "@/lib/admin-stalls";
 import { loadFailed } from "@/lib/load-failed";
 
 export const metadata: Metadata = {
@@ -53,6 +54,20 @@ function keyFacts(vendor: VendorDetail): AdminKeyFact[] {
   ];
 }
 
+function vendorPanels(vendor: VendorDetail) {
+  const payments = {
+    title: "Recent payments",
+    content: <PaymentsPanel payments={vendor.payments} />,
+  };
+  // The shared page has no description slot, and all six facts are taken.
+  if (!vendor.stallNamesFailed) return [payments];
+  const notice = {
+    title: "Stall name",
+    content: <p role="status">{STALL_NAMES_NOTICE}</p>,
+  };
+  return [notice, payments];
+}
+
 export default async function AdminVendorDetailPage({
   params,
 }: {
@@ -69,16 +84,7 @@ export default async function AdminVendorDetailPage({
       manifest={admin}
       legacyActions={LEGACY_ACTIONS}
       vendor={vendor && { ...vendor, facts: keyFacts(vendor) }}
-      panels={
-        vendor
-          ? [
-              {
-                title: "Recent payments",
-                content: <PaymentsPanel payments={vendor.payments} />,
-              },
-            ]
-          : []
-      }
+      panels={vendor ? vendorPanels(vendor) : []}
       activityHref={adminActivityHref("/admin/activity", {
         action: null,
         from: null,

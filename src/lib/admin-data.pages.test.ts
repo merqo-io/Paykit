@@ -54,6 +54,7 @@ const listState = { q: "", status: null, page: 1, filters: {} };
 const logState = { action: null, from: null, to: null, page: 1 };
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   resetFakeDb(db);
   db.users = [
     { id: V1, email: "kopi@example.com" },
@@ -140,11 +141,23 @@ describe("listVendors", () => {
     "vendor_payment_config",
     "transactions",
     "refunds",
-    "vendor_profile",
     "vendor_entitlements",
   ])("throws when the %s read fails", async (table) => {
     db.errors[table] = { message: "boom" };
     await expect(listVendors(listState)).rejects.toThrow();
+  });
+
+  it("keeps the list when stall names fail, and logs the error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.errors.vendor_profile = { message: "no merqo schema" };
+    const { rows, stallNamesFailed } = await listVendors(listState);
+
+    expect(stallNamesFailed).toBe(true);
+    expect(rows.map((r) => r.name)).toEqual(["Pay with PayLah", "Tan Kopi"]);
+    expect(log).toHaveBeenCalledWith(
+      "stall names read failed",
+      "no merqo schema",
+    );
   });
 
   it("throws when the user list fails, so email search cannot read as empty", async () => {
@@ -283,6 +296,31 @@ describe("listAudit", () => {
     ).resolves.toMatchObject({ rows: [], total: 2 });
   });
 
+  it("keeps the log when stall names fail, naming vendors by payee", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.errors.vendor_profile = { message: "boom" };
+    const res = await listAudit({ ...logState, vendor: V1 });
+
+    expect(res).toMatchObject({
+      stallNamesFailed: true,
+      vendorName: "Tan Kopi",
+      total: 2,
+    });
+    expect(res.rows[0].target).toBe("Tan Kopi");
+  });
+
+  it.each([
+    [{ message: "auth down", code: "unexpected_failure" }, 1],
+    [{ message: "gone", code: "user_not_found" }, 0],
+  ])("logs a failed user lookup unless the user is gone", async (error, n) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.tables.admin_audit = [audit("a7", { admin_id: V3 })];
+    db.usersError = error;
+
+    expect((await listAudit(logState)).rows).toHaveLength(1);
+    expect(log).toHaveBeenCalledTimes(n);
+  });
+
   it("throws when the read fails", async () => {
     db.errors.admin_audit = { message: "boom" };
     await expect(listAudit(logState)).rejects.toThrow("listAudit: boom");
@@ -345,6 +383,15 @@ describe("loadVendor", () => {
     expect(db.writes).toEqual([]);
   });
 
+  it("keeps the vendor when stall names fail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.errors.vendor_profile = { message: "boom" };
+    await expect(loadVendor(V1)).resolves.toMatchObject({
+      name: "Tan Kopi",
+      stallNamesFailed: true,
+    });
+  });
+
   it("explains refunds from the numbers the rule uses", async () => {
     db.tables.refunds = [1, 2, 3].map((i) => ({
       id: `r${i}`,
@@ -398,7 +445,6 @@ describe("loadVendor", () => {
     "vendor_payment_config",
     "transactions",
     "refunds",
-    "vendor_profile",
     "vendor_entitlements",
     "admin_audit",
   ])("throws when the %s read fails", async (table) => {

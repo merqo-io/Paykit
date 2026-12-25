@@ -7,7 +7,11 @@ import type { AdminAttentionItem, AuditLogEntry } from "@merqo/ui";
 import { z } from "zod";
 
 import { vendorActivity } from "@/lib/admin-activity";
-import { stallNamesFor, stallProfiles, vendorHref } from "@/lib/admin-stalls";
+import {
+  readStallNames,
+  vendorHref,
+  type StallNames,
+} from "@/lib/admin-stalls";
 import { readAllRows, readAllRowsResult } from "@/lib/read-all-rows";
 import { createServiceClient } from "@/lib/supabase/server";
 import { listAllUsers } from "@/lib/list-all-users";
@@ -94,6 +98,7 @@ export type VendorDetail = {
   attention: AdminAttentionItem[];
   payments: VendorPayment[];
   activity: AuditLogEntry[];
+  stallNamesFailed: boolean;
 };
 
 export const VENDOR_PAYMENT_LIMIT = 10;
@@ -262,6 +267,25 @@ export async function recentActivity(limit = 15): Promise<ActivityRow[]> {
 }
 
 /**
+ * The stall name. When stall names could not be read, the names paykit holds
+ * stand in, so a failed read never says a vendor has none.
+ */
+function displayName(
+  stalls: StallNames,
+  vendor: {
+    vendor_id: string;
+    payee_name: string | null;
+    label: string | null;
+  },
+  email: string | null | undefined,
+): string {
+  const stall = stalls.names.get(vendor.vendor_id);
+  if (stall) return stall;
+  if (!stalls.failed) return "No stall name";
+  return vendor.payee_name ?? vendor.label ?? email ?? vendor.vendor_id;
+}
+
+/**
  * One page of vendors with a payment config, most urgent first (ties keep the
  * newest signup on top). Status is derived from the whole ledger and search
  * spans two schemas, so matching, ordering and paging happen here.
@@ -273,9 +297,10 @@ export async function listVendors({
 }: AdminVendorListState): Promise<{
   rows: AdminVendorListRow[];
   total: number;
+  stallNamesFailed: boolean;
 }> {
   const supabase = await createServiceClient();
-  const [vendors, transactions, refunds, profiles, plansRes, users] =
+  const [vendors, transactions, refunds, stalls, plansRes, users] =
     await Promise.all([
       readAllRows((from, to) =>
         supabase
@@ -298,16 +323,13 @@ export async function listVendors({
           .order("id")
           .range(from, to),
       ),
-      readAllRows((from, to) =>
-        stallProfiles(supabase).order("vendor_id").range(from, to),
-      ),
+      readStallNames(supabase),
       readAllVendorPlans(supabase),
       listAllUsers(supabase),
     ]);
   if (plansRes.error) throw new Error(`listVendors: ${plansRes.error}`);
   if (users.error) throw new Error(`listVendors: ${users.error.message}`);
   const emails = new Map(users.data?.users.map((u) => [u.id, u.email]));
-  const stallNames = new Map(profiles.map((p) => [p.vendor_id, p.stall_name]));
 
   const txCounts = new Map<string, number>();
   for (const t of transactions) {
@@ -330,7 +352,7 @@ export async function listVendors({
     .filter((v) =>
       [
         emails.get(v.vendor_id),
-        stallNames.get(v.vendor_id),
+        stalls.names.get(v.vendor_id),
         v.payee_name,
         v.label,
         v.vendor_id,
@@ -338,7 +360,7 @@ export async function listVendors({
     )
     .map((v) => ({
       id: v.vendor_id,
-      name: stallNames.get(v.vendor_id) ?? "No stall name",
+      name: displayName(stalls, v, emails.get(v.vendor_id)),
       email: emails.get(v.vendor_id) ?? null,
       href: vendorHref(v.vendor_id),
       plan: plansRes.plans.get(v.vendor_id) ?? "free",
@@ -354,7 +376,7 @@ export async function listVendors({
         b.createdAt.localeCompare(a.createdAt),
     );
 
-  return sliceAdminPage(rows, page);
+  return { ...sliceAdminPage(rows, page), stallNamesFailed: stalls.failed };
 }
 
 /** Why a vendor is "Needs attention" or "Stuck", from the numbers the rule uses. */
@@ -401,10 +423,10 @@ export async function loadVendor(
   const vendor = config.data;
   if (!vendor) return undefined;
 
-  const [user, stallNames, plan, transactions, refunds, activity] =
+  const [user, stalls, plan, transactions, refunds, activity] =
     await Promise.all([
       supabase.auth.admin.getUserById(vendor.vendor_id),
-      stallNamesFor(supabase, [vendor.vendor_id]),
+      readStallNames(supabase, [vendor.vendor_id]),
       readVendorPlan(supabase, vendor.vendor_id),
       readAllRows((from, to) =>
         supabase
@@ -437,7 +459,7 @@ export async function loadVendor(
   ).get(vendor.vendor_id)!;
 
   return {
-    name: stallNames.get(vendor.vendor_id) ?? "No stall name",
+    name: displayName(stalls, vendor, user.data.user?.email),
     email: user.data.user?.email ?? null,
     status: health.status,
     plan,
@@ -464,6 +486,7 @@ export async function loadVendor(
         status: t.status,
         kitSlug: t.kit_slug,
       })),
-    activity,
+    activity: activity.rows,
+    stallNamesFailed: stalls.failed || activity.stallNamesFailed,
   };
 }

@@ -220,7 +220,10 @@ the vendor list (`listVendors`) and one vendor (`loadVendor`); callers must appl
 the admin gate first. `admin-activity.ts` reads `admin_audit`: `listAudit`
 filters, counts and pages in SQL, and only allowlisted amounts, dates and flags
 from `detail` are ever shown. `admin-stalls.ts` reads stall names from
-`merqo.vendor_profile` with a plain select, so nothing is created.
+`merqo.vendor_profile` with a plain select, so nothing is created. A failed read
+there is logged and shown as a notice, with payee name, button label or email
+standing in; local Supabase does not expose the `merqo` schema, so names fall
+back there.
 `admin-manifest.ts` declares the portal's (empty) sections and capabilities and
 labels every audit action. `load-failed.ts` is a page's catch for a failed read
 that still lets `notFound` and redirects through.

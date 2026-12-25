@@ -9,7 +9,8 @@ Read-only viewer over `admin_audit`, on the shared `AdminActivityPage`.
 - `page.tsx`: parses the URL (action, Singapore-day range, page, `?vendor=`)
   and reads one page through `listAudit()` (`src/lib/admin-activity.ts`), which
   filters, orders and counts in SQL. A failed read shows the failed state; a
-  page past the end offers the last page.
+  page past the end offers the last page. A failed stall name read only adds a
+  notice to the description.
 - `loading.tsx`: the shared skeleton.
 
 `?vendor=` matches rows where the vendor is the target or the actor, the same
