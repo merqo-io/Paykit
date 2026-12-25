@@ -20,6 +20,8 @@ the balance.
 `deposit-actions.ts` and `[id]/recover-deposit-button.tsx` provide that retry.
 Service-role link RPCs receive the verified vendor, booking and transaction IDs.
 Balance creation follows the analogous guarded `link_booking_balance` path.
+When a customer reports the deposit or balance as paid, the vendor gets a
+Telegram alert (`src/lib/booking-claim-alert.ts`).
 
 Cancellation and rescheduling first read the booking under vendor RLS. Cancel
 may also request refund bookkeeping, allowed only while the vendor is entitled to

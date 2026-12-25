@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { storeMock, amountCheckMock, callbackMock, planMock } = vi.hoisted(
-  () => ({
+const { storeMock, amountCheckMock, callbackMock, planMock, alertMock } =
+  vi.hoisted(() => ({
+    alertMock: vi.fn(),
     planMock: vi.fn(),
     storeMock: vi.fn(),
     amountCheckMock: vi.fn(),
     callbackMock: vi.fn(),
-  }),
-);
+  }));
+
+vi.mock("@/lib/booking-claim-alert", () => ({
+  scheduleBookingClaimAlert: alertMock,
+}));
 
 vi.mock("@/lib/payment-evidence", () => ({
   storeScreenshotEvidence: storeMock,
@@ -91,6 +95,7 @@ beforeEach(() => {
   amountCheckMock.mockReset();
   planMock.mockReset().mockResolvedValue("pro");
   callbackMock.mockReset();
+  alertMock.mockReset();
   updateMock.mockClear();
   eqCalls.length = 0;
   recheckEqCalls.length = 0;
@@ -124,6 +129,7 @@ describe("claimTransaction", () => {
       detail: null,
     });
     expect(callbackMock).toHaveBeenCalledWith(CLAIMED);
+    expect(alertMock).toHaveBeenCalledExactlyOnceWith(supabase, CLAIMED);
     expect(storeMock).not.toHaveBeenCalled();
   });
 
@@ -189,6 +195,7 @@ describe("claimTransaction", () => {
     expect(storeMock).toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
     expect(callbackMock).not.toHaveBeenCalled();
+    expect(alertMock).not.toHaveBeenCalled();
   });
 
   it("leaves the evidence of a confirmed transaction alone", async () => {
@@ -197,6 +204,7 @@ describe("claimTransaction", () => {
     expect(outcome).toEqual({ ok: true, row: confirmed });
     expect(storeMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
+    expect(alertMock).not.toHaveBeenCalled();
   });
 
   describe("when the guarded update matches no row", () => {
@@ -224,6 +232,7 @@ describe("claimTransaction", () => {
       });
       expect(auditInsert).not.toHaveBeenCalled();
       expect(callbackMock).not.toHaveBeenCalled();
+      expect(alertMock).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -236,6 +245,7 @@ describe("claimTransaction", () => {
         ok: false,
         status,
       });
+      expect(alertMock).not.toHaveBeenCalled();
     });
   });
 });
