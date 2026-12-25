@@ -108,7 +108,9 @@ select ok(has_function_privilege('service_role', 'paykit.check_rate_limit(text, 
 set local role authenticated;
 select set_config(
   'request.jwt.claims',
-  json_build_object('sub', '00000000-0000-0000-0000-00000000000a', 'role', 'authenticated')::text,
+  json_build_object('sub', '00000000-0000-0000-0000-00000000000a', 'role', 'authenticated',
+    'amr', json_build_array(json_build_object(
+      'method', 'password', 'timestamp', floor(extract(epoch from now())))))::text,
   true);
 
 select isnt_empty(

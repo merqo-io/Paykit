@@ -14,6 +14,8 @@ import { readVendorPlan } from "@/lib/vendor-entitlement";
 import { deriveOnboarding } from "@/lib/onboarding";
 import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import { getConfig } from "./config/actions";
+import { PayoutChangeNotice } from "./payout-change-notice";
+import { readRecentPayoutChange } from "@/lib/payout-history";
 import type { VendorPaymentConfig } from "@/lib/types";
 import { TransactionStatusBadge } from "./transactions/transaction-status-badge";
 import { RefundedNote } from "./transactions/refunded-note";
@@ -290,6 +292,7 @@ export default async function DashboardPage() {
   }
 
   const config = (configRead.ok && configRead.config) || undefined;
+  const payoutChange = await readRecentPayoutChange(supabase, user.id);
   const refundedCents = await readRefundedCents(
     supabase,
     recent.rows.map((tx) => tx.id),
@@ -301,6 +304,7 @@ export default async function DashboardPage() {
     <PageContainer>
       <PageHeader responsive title="Home" />
 
+      <PayoutChangeNotice change={payoutChange} />
       {checklist}
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
