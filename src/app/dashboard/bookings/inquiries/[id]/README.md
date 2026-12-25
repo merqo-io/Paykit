@@ -18,6 +18,8 @@ another vendor's.
   "Delete" behind the shared `ConfirmDialog` (destructive, with the consequence spelled out). Delete is how a vendor honours a
   client's request to remove their data.
 
+The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
+
 ## Tab title
 
 `page.tsx` exports `metadata.title = "Inquiry"`. `src/app/page-titles.test.ts` checks it.

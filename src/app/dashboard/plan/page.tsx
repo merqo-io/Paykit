@@ -125,7 +125,7 @@ export default async function PlanPage() {
 
   return (
     <PageContainer width="form" className="space-y-6">
-      <PageHeader responsive title="Plan" className="mb-0" />
+      <PageHeader responsive title="Plan" />
 
       <ElevatedCard as="section" className="space-y-2 p-6">
         <p className="text-lg font-semibold">

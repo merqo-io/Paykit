@@ -41,7 +41,7 @@ export default async function AdminVendorsPage({
     console.error("Admin vendors load failed", error);
     return (
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
-        <PageHeader responsive title="Vendors" className="mb-0" />
+        <PageHeader responsive title="Vendors" />
         <ListError retryHref={listHref(PATH, { q, page })} />
       </main>
     );
@@ -89,7 +89,7 @@ export default async function AdminVendorsPage({
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
-      <PageHeader responsive title="Vendors" className="mb-0" />
+      <PageHeader responsive title="Vendors" />
 
       <form
         method="get"

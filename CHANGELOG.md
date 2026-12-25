@@ -36,6 +36,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Page headings on Plan, Profile, a booking, an inquiry and the admin pages no longer touch the card or control below them.
 - The `GET /api/v1/checkout?order_ref=` lookup now has its own rate limit of 180 requests a minute, so a kit's background lookups are less likely to delay payment confirmations.
 - The Reports page (`/dashboard/reports`, both tabs) loads again instead of showing "This page didn't load" for every vendor.
 - Refunds are now taken off the earnings report, its CSV, the revenue chart, the Free revenue summary and Home's confirmed totals, against the date of the refunded payment. The CSV columns are now `Date,Customer,Revenue (SGD),Refunded (SGD),Net (SGD)`.

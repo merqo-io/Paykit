@@ -25,6 +25,8 @@ status, plan (read-only, from the entitlement cache), and transaction count.
   PayKit's own theme-aware brand tokens (`destructive`/`primary`/`muted`/
   `flow`/`mint`) — one color per triage band from `@/lib/vendor-health`.
 
+The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
+
 ## Tab title
 
 `page.tsx` exports `metadata.title = "Vendors"`, which the root layout's `%s | paykit` template turns into "Vendors | PayKit". `src/app/page-titles.test.ts` checks it.

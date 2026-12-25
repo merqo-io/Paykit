@@ -49,6 +49,8 @@ and ownership; visibility is not authorization. Dialog tests cover successful
 close/reset and failed-submit retention. Page/display tests cover missing rows,
 control eligibility, checkout kinds and legacy fallback.
 
+The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
+
 ## Tab title
 
 `page.tsx` exports `metadata.title = "Booking"`, which the root layout's `%s | paykit` template turns into "Booking | PayKit". `src/app/page-titles.test.ts` checks it.

@@ -106,7 +106,6 @@ export default async function BookingDetailPage({
         responsive
         title={booking.customer_name}
         description={`Event on ${formatDate(booking.event_date)}`}
-        className="mb-0"
         action={
           <div className="flex flex-wrap items-center gap-2">
             <BookingStatusBadge status={booking.status} />

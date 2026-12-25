@@ -84,7 +84,7 @@ export default async function AdminActivityPage({
     console.error("Admin activity load failed", error);
     return (
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
-        <PageHeader responsive title="Activity" className="mb-0" />
+        <PageHeader responsive title="Activity" />
         <ListError retryHref={listHref(PATH, { ...active, page })} />
       </main>
     );
@@ -132,7 +132,7 @@ export default async function AdminActivityPage({
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
-      <PageHeader responsive title="Activity" className="mb-0" />
+      <PageHeader responsive title="Activity" />
 
       <form
         method="get"

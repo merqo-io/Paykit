@@ -39,7 +39,6 @@ export default async function InquiryDetailPage({
         responsive
         title={inquiry.customer_name}
         description={`Received ${received}`}
-        className="mb-0"
         action={<InquiryStatusBadge status={inquiry.status} />}
       />
 

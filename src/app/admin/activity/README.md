@@ -21,6 +21,8 @@ that, until this folder existed, no page ever read back.
   `/admin/vendors?q=<target>` because `AuditLogTable` renders targets as text.
   Action labels come from `../action-labels.ts`.
 
+The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
+
 ## Tab title
 
 `page.tsx` exports `metadata.title = "Activity"`, which the root layout's `%s | paykit` template turns into "Activity | PayKit". `src/app/page-titles.test.ts` checks it.
