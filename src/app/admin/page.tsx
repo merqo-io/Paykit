@@ -26,7 +26,7 @@ export default async function AdminOverviewPage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-5 py-8">
-      <PageHeader responsive title="Overview" className="mb-0" />
+      <PageHeader responsive title="Overview" />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile label="Vendors" value={String(totals.vendors)} card />

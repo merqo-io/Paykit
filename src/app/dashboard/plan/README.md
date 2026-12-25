@@ -31,6 +31,8 @@ Reachable from `dashboard-nav.tsx`'s account-menu "Plan" item. `page.tsx`
 reads plan state via `@/lib/vendor-entitlement` and usage via
 `@/lib/transactions`, and formats it via `@/lib/plan-view`.
 
+The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
+
 ## Tab title
 
 `page.tsx` exports `metadata.title = "Plan"`, which the root layout's `%s | paykit` template turns into "Plan | PayKit". `src/app/page-titles.test.ts` checks it.
