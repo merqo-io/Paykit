@@ -17,6 +17,7 @@ import { getVendorSession } from "@/lib/vendor-session";
 import { getBooking } from "@/lib/bookings";
 import { getTransaction } from "@/lib/transactions";
 import { readBookingPayPaths } from "@/lib/booking-pay-link";
+import { displayQrPayload } from "@/lib/booking-qr";
 import { getInquiryForBooking } from "@/lib/inquiry-inbox";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
 import { readRefundedCents } from "../../transactions/refunded-totals";
@@ -64,7 +65,7 @@ export default async function BookingDetailPage({
   const [depositQr, balanceQr] = await Promise.all(
     [depositTx, balanceTx].map((tx) =>
       tx && isStillToBePaid(tx, cancelled) && checkoutKind(tx) === "qr"
-        ? qrSvg(tx.qr_payload)
+        ? qrSvg(displayQrPayload(tx))
         : Promise.resolve(null),
     ),
   );

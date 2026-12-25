@@ -47,23 +47,19 @@ function PageNotice(props: { title: string; detail: string; next?: string }) {
   );
 }
 
-function RetryNotice({ booking = false }: { booking?: boolean }) {
+function RetryNotice() {
   return (
     <PageNotice
       title="Could not load payment"
       detail="Refresh this page in a moment. If you have already paid, do not pay again."
-      next={
-        booking
-          ? "Still not loading? Contact the seller."
-          : "Still not loading? Ask the stall to show a new QR."
-      }
+      next="Still not loading? Ask the seller for a new link or QR."
     />
   );
 }
 
 // What replaces the payment when its booking does not allow collecting it.
 function bookingNotice(state: HostedBookingState) {
-  if (state === "unavailable") return <RetryNotice booking />;
+  if (state === "unavailable") return <RetryNotice />;
   if (state === "cancelled") return <PageNotice {...CANCELLED_NOTICE} />;
   return null;
 }

@@ -15,7 +15,7 @@ export default function PayNotFound() {
   return (
     <NotFound
       wordmark={<Wordmark className="text-xl" />}
-      description="This payment link is not valid. It may be incomplete, expired or replaced. Ask the stall to show a new QR. If you have already paid, do not pay again."
+      description="This payment link is not valid. It may be incomplete, expired or replaced. Ask the seller for a new link or QR. If you have already paid, do not pay again."
       LinkComponent={Link}
     />
   );

@@ -14,7 +14,8 @@ has no `return_url` and no expiry. While it is `pending`, `@/lib/hosted-booking`
 reads its booking: a cancelled one shows "This booking was cancelled" with no
 code, the claim is refused and the open page's status poll switches to the same
 notice. A booking that cannot be read shows the retry notice and takes no claim.
-No other payment reads a booking.
+No other payment reads a booking. Its PayNow QR is shown with a current expiry
+date (`@/lib/booking-qr`), because it is paid long after the checkout.
 
 ## Authorization
 

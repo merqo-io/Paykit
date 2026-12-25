@@ -283,7 +283,9 @@ describe("PayPage", () => {
   it("points a buyer whose payment will not load at a new QR", async () => {
     loadMock.mockResolvedValue({ ok: false, reason: "unavailable" });
     render(await page());
-    expect(screen.getByText(/show a new QR/)).toBeVisible();
+    expect(
+      screen.getByText(/Ask the seller for a new link or QR/),
+    ).toBeVisible();
   });
 });
 
@@ -401,7 +403,9 @@ describe("PayPage for a booking payment", () => {
     expect(
       screen.getByRole("heading", { name: "Could not load payment" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Contact the seller/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ask the seller for a new link or QR/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/stall/)).toBeNull();
     expect(screen.queryByTestId("pay-panel")).toBeNull();
   });

@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- An unpaid booking deposit or balance has a hosted pay link: "Copy payment link" on the booking page. The customer pays on `/pay` and reports it with a screenshot. A payment made before this has "Create payment link". Once a booking is cancelled, the link of an unpaid payment says not to pay and takes no claim, and the confirm page labels it "Booking cancelled".
+- An unpaid booking deposit or balance has a hosted pay link: "Copy payment link" on the booking page. The customer pays on `/pay` and reports it with a screenshot. A payment made before this has "Create payment link". Once a booking is cancelled, the link of an unpaid payment says not to pay and takes no claim, and the confirm page labels it "Booking cancelled". A booking's PayNow QR is shown with a current expiry date, so a bank app does not refuse it days later. The pay page's not-found and retry messages ask the seller for a new link or QR.
 
 - Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the header, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on public pages, on the counter screen, on admin pages or in print.
 - `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.

@@ -25,7 +25,7 @@ export function crc16(s: string): number {
  * length counts UTF-8 BYTES (not UTF-16 code units), so a multibyte payee name
  * (e.g. a CJK stall name) declares the length the banking app actually parses.
  */
-function tlv(id: string, value: string): string {
+export function tlv(id: string, value: string): string {
   const byteLen = new TextEncoder().encode(value).length;
   return id + byteLen.toString().padStart(2, "0") + value;
 }

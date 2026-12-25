@@ -10,7 +10,7 @@ not reverse a payment. Due reminders are dashboard badges, not scheduled sends.
 `actions.ts` validates amounts/dates and creates the booking through the vendor
 session. Deposit creation uses the stable `booking:<id>:deposit` reference.
 The deposit and balance checkouts in `actions.ts` ask for a hosted pay page with
-no return address; the retried deposit gets its link from the booking page.
+no return address, and so does the retried deposit in `deposit-actions.ts`.
 A checkout or link failure preserves the saved booking and asks the vendor to
 retry from its detail page; no compensating booking deletion occurs.
 When checkout answers 422 (payment details missing or incomplete) the action

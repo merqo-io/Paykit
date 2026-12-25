@@ -52,7 +52,8 @@ export function PaymentLink({
     );
   }
   return (
-    <div className="mt-3 space-y-1 print:hidden">
+    // CopyButton wraps its button in an inline-flex span, hence the [&>span].
+    <div className="mt-3 space-y-1 print:hidden [&>span]:w-full">
       {/* CopyButton takes a static value, so the origin is read at render;
           the guard covers the server pass, where the value is never copied. */}
       <CopyButton

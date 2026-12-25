@@ -43,6 +43,8 @@ vi.mock("@/lib/booking-pay-link", () => ({
 }));
 
 import BookingDetailPage from "./page";
+import { qrSvg } from "@merqo/ui";
+import { buildPayNowPayload, payNowExpiryDate } from "@/lib/payments/paynow";
 
 const BOOKING: Booking = {
   id: "b1",
@@ -512,5 +514,36 @@ describe("BookingDetailPage payment link", () => {
     await show();
     expect(payPathsMock).toHaveBeenCalledWith(expect.anything(), "v1", []);
     expect(linkButton()).toBeNull();
+  });
+});
+
+describe("BookingDetailPage QR expiry", () => {
+  const args = {
+    uen: "201912345A",
+    payeeName: "Kopi Cart",
+    amountCents: 30000,
+    reference: "ref",
+  };
+  const svgOf = async (payload: string) => {
+    const holder = document.createElement("div");
+    holder.innerHTML = await qrSvg(payload);
+    return holder.innerHTML;
+  };
+
+  it("draws a booking payment's QR with a current expiry", async () => {
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue({
+      ...UNPAID_TX,
+      order_ref: "booking:33333333-3333-4333-8333-333333333333:deposit",
+      qr_payload: buildPayNowPayload({ ...args, expiry: "20200101" }),
+    });
+    const { container } = render(
+      await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }),
+    );
+    const current = buildPayNowPayload({
+      ...args,
+      expiry: payNowExpiryDate(new Date()),
+    });
+    expect(container.innerHTML).toContain(await svgOf(current));
   });
 });

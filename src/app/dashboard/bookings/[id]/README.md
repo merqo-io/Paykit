@@ -40,6 +40,8 @@ cancelled".
   link" for one without (`pay-link-actions.ts`, which writes only the pay page
   columns, so the QR and amount stay). The server rebuilds the link
   (`@/lib/booking-pay-link`); the browser adds this site's origin.
+- The QR on an unpaid payment is drawn with a current expiry date
+  (`@/lib/booking-qr`).
 - `print-booking-button.tsx` prints the summary; action controls are print-hidden.
 
 Cancelled bookings hide mutation controls. Every action revalidates its inputs
