@@ -9,7 +9,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { claimedTxCount } from "@/lib/transactions";
 import { safeNextPath } from "@/lib/return-to";
 import { REQUEST_PATH_HEADER } from "@/lib/supabase/middleware";
-import { DashboardNav, DashboardRail, DashboardTabBar } from "./dashboard-nav";
+import {
+  DashboardFestiveBackdrop,
+  DashboardFestiveStrip,
+  DashboardNav,
+  DashboardRail,
+  DashboardTabBar,
+} from "./dashboard-nav";
 
 export default async function DashboardLayout({
   children,
@@ -34,6 +40,9 @@ export default async function DashboardLayout({
   // no schema change needed.
   const rawAvatar = user.user_metadata?.avatar_url;
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar : null;
+
+  // One instant for every decoration, so the server HTML already holds them.
+  const now = new Date().toISOString();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -64,14 +73,19 @@ export default async function DashboardLayout({
           vendorName={accountLabel(user, profile.stall_name)}
           avatarUrl={avatarUrl}
           plan={plan ?? "free"}
+          now={now}
         />
       </div>
+      <DashboardFestiveStrip now={now} />
       <div className="mx-auto flex w-full max-w-7xl flex-1">
         <DashboardRail plan={plan ?? "free"} waitingCount={waiting} />
         {/* Bottom padding clears the fixed phone tab bar (3.5rem) and any
-            anchored page action above it, plus the home-indicator inset. */}
-        <main className="min-w-0 flex-1 px-5 py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-7">
+            anchored page action above it, plus the home-indicator inset.
+            A flex column so the festive pattern can fill the room under a
+            short page. */}
+        <main className="flex min-w-0 flex-1 flex-col px-5 py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-7 print:block">
           {children}
+          <DashboardFestiveBackdrop now={now} />
         </main>
       </div>
       <DashboardTabBar plan={plan ?? "free"} waitingCount={waiting} />

@@ -6,6 +6,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   DashboardNav as SharedDashboardNav,
+  FestiveBackdrop,
+  FestiveMotif,
+  FestiveStrip,
   getSwitchKits,
   TierChip,
 } from "@merqo/ui";
@@ -42,6 +45,31 @@ function toLinkItem(
     badgeLabel: item.key === "payments" ? "waiting to confirm" : undefined,
     chip: isLocked(item, { plan }) ? <TierChip tier={item.tier} /> : undefined,
   };
+}
+
+/**
+ * Customers read the counter screen, so it carries no decoration. It shares
+ * the dashboard layout, which does not re-render on navigation, so the path is
+ * read on the client; it is also right in the server HTML.
+ */
+function useIsPlainPage(): boolean {
+  return usePathname().startsWith("/dashboard/counter/");
+}
+
+export function DashboardFestiveStrip({ now }: { now: string }) {
+  return useIsPlainPage() ? null : <FestiveStrip now={now} />;
+}
+
+// The pattern bleeds to both window edges, which from `lg` would paint over the
+// side rail, so the clip leaves a slot the width of the rail (`w-56`) that ends
+// at `main`'s left padding (`px-5`).
+const CLEAR_OF_RAIL =
+  "lg:[clip-path:polygon(-100vmax_-100vmax,-15.25rem_-100vmax,-15.25rem_200vmax,-1.25rem_200vmax,-1.25rem_-100vmax,calc(100%+100vmax)_-100vmax,calc(100%+100vmax)_200vmax,-100vmax_200vmax)]";
+
+export function DashboardFestiveBackdrop({ now }: { now: string }) {
+  return useIsPlainPage() ? null : (
+    <FestiveBackdrop now={now} className={CLEAR_OF_RAIL} />
+  );
 }
 
 /** Phone tab bar plus its More sheet; lives in the layout so it never remounts on navigation. */
@@ -144,23 +172,32 @@ export function DashboardNav({
   vendorName,
   avatarUrl = null,
   plan,
+  now,
 }: {
   signOut: () => Promise<void>;
   vendorName: string;
   avatarUrl?: string | null;
   plan: Tier;
+  /** The server's current instant, so the festive ornament is in its HTML. */
+  now?: string;
 }) {
   const path = usePathname();
+  const plain = useIsPlainPage();
   return (
     <SharedDashboardNav
+      festiveSwitch
       wordmark={
-        <Link
-          href="/dashboard"
-          aria-label="PayKit dashboard home"
-          className="font-display shrink-0 text-3xl font-semibold tracking-tight outline-none transition-opacity hover:opacity-80 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
-          <Wordmark className="text-3xl" />
-        </Link>
+        // The ornament sits beside the link so the hover fade leaves it alone.
+        <span className="relative flex shrink-0">
+          <Link
+            href="/dashboard"
+            aria-label="PayKit dashboard home"
+            className="font-display text-3xl font-semibold tracking-tight outline-none transition-opacity hover:opacity-80 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <Wordmark className="text-3xl" />
+          </Link>
+          {plain ? null : <FestiveMotif now={now} />}
+        </span>
       }
       navLinks={[]}
       mobileNav="none"

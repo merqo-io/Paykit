@@ -13,6 +13,7 @@ import {
 } from "@/lib/free-limits";
 import { countTransactionsBefore, queryTransactions } from "@/lib/transactions";
 import { transactionIdsWithProof } from "@/lib/ledger-proof";
+import { readCancelledPaymentIds } from "@/lib/cancelled-booking";
 import { PageShell } from "@/components/page-shell";
 import { readRefundedCents } from "./refunded-totals";
 import { RefundsUnavailable } from "./refunds-unavailable";
@@ -94,6 +95,7 @@ export default async function TransactionsPage({
     supabase,
     result.rows.map((tx) => tx.id),
   );
+  const cancelledIds = await readCancelledPaymentIds(supabase, result.rows);
 
   const pageCount = Math.max(
     1,
@@ -132,6 +134,7 @@ export default async function TransactionsPage({
             transactions={result.rows}
             isPro={isPaid}
             proofIds={[...proofIds]}
+            cancelledIds={cancelledIds}
             refundedCents={refundedCents}
             filtered={filtered}
           />

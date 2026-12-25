@@ -16,6 +16,11 @@ links remain links and uploaded QR images remain images. Unknown older pointer
 checkouts show an unavailable-instructions message instead of guessing their
 original display type. A displayed instruction is not payment verification.
 
+Each card shows a received payment's refunded amount (`RefundedNote`), including
+on a cancelled booking; if refunds cannot be read the card shows no amount and
+the page says so. An unpaid payment of a cancelled booking is badged "Booking
+cancelled".
+
 ## Controls
 
 - `recover-deposit-button.tsx` retries deposit setup for a saved booking whose

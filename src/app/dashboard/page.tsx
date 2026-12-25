@@ -20,6 +20,7 @@ import type { VendorPaymentConfig } from "@/lib/types";
 import { TransactionStatusBadge } from "./transactions/transaction-status-badge";
 import { RefundedNote } from "./transactions/refunded-note";
 import { readRefundedCents } from "./transactions/refunded-totals";
+import { readCancelledPaymentIds } from "@/lib/cancelled-booking";
 import { RefundsUnavailable } from "./transactions/refunds-unavailable";
 import {
   DataTable,
@@ -127,10 +128,12 @@ async function loadOnboarding(
 function RecentPayments({
   recent,
   refundedCents,
+  cancelledIds,
   isPaid,
 }: {
   recent: TransactionPage;
   refundedCents: Record<string, number> | null;
+  cancelledIds: string[];
   isPaid: boolean;
 }) {
   return (
@@ -172,7 +175,10 @@ function RecentPayments({
               header: "Status",
               cell: (tx) => (
                 <div className="flex flex-col items-start gap-1">
-                  <TransactionStatusBadge status={tx.status} />
+                  <TransactionStatusBadge
+                    status={tx.status}
+                    bookingCancelled={cancelledIds.includes(tx.id)}
+                  />
                   <RefundedNote tx={tx} refundedCents={refundedCents ?? {}} />
                 </div>
               ),
@@ -291,6 +297,7 @@ export default async function DashboardPage() {
     supabase,
     recent.rows.map((tx) => tx.id),
   );
+  const cancelledIds = await readCancelledPaymentIds(supabase, recent.rows);
   // An unread queue may hold payments, so only a known count changes the link.
   const hasWaiting = toConfirm !== null && toConfirm.count > 0;
   return (
@@ -336,6 +343,7 @@ export default async function DashboardPage() {
       <RecentPayments
         recent={recent}
         refundedCents={refundedCents}
+        cancelledIds={cancelledIds}
         isPaid={isPaid}
       />
 

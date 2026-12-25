@@ -23,12 +23,13 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   shared dashed `EmptyState` ("No payments yet"); the table sits in an
   horizontally scrollable wrapper at every width; the Kit and Created columns are `hidden sm:table-cell`, and on phones the Status, Proof and Refund columns are hidden too: Status shows under the amount and Proof/Refund fold into one stacked `Actions` cell (`sm:hidden`), so Refund fits a 390px viewport without scrolling. The Refund gate (Pro and confirmed) is the shared `canRefund` in `transaction-table.tsx`.
 - `refunded-note.tsx` — `RefundedNote({ tx, refundedCents })`: the "Refunded" /
-  "Partly refunded" marker, used by the table and by Home's recent payments.
+  "Partly refunded" marker with the refunded amount, used on every plan by the
+  table, Home's recent payments and the booking page.
 - `refunds-unavailable.tsx` — `RefundsUnavailable`: the line under this list and
   Home's recent payments when `readRefundedCents` returns `null`.
 - `transaction-notices.tsx` — `HiddenNote` (older payments Free hides) and `FreeRangeNote` ("Free shows the
   last 30 days."). A failed read renders the shared `ListError` ("Couldn't load payments"); the filter select uses `FILTER_SELECT_CLASS`.
-- `transaction-status-badge.tsx` — `TransactionStatusBadge({ status })`
+- `transaction-status-badge.tsx` — `TransactionStatusBadge({ status, bookingCancelled })`
   (labels: pending → "Awaiting payment", claimed → "Marked paid", confirmed
   → "Received"; stored values are unchanged): a
   pure presentational component (extracted from `transaction-table.tsx` so
@@ -95,6 +96,7 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
   (`recordAudit()`, imported from `lib/admin-audit.ts`) so a vendor's own
   refund is reconstructable later, not just admin-console actions.
 - `refunded-totals.ts` — `readRefundedCents` sums the vendor's `refunds` rows per transaction id for the page and the booking page, or returns `null` on a failed read. A refund is its own row and never changes `transactions.status`, so the table reads these totals to show "Refunded" / "Partly refunded" and to hide Refund once the amount is fully refunded; `refunded-totals.test.ts` covers it.
+- A `pending` payment of a cancelled booking is labelled "Booking cancelled" (`paymentLabelStatus`, `@/lib/cancelled-booking`). Only the label changes: the stored status, and so the "Awaiting payment" status filter, still include these rows.
 - `actions.test.ts` — unit coverage for `issueRefundAction`.
 - `page.dom.test.tsx` — awaits `TransactionsPage()` directly and renders
   the result (same pattern as `dashboard/layout.dom.test.tsx`), with

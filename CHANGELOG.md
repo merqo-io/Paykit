@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Payment setup shows when your payment details last changed and the recent changes (masked). Home shows a notice for 7 days after a change, and you get a Telegram alert if Telegram is linked.
 - Changing saved payment details now needs a sign-in from the last 15 minutes, enforced by the database (`0036`). Vendors can no longer delete their payment config, and a payment QR image in use cannot be overwritten.
+- Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the header, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on public pages, on the counter screen, on admin pages or in print.
 - `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.
 - `GET /api/merqo/vendor-activity` returns a `paynow` field (`{ uen, mobile }` normalized, or `null` without a payment config) so merqo can block repeat 30-day Pro trials by PayNow ID.
 - `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.
@@ -21,6 +22,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Bumped @merqo/ui to 0.84.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which PayKit does not use.
+- When merqo gives no answer to the legal-acceptance check, a vendor whose cached acceptance is current and under 24 hours old stays in instead of being sent to the accept page (from @merqo/ui 0.84.0).
 - Bumped `@merqo/ui` to 0.81.0: SkeletonReveal, Input/Textarea `showCount`, skeleton `delayMs`, StatTile `animateValue`; TabsList sliding indicator, popovers scale from their trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
 - Bumped `@merqo/ui` to 0.80.0: the founders offer on the plan page now reads "Limited spots" with no count, cap or end date.
 
@@ -38,6 +41,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Home and Payments gaps: vendors with a payment link or their own QR image can finish the set-up checklist (the PayNow QR preview step is no longer counted for them); a failed read shows "Could not load" on Home (tiles, recent payments, refunds and payment method) and in the Payments list (refunds), hides the Payments count and the checklist, and on Payment setup shows an error instead of an empty form, rather than looking like zero, nothing or no setup; Home's recent payments mark refunds; the ledger's screenshot dialog says when the reused-screenshot check could not run; and the landing page says Free shows the last 30 days and that search, full history, full reports and CSV download are on paid plans.
 - A signed-out vendor who opens a link to a dashboard page, such as a booking, now lands on that page after signing in instead of the dashboard home.
 - Opening the password reset page without a valid link now says the link has expired instead of asking you to check your connection.
+- Payment states no longer mislead: Free vendors see the refund marker on Payments too, the marker shows the refunded amount (also on the booking page, including cancelled bookings), and an unpaid payment of a cancelled booking reads "Booking cancelled" instead of "Awaiting payment" on Home, Payments and the booking page.
 - Cancelling a booking with a refund the payment cannot cover no longer cancels it and drops the refund: the amount, payment and plan are checked first, and the dialog shows the largest amount. A refund asked for on an already cancelled booking says it was not saved.
 - A cancelled booking no longer shows a QR, image or payment link for a payment that has not been received.
 - A booking no longer shows a payment QR, image or link once the customer says they paid or the payment is received, including after the booking is cancelled. A claimed payment on a cancelled booking now asks the vendor to check if the money arrived.
