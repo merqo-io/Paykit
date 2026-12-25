@@ -34,42 +34,55 @@ function ReviewLink({ tx }: { tx: Transaction }) {
 // this has to be a Client Component — a function prop can't cross the
 // Server → Client boundary into `@merqo/ui`'s `DataTable` directly from a
 // page. Same shape as `admin/vendors/vendors-table.tsx`.
-const BASE_COLUMNS: DataTableColumn<Transaction>[] = [
-  {
-    header: "Kit",
-    className: "hidden sm:table-cell",
-    cell: (tx) => tx.kit_slug,
-  },
-  { header: "Reference", cell: (tx) => tx.order_ref },
-  {
-    header: "Amount",
-    align: "end",
-    // Status folds under the amount on phones so the row fits ~335px.
-    cell: (tx) => (
-      <div className="flex flex-col items-end gap-1">
-        <Money cents={tx.amount_cents} />
-        <span className="sm:hidden">
-          <TransactionStatusBadge status={tx.status} />
-        </span>
-      </div>
-    ),
-  },
-  {
-    header: "Status",
-    className: "hidden sm:table-cell",
-    cell: (tx) => (
-      <div className="flex flex-col items-start gap-1">
-        <TransactionStatusBadge status={tx.status} />
-        <ReviewLink tx={tx} />
-      </div>
-    ),
-  },
-  {
-    header: "Created",
-    className: "hidden sm:table-cell",
-    cell: (tx) => <Timestamp value={tx.created_at} variant="date" />,
-  },
-];
+function baseColumns(
+  refundedCents: Record<string, number>,
+  cancelledIds: ReadonlySet<string>,
+): DataTableColumn<Transaction>[] {
+  const status = (tx: Transaction) => (
+    <TransactionStatusBadge
+      status={tx.status}
+      bookingCancelled={cancelledIds.has(tx.id)}
+    />
+  );
+  return [
+    {
+      header: "Kit",
+      className: "hidden sm:table-cell",
+      cell: (tx) => tx.kit_slug,
+    },
+    { header: "Reference", cell: (tx) => tx.order_ref },
+    {
+      header: "Amount",
+      align: "end",
+      // Status folds under the amount on phones so the row fits ~335px.
+      cell: (tx) => (
+        <div className="flex flex-col items-end gap-1">
+          <Money cents={tx.amount_cents} />
+          <div className="flex flex-col items-end gap-1 sm:hidden">
+            {status(tx)}
+            <RefundedNote tx={tx} refundedCents={refundedCents} />
+          </div>
+        </div>
+      ),
+    },
+    {
+      header: "Status",
+      className: "hidden sm:table-cell",
+      cell: (tx) => (
+        <div className="flex flex-col items-start gap-1">
+          {status(tx)}
+          <RefundedNote tx={tx} refundedCents={refundedCents} />
+          <ReviewLink tx={tx} />
+        </div>
+      ),
+    },
+    {
+      header: "Created",
+      className: "hidden sm:table-cell",
+      cell: (tx) => <Timestamp value={tx.created_at} variant="date" />,
+    },
+  ];
+}
 
 // Refunds are Pro-only, so the column exists or it doesn't — an empty cell
 // would still widen the table for a Free vendor.
@@ -91,14 +104,10 @@ function refundColumn(
   return {
     header: "Refund",
     className: "hidden sm:table-cell",
-    cell: (tx) => (
-      <div className="flex flex-col items-start gap-1">
-        <RefundedNote tx={tx} refundedCents={refundedCents} />
-        {canRefund(tx, true, refundedCents) ? (
-          <RefundDialog transactionId={tx.id} />
-        ) : null}
-      </div>
-    ),
+    cell: (tx) =>
+      canRefund(tx, true, refundedCents) ? (
+        <RefundDialog transactionId={tx.id} />
+      ) : null,
   };
 }
 
@@ -127,7 +136,6 @@ function actionsColumn(
       <div className="flex flex-col items-start gap-2">
         <ReviewLink tx={tx} />
         {proofIds.has(tx.id) ? <ProofDialog transactionId={tx.id} /> : null}
-        {isPro ? <RefundedNote tx={tx} refundedCents={refundedCents} /> : null}
         {canRefund(tx, isPro, refundedCents) ? (
           <RefundDialog transactionId={tx.id} />
         ) : null}
@@ -141,6 +149,7 @@ export function TransactionTable({
   isPro,
   proofIds = [],
   refundedCents = {},
+  cancelledIds = [],
   filtered = false,
 }: {
   transactions: Transaction[];
@@ -149,6 +158,8 @@ export function TransactionTable({
   proofIds?: string[];
   /** Total refunded cents per transaction id. */
   refundedCents?: Record<string, number>;
+  /** Ids of unpaid payments whose booking is cancelled. */
+  cancelledIds?: string[];
   /** True when search or filters narrow the list, so empty means "no match". */
   filtered?: boolean;
 }) {
@@ -175,7 +186,7 @@ export function TransactionTable({
   }
   const withProof = new Set(proofIds);
   const columns = [
-    ...BASE_COLUMNS,
+    ...baseColumns(refundedCents, new Set(cancelledIds)),
     ...(withProof.size > 0 ? [proofColumn(withProof)] : []),
     ...(isPro ? [refundColumn(refundedCents)] : []),
     ...(withProof.size > 0 ||

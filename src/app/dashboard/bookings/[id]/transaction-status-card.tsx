@@ -5,6 +5,7 @@ import { Button } from "@merqo/ui/primitives";
 
 import { ElevatedCard, Money } from "@merqo/ui";
 import { TransactionStatusBadge } from "../../transactions/transaction-status-badge";
+import { RefundedNote } from "../../transactions/refunded-note";
 import type { Transaction } from "@/lib/types";
 
 // A claimed payment is hidden as well as a confirmed one: showing the QR after
@@ -24,11 +25,14 @@ export function TransactionStatusCard({
   transaction,
   qrMarkup,
   bookingCancelled = false,
+  refundedCents = {},
 }: {
   label: string;
   transaction: Transaction | null;
   qrMarkup: string | null;
   bookingCancelled?: boolean;
+  /** Refunded cents per transaction id, null when unreadable. */
+  refundedCents?: Record<string, number> | null;
 }) {
   return (
     <ElevatedCard className="p-4">
@@ -40,12 +44,18 @@ export function TransactionStatusCard({
       ) : (
         <>
           <div className="mt-2 flex items-center gap-2">
-            <TransactionStatusBadge status={transaction.status} />
+            <TransactionStatusBadge
+              status={transaction.status}
+              bookingCancelled={bookingCancelled}
+            />
             <Money
               cents={transaction.amount_cents}
               className="text-sm font-medium"
             />
           </div>
+          {refundedCents && (
+            <RefundedNote tx={transaction} refundedCents={refundedCents} />
+          )}
           {bookingCancelled && transaction.status !== "confirmed" && (
             <p className="mt-3 text-sm font-medium">
               {transaction.status === "claimed"
