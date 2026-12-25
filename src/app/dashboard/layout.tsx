@@ -13,9 +13,10 @@ import {
   DashboardFestiveBackdrop,
   DashboardFestiveStrip,
   DashboardNav,
-  DashboardRail,
-  DashboardTabBar,
 } from "./dashboard-nav";
+import { LiveDashboardRail, LiveDashboardTabBar } from "./live-nav";
+import { requestReadAt } from "./request-read-at";
+import { WaitingProvider } from "./waiting-provider";
 
 export default async function DashboardLayout({
   children,
@@ -28,6 +29,7 @@ export default async function DashboardLayout({
     safeNextPath(requestPath) ?? undefined,
   );
   // Started before the profile reads so the tab-bar badge adds no round trip.
+  const readAt = requestReadAt();
   const waitingPromise = claimedTxCount(user.id);
   const [plan, profile] = await Promise.all([
     readVendorPlan(supabase, user.id),
@@ -77,18 +79,20 @@ export default async function DashboardLayout({
         />
       </div>
       <DashboardFestiveStrip now={now} />
-      <div className="mx-auto flex w-full max-w-7xl flex-1">
-        <DashboardRail plan={plan ?? "free"} waitingCount={waiting} />
-        {/* Bottom padding clears the fixed phone tab bar (3.5rem) and any
+      <WaitingProvider count={waiting} readAt={readAt}>
+        <div className="mx-auto flex w-full max-w-7xl flex-1">
+          <LiveDashboardRail plan={plan ?? "free"} />
+          {/* Bottom padding clears the fixed phone tab bar (3.5rem) and any
             anchored page action above it, plus the home-indicator inset.
             A flex column so the festive pattern can fill the room under a
             short page. */}
-        <main className="flex min-w-0 flex-1 flex-col px-5 py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-7 print:block">
-          {children}
-          <DashboardFestiveBackdrop now={now} />
-        </main>
-      </div>
-      <DashboardTabBar plan={plan ?? "free"} waitingCount={waiting} />
+          <main className="flex min-w-0 flex-1 flex-col px-5 py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-7 print:block">
+            {children}
+            <DashboardFestiveBackdrop now={now} />
+          </main>
+        </div>
+        <LiveDashboardTabBar plan={plan ?? "free"} />
+      </WaitingProvider>
       <div className="hidden lg:contents print:hidden">
         <SiteFooter />
       </div>

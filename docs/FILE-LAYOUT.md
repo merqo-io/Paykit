@@ -12,6 +12,7 @@ src/components/nav/               — phone BottomTabBar, MoreSheet and desktop 
 src/components/page-shell.tsx     — PageShell: title/description/action frame and page widths (action anchored above the tab bar below lg)
 src/components/onboarding-checklist.tsx — "Get set up" card on Home (progress, step links, dismiss, set-up state)
 src/app/dashboard/onboarding-actions.ts — best-effort writes: dismissOnboarding, reopenOnboarding, markQrPreviewed
+src/app/api/dashboard/waiting/    — GET the signed-in vendor's payments waiting to be confirmed, polled by the dashboard
 src/lib/onboarding.ts             — pure deriveOnboarding(): step state and card visibility
 src/components/list/              — shared list-page pieces: ListError, UrlPager (link pager), PhoneRow/PhoneList (phone list rows), FILTER_SELECT_CLASS
 src/proxy.ts                      — Supabase session refresh + /dashboard guard (Next 16)

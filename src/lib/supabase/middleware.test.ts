@@ -167,6 +167,12 @@ describe("updateSession — return path on the sign-in redirect", () => {
     expect(safeNextPath(next)).toBe("/dashboard/config?return_to=x%26y");
   });
 
+  it("does not redirect a signed-out dashboard poll, so its 401 gets through", async () => {
+    const response = await visit("/api/dashboard/waiting");
+
+    expect(response.headers.get("location")).toBeNull();
+  });
+
   it("keeps the redirect status and the rotated cookie", async () => {
     const response = await visit("/dashboard");
 
