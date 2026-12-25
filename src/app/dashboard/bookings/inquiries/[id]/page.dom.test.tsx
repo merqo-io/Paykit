@@ -43,6 +43,7 @@ const INQUIRY: Inquiry = {
   booking_id: null,
   created_at: "2026-10-24T01:00:00Z",
   updated_at: "2026-10-24T01:00:00Z",
+  customer_details_removed_at: null,
 };
 
 async function renderPage(inquiry: Inquiry | null) {

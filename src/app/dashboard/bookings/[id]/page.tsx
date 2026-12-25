@@ -33,6 +33,8 @@ import { CreateBalanceCheckoutButton } from "./create-balance-checkout-button";
 import { CancelBookingDialog } from "./cancel-booking-dialog";
 import { RescheduleBookingDialog } from "./reschedule-booking-dialog";
 import { PrintBookingButton } from "./print-booking-button";
+import { CustomerDetailsRemoval } from "./customer-details-removal";
+import { readRemovalCheck } from "./removal-check";
 
 export const metadata: Metadata = {
   title: "Booking",
@@ -50,16 +52,19 @@ export default async function BookingDetailPage({
   const booking = await getBooking(user.id, id);
   if (!booking) notFound();
 
-  const [depositTx, balanceTx, inquiry, plan] = await Promise.all([
-    booking.deposit_transaction_id
-      ? getTransaction(user.id, booking.deposit_transaction_id)
-      : Promise.resolve(null),
-    booking.balance_transaction_id
-      ? getTransaction(user.id, booking.balance_transaction_id)
-      : Promise.resolve(null),
-    getInquiryForBooking(user.id, booking.id),
-    readVendorPlan(supabase, user.id),
-  ]);
+  const [depositTx, balanceTx, inquiry, plan, removalCheck] = await Promise.all(
+    [
+      booking.deposit_transaction_id
+        ? getTransaction(user.id, booking.deposit_transaction_id)
+        : Promise.resolve(null),
+      booking.balance_transaction_id
+        ? getTransaction(user.id, booking.balance_transaction_id)
+        : Promise.resolve(null),
+      getInquiryForBooking(user.id, booking.id),
+      readVendorPlan(supabase, user.id),
+      readRemovalCheck(supabase, booking),
+    ],
+  );
 
   const cancelled = booking.status === "cancelled";
   const [depositQr, balanceQr] = await Promise.all(
@@ -214,6 +219,8 @@ export default async function BookingDetailPage({
           />
         </div>
       )}
+
+      <CustomerDetailsRemoval booking={booking} check={removalCheck} />
     </PageContainer>
   );
 }
