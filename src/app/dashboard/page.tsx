@@ -17,6 +17,9 @@ import { getConfig } from "./config/actions";
 import { PayoutChangeNotice } from "./payout-change-notice";
 import { readRecentPayoutChange } from "@/lib/payout-history";
 import type { VendorPaymentConfig } from "@/lib/types";
+import { requestReadAt } from "./request-read-at";
+import { WaitingLink, WaitingTile } from "./waiting-home";
+import { LOAD_FAILED } from "./waiting-reading";
 import { TransactionStatusBadge } from "./transactions/transaction-status-badge";
 import { RefundedNote } from "./transactions/refunded-note";
 import { readRefundedCents } from "./transactions/refunded-totals";
@@ -69,25 +72,14 @@ function paymentMethodSummary(config: VendorPaymentConfig): {
   };
 }
 
-const LOAD_FAILED = "Could not load. Refresh to try again.";
+// A failed waiting read: unknown, which must never read as zero.
+const UNREAD = { count: null, cents: null };
 
 function confirmedTile(totals: Takings | undefined, noun: string) {
   if (!totals) return { value: "—", caption: LOAD_FAILED };
   return {
     value: formatMoney(totals.cents),
     caption: `${totals.count} ${noun}${totals.count === 1 ? "" : "s"}`,
-  };
-}
-
-function waitingTile(waiting: Takings | null) {
-  if (!waiting) return { value: "—", caption: LOAD_FAILED };
-  const noun = waiting.count === 1 ? "payment" : "payments";
-  return {
-    value: formatMoney(waiting.cents),
-    caption:
-      waiting.count === 0
-        ? "Nothing to confirm right now."
-        : `${waiting.count} ${noun} marked paid by customers`,
   };
 }
 
@@ -241,6 +233,8 @@ export default async function DashboardPage() {
     `${sgDayKey(now).slice(0, 7)}-01`,
   ).toISOString();
 
+  // Taken before the reads below, so a later poll outranks this render.
+  const readAt = requestReadAt();
   const [configRead, toConfirm, confirmed, recent, prefs] = await Promise.all([
     getConfig(),
     claimedTxSummary(user.id),
@@ -298,8 +292,7 @@ export default async function DashboardPage() {
     recent.rows.map((tx) => tx.id),
   );
   const cancelledIds = await readCancelledPaymentIds(supabase, recent.rows);
-  // An unread queue may hold payments, so only a known count changes the link.
-  const hasWaiting = toConfirm !== null && toConfirm.count > 0;
+  const waitingRead = { ...(toConfirm ?? UNREAD), readAt };
   return (
     <PageContainer>
       <PageHeader responsive title="Home" />
@@ -314,11 +307,7 @@ export default async function DashboardPage() {
           card
         />
 
-        <StatTile
-          label="Waiting for you to confirm"
-          {...waitingTile(toConfirm)}
-          card
-        />
+        <WaitingTile {...waitingRead} />
 
         <div data-tour="tx-count">
           <StatTile
@@ -329,16 +318,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <Link
-        href={
-          hasWaiting
-            ? "/dashboard/transactions?status=claimed"
-            : "/dashboard/transactions"
-        }
-        className="mt-4 inline-block text-sm underline underline-offset-4"
-      >
-        {hasWaiting ? "Review these payments" : "View payments"}
-      </Link>
+      <WaitingLink {...waitingRead} />
 
       <RecentPayments
         recent={recent}

@@ -62,6 +62,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - When a booking's refunds cannot be read, the page says so and Cancel booking no longer offers a full refund.
 - A dashboard deep link is kept when the vendor has to accept updated terms first, and the terms pages use the stricter redirect check.
 
+- On the dashboard, the Payments badge and Home's "Waiting for you to confirm" tile and link now update by themselves (checked every 30 seconds) when a customer reports a payment, without a reload.
+
 ### Security
 
 - The CI workflow token is read only (`permissions: contents: read`), closing CodeQL `actions/missing-workflow-permissions` alerts #3 to #10.

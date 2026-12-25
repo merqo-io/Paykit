@@ -34,7 +34,8 @@ deliberate.
   (`isProtectedPath`) to `/login`. On a page load (GET/HEAD) it then sets
   that redirect to `/login?next=<path and query>` through `loginRedirectPath`
   (`@/lib/return-to`), keeping the response's cookies, so the vendor lands on
-  the deep link after signing in. It also sets `x-paykit-request-path` on the
+  the deep link after signing in. Paths outside `/dashboard`, such as the
+  `/api/dashboard/*` polls, are never redirected. It also sets `x-paykit-request-path` on the
   request (always overwriting a client value) so the dashboard layout knows the
   page asked for. Called from `src/proxy.ts`. Also runs
   `clearLegacyHostOnlyCookie()`: a vendor signed in before the `.merqo.io`

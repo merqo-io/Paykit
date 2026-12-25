@@ -47,6 +47,22 @@ leaves it out.
 `loading.tsx` (shared `StatTileSkeleton` and `ListSkeleton`) covers page loading inside this shell with a title, two stat tiles and five list rows at `PageContainer`'s full width; form-width routes (profile, config, plan, booking and inquiry detail, confirm search and detail, counter detail) have their own `loading.tsx` using `FormLoading`; Home's setup state is form width but shares the full-width skeleton. Start of today and of the month on Home come from the shared `startOfSgDay`. `error.tsx` (shared `ErrorPage` from `@merqo/ui`, titled "This page didn't load") offers retry
 for page render/data failures; it offers "Try again" and a "Back to dashboard" link; it cannot catch its own segment's layout errors.
 
+## Live waiting count
+
+`waiting-provider.tsx` holds the one poller for payments waiting to be
+confirmed, mounted by `layout.tsx` around the rail, tab bar and pages. It asks
+`GET /api/dashboard/waiting` every 30 seconds (through `usePolling`). The rail
+and tab bar (`live-nav.tsx`) and Home's tile and link (`waiting-home.tsx`) read
+from it, and it announces a rise once to screen readers. Server renders and
+polls carry a `readAt` taken before their read, and the newer one wins
+(`waiting-reading.ts`); `request-read-at.ts` gives the layout and Home the same
+instant within one render. A count of null is unknown, never zero: after three
+failed polls in a row, or a 401 (which stops polling), the badge is hidden and
+the tile says it could not load. A later successful poll, or a server render
+taken after the loss, restores the value and, after a 401, resumes polling; an
+older render does not. An amount is shown only with the count it was
+read with.
+
 ## Routes
 
 - `page.tsx` is a status hub: payment method (or "Not set"), the SGD amount
