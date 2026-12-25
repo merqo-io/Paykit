@@ -117,7 +117,10 @@ async function toAuditEntries(
     ...new Set(rows.map(targetOf).filter((id): id is string => id !== null)),
   ];
 
-  const listed = new Map<string, string | null>();
+  const listed = new Map<
+    string,
+    { payee: string | null; label: string | null }
+  >();
   let stalls = { names: new Map<string, string>(), failed: false };
   if (targets.length) {
     const [configs, names] = await Promise.all([
@@ -131,7 +134,7 @@ async function toAuditEntries(
       throw new Error(`auditEntries: ${configs.error.message}`);
     }
     for (const c of configs.data ?? []) {
-      listed.set(c.vendor_id, c.payee_name ?? c.label);
+      listed.set(c.vendor_id, { payee: c.payee_name, label: c.label });
     }
     stalls = names;
   }
@@ -150,15 +153,16 @@ async function toAuditEntries(
     ),
   );
 
+  const nameOf = (id: string) => {
+    const own = listed.get(id);
+    // The button label stands in only when stall names could not be read.
+    const label = stalls.failed ? own?.label : null;
+    return stalls.names.get(id) ?? own?.payee ?? label ?? emails.get(id) ?? id;
+  };
+
   const entries = rows.map((r) => {
     const vendorId = targetOf(r);
-    const target =
-      vendorId === null
-        ? null
-        : (stalls.names.get(vendorId) ??
-          listed.get(vendorId) ??
-          emails.get(vendorId) ??
-          vendorId);
+    const target = vendorId === null ? null : nameOf(vendorId);
     const entry = adminAuditEntry({
       ...r,
       // Withheld: the shared mapper shows `detail.reason`, which is free text.
