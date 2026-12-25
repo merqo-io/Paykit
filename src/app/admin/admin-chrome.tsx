@@ -3,16 +3,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AdminShell, type AdminShellLinkProps } from "@merqo/ui";
+import { AdminShell, adminTabs, type AdminShellLinkProps } from "@merqo/ui";
 import { Badge } from "@merqo/ui/primitives";
 
 import { Wordmark } from "@/components/landing/wordmark";
+import { admin } from "@/lib/admin-manifest";
 
-const TABS = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/vendors", label: "Vendors" },
-  { href: "/admin/activity", label: "Activity" },
-];
+export const ADMIN_TABS = adminTabs(admin);
 
 // A function prop cannot cross from the server layout, so the Next link
 // adapter lives here beside the usePathname call the shell needs.
@@ -33,7 +30,7 @@ export function AdminChrome({
     <AdminShell
       wordmark={<Wordmark className="text-xl" />}
       badge={<Badge variant="secondary">Admin</Badge>}
-      tabs={TABS}
+      tabs={ADMIN_TABS}
       pathname={pathname}
       actions={actions}
       LinkComponent={NextLink}

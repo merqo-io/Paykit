@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The staff `/admin` portal follows the shared admin standard: the same Overview, Vendors and Activity as the other kits, a new page per vendor, a status filter and a per-vendor activity filter. It stays read-only. Audit rows no longer show reasons or other typed text, only amounts, dates and flags.
 - An unpaid booking deposit or balance has a hosted pay link: "Copy payment link" on the booking page. The customer pays on `/pay` and reports it with a screenshot. A payment made before this has "Create payment link". Once a booking is cancelled, the link of an unpaid payment says not to pay and takes no claim, and the confirm page labels it "Booking cancelled". A booking's PayNow QR is shown with a current expiry date, so a bank app does not refuse it days later. The pay page's not-found and retry messages ask the seller for a new link or QR.
 
 - Payment setup shows when your payment details last changed and the recent changes (masked). Home shows a notice for 7 days after a change, and you get a Telegram alert if Telegram is linked.

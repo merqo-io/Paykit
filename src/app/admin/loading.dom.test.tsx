@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import AdminLoading from "./loading";
+import AdminLoading from "./(overview)/loading";
 
 describe("AdminLoading", () => {
   it("keeps the main landmark and announces loading to assistive tech", () => {

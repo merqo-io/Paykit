@@ -215,8 +215,15 @@ reads a bounded window for the Free totals; `claimedTxCount` is the head-only RL
 confirmation) transactions and `confirmedTotals` this month's and today's confirmed takings net of refunds from one read, both for the dashboard home. All three, and `hasConfirmedTransaction`, return `null` when a read fails, so an outage is never shown as zero. `read-all-rows.ts` follows ordered numeric ranges to an empty page and rejects
 partial collections on later errors; it does not provide a transaction snapshot.
 `list-all-users.ts` paginates auth users and reports its safety ceiling as failure.
-`admin-data.ts` performs team-console service-role reads; callers must apply the
-admin gate before invoking it. `auditLog({ action, since, before, page, pageSize })` filters, counts (`count: "exact"`) and pages `admin_audit` in SQL with `.range`, returning `{ rows, total, page, pageCount }`; `before` is an exclusive bound; a page past the end returns no rows with the clamped `page` and `pageCount` so the caller redirects.
+`admin-data.ts` performs the team console's service-role reads for the Overview,
+the vendor list (`listVendors`) and one vendor (`loadVendor`); callers must apply
+the admin gate first. `admin-activity.ts` reads `admin_audit`: `listAudit`
+filters, counts and pages in SQL, and only allowlisted amounts, dates and flags
+from `detail` are ever shown. `admin-stalls.ts` reads stall names from
+`merqo.vendor_profile` with a plain select, so nothing is created.
+`admin-manifest.ts` declares the portal's (empty) sections and capabilities and
+labels every audit action. `load-failed.ts` is a page's catch for a failed read
+that still lets `notFound` and redirects through.
 
 `metrics.ts`, `merqo-vendor-activity.ts` and `merqo-vendor-metrics.ts` derive hub
 payloads (the last one net of refunds and limited to today on Free);
