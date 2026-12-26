@@ -60,11 +60,16 @@ export function DashboardFestiveStrip({ now }: { now: string }) {
   return useIsPlainPage() ? null : <FestiveStrip now={now} />;
 }
 
-// The pattern bleeds to both window edges, which from `lg` would paint over the
-// side rail, so the clip leaves a slot the width of the rail (`w-56`) that ends
-// at `main`'s left padding (`px-5`).
-const CLEAR_OF_RAIL =
-  "lg:[clip-path:polygon(-100vmax_-100vmax,-15.25rem_-100vmax,-15.25rem_200vmax,-1.25rem_200vmax,-1.25rem_-100vmax,calc(100%+100vmax)_-100vmax,calc(100%+100vmax)_200vmax,-100vmax_200vmax)]";
+// Keeps the pattern off the side rail from `lg`. The slot starts higher than any
+// page is tall (the side margins reach the top of `main`), runs on to the content
+// beside them and ends at the rail's border below them. The masks fade the two
+// parts that reach left of the rail, which starts at half the page less `max-w-7xl`.
+const CLEAR_OF_RAIL = [
+  "lg:[clip-path:polygon(-100vmax_-999999px,-15.25rem_-999999px,-15.25rem_200vmax,-1.25rem_200vmax,-1.25rem_1.75rem,0_1.75rem,0_-999999px,calc(100%+100vmax)_-999999px,calc(100%+100vmax)_200vmax,-100vmax_200vmax)]",
+  "lg:[&>[data-festive-side=left]]:[mask-image:linear-gradient(to_right,black_calc(100%_-_19.25rem),transparent_calc(100%_-_16rem))]",
+  "lg:[&>div:first-child]:[mask-image:linear-gradient(transparent_1.75rem,black_4rem),linear-gradient(to_right,black_calc(50%_-_44rem),transparent_calc(50%_-_40.75rem),transparent_calc(50%_-_40rem),black_0)]",
+  "lg:[&>div:first-child]:[mask-composite:intersect]",
+].join(" ");
 
 export function DashboardFestiveBackdrop({ now }: { now: string }) {
   return useIsPlainPage() ? null : (
