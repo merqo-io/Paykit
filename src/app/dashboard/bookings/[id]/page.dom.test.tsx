@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { Booking, Transaction } from "@/lib/types";
 
 const {
@@ -10,7 +11,9 @@ const {
   notFoundMock,
   readVendorPlanMock,
   getInquiryForBookingMock,
+  payPathsMock,
 } = vi.hoisted(() => ({
+  payPathsMock: vi.fn(),
   getInquiryForBookingMock: vi.fn(),
   readVendorPlanMock: vi.fn(),
   getVendorSessionMock: vi.fn(),
@@ -35,7 +38,13 @@ vi.mock("@/lib/vendor-entitlement", () => ({
   readVendorPlan: readVendorPlanMock,
 }));
 
+vi.mock("@/lib/booking-pay-link", () => ({
+  readBookingPayPaths: payPathsMock,
+}));
+
 import BookingDetailPage from "./page";
+import { qrSvg } from "@merqo/ui";
+import { buildPayNowPayload, payNowExpiryDate } from "@/lib/payments/paynow";
 
 const BOOKING: Booking = {
   id: "b1",
@@ -52,6 +61,7 @@ const BOOKING: Booking = {
   balance_transaction_id: null,
   created_at: "2026-08-20T00:00:00Z",
   updated_at: "2026-08-20T00:00:00Z",
+  customer_details_removed_at: null,
 };
 
 const DEPOSIT_TX: Transaction = {
@@ -79,6 +89,7 @@ const UNPAID_TX: Transaction = {
 beforeEach(() => {
   getVendorSessionMock.mockReset().mockResolvedValue({
     supabase: {
+      rpc: async () => ({ data: [], error: null }),
       from: () => ({
         select: () => ({ in: async () => ({ data: [], error: null }) }),
       }),
@@ -90,6 +101,7 @@ beforeEach(() => {
   notFoundMock.mockClear();
   getInquiryForBookingMock.mockReset().mockResolvedValue(null);
   readVendorPlanMock.mockReset().mockResolvedValue("pro");
+  payPathsMock.mockReset().mockResolvedValue({});
 });
 
 describe("BookingDetailPage", () => {
@@ -393,4 +405,183 @@ describe("booking payments: accepting and cancellation", () => {
       expect(screen.getAllByText(message)[0]).toBeInTheDocument();
     },
   );
+});
+
+describe("BookingDetailPage when refunds cannot be read", () => {
+  it("says so and offers no refund amount", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getVendorSessionMock.mockResolvedValue({
+      supabase: {
+        rpc: async () => ({ data: [], error: null }),
+        from: () => ({
+          select: () => ({
+            in: async () => ({ data: null, error: { message: "down" } }),
+          }),
+        }),
+      },
+      user: { id: "v1" },
+    });
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue(DEPOSIT_TX);
+    const user = userEvent.setup();
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Refunds could not load",
+    );
+    await user.click(screen.getByRole("button", { name: "Cancel booking" }));
+    expect(screen.queryByLabelText(/refund amount/i)).toBeNull();
+    expect(screen.queryByText(/already fully refunded/)).toBeNull();
+    expect(screen.getByText(/a refund cannot be added here/)).toBeVisible();
+  });
+});
+
+describe("BookingDetailPage refunds and cancelled payments", () => {
+  const show = async (
+    status: Booking["status"],
+    tx: Transaction,
+    refunded: number,
+  ) => {
+    getVendorSessionMock.mockResolvedValue({
+      supabase: {
+        rpc: async () => ({ data: [], error: null }),
+        from: () => ({
+          select: () => ({
+            in: async () => ({
+              data: [
+                {
+                  transaction_id: "tx-deposit",
+                  refunded_amount_cents: refunded,
+                },
+              ],
+              error: null,
+            }),
+          }),
+        }),
+      },
+      user: { id: "v1" },
+    });
+    getBookingMock.mockResolvedValue({ ...BOOKING, status });
+    getTransactionMock.mockResolvedValue(tx);
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+  };
+
+  it.each([
+    ["deposit_paid", 10000, "Partly refunded S$100.00"],
+    ["cancelled", 30000, "Refunded S$300.00"],
+  ] as const)(
+    "shows the refunded amount on a %s booking",
+    async (status, cents, text) => {
+      await show(status, DEPOSIT_TX, cents);
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
+
+  it("labels an unpaid payment of a cancelled booking as cancelled", async () => {
+    await show("cancelled", UNPAID_TX, 0);
+    expect(screen.getByText("Booking cancelled")).toBeInTheDocument();
+    expect(screen.queryByText("Awaiting payment")).toBeNull();
+  });
+});
+
+describe("BookingDetailPage payment link", () => {
+  const show = async () =>
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+  const linkButton = () =>
+    screen.queryByRole("button", { name: /payment link: deposit/ });
+
+  it("offers the link for an unpaid payment of a live booking", async () => {
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue(UNPAID_TX);
+    payPathsMock.mockResolvedValue({ "tx-deposit": "/pay/tx-deposit?k=abc" });
+    await show();
+    expect(payPathsMock).toHaveBeenCalledWith(expect.anything(), "v1", [
+      "tx-deposit",
+    ]);
+    expect(linkButton()).toHaveAccessibleName("Copy payment link: deposit");
+  });
+
+  it("offers to create one for a payment that has none", async () => {
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue(UNPAID_TX);
+    payPathsMock.mockResolvedValue({ "tx-deposit": null });
+    await show();
+    expect(linkButton()).toHaveAccessibleName("Create payment link: deposit");
+  });
+
+  it.each([
+    ["claimed", "deposit_paid", "claimed"],
+    ["confirmed", "deposit_paid", "confirmed"],
+    ["pending on a cancelled booking", "cancelled", "pending"],
+  ] as const)("offers none for a payment %s", async (_name, status, tx) => {
+    getBookingMock.mockResolvedValue({ ...BOOKING, status });
+    getTransactionMock.mockResolvedValue({ ...UNPAID_TX, status: tx });
+    await show();
+    expect(payPathsMock).toHaveBeenCalledWith(expect.anything(), "v1", []);
+    expect(linkButton()).toBeNull();
+  });
+});
+
+describe("BookingDetailPage QR expiry", () => {
+  const args = {
+    uen: "201912345A",
+    payeeName: "Kopi Cart",
+    amountCents: 30000,
+    reference: "ref",
+  };
+  const svgOf = async (payload: string) => {
+    const holder = document.createElement("div");
+    holder.innerHTML = await qrSvg(payload);
+    return holder.innerHTML;
+  };
+
+  it("draws a booking payment's QR with a current expiry", async () => {
+    getBookingMock.mockResolvedValue(BOOKING);
+    getTransactionMock.mockResolvedValue({
+      ...UNPAID_TX,
+      order_ref: "booking:33333333-3333-4333-8333-333333333333:deposit",
+      qr_payload: buildPayNowPayload({ ...args, expiry: "20200101" }),
+    });
+    const { container } = render(
+      await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }),
+    );
+    const current = buildPayNowPayload({
+      ...args,
+      expiry: payNowExpiryDate(new Date()),
+    });
+    expect(container.innerHTML).toContain(await svgOf(current));
+  });
+});
+
+describe("BookingDetailPage customer details removal", () => {
+  async function show(check: {
+    claimed: boolean;
+    unrefunded: boolean;
+    refund_reason: boolean;
+  }) {
+    const rpc = vi.fn(async () => ({ data: [check], error: null }));
+    getVendorSessionMock.mockResolvedValue({
+      supabase: { rpc },
+      user: { id: "v1" },
+    });
+    getBookingMock.mockResolvedValue({ ...BOOKING, status: "cancelled" });
+    render(await BookingDetailPage({ params: Promise.resolve({ id: "b1" }) }));
+    expect(rpc).toHaveBeenCalledWith("booking_removal_check", {
+      p_booking_id: "b1",
+    });
+  }
+  const remove = () =>
+    screen.queryByRole("button", { name: "Remove customer details" });
+
+  it("renders the section and passes on what the check found", async () => {
+    await show({ claimed: false, unrefunded: false, refund_reason: true });
+    await userEvent.setup().click(remove()!);
+    expect(screen.getByText(/Refund reasons you typed stay/)).toBeVisible();
+    // Shown when the check is missing, so its absence proves it arrived.
+    expect(screen.queryByText(/Refund first/)).toBeNull();
+  });
+
+  it("offers no removal while a payment is claimed", async () => {
+    await show({ claimed: true, unrefunded: false, refund_reason: false });
+    expect(remove()).toBeNull();
+  });
 });

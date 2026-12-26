@@ -39,7 +39,6 @@ export default async function InquiryDetailPage({
         responsive
         title={inquiry.customer_name}
         description={`Received ${received}`}
-        className="mb-0"
         action={<InquiryStatusBadge status={inquiry.status} />}
       />
 
@@ -76,7 +75,7 @@ export default async function InquiryDetailPage({
               prefill={{
                 inquiryId: inquiry.id,
                 customerName: inquiry.customer_name,
-                customerPhone: inquiry.customer_phone,
+                customerPhone: inquiry.customer_phone ?? "",
                 eventDate: inquiry.event_date,
               }}
             />

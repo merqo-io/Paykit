@@ -6,8 +6,8 @@
 
 ## Contents
 
-- `route.ts`, authenticates, then calls `drainProofDeletions` (`src/lib/proof-storage-cleanup.ts`) with the service-role client and returns `{ removed, failed }`.
-- `route.test.ts` — 401 for no, wrong or unset secret; 200 and the drain result for the right one.
+- `route.ts`, authenticates, then calls `drainProofDeletions` (`src/lib/proof-storage-cleanup.ts`) with the service-role client and returns `{ removed, failed }`. It answers 500 with the same counts when a deletion failed or the run stopped early (`incomplete: true`), so Vercel Cron reports the run as failed.
+- `route.test.ts` — 401 for no, wrong or unset secret; 200 and the drain result for the right one; 500 when work was left behind.
 
 ## Parent
 

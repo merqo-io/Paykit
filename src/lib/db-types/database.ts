@@ -23,6 +23,7 @@ import type {
 import type {
   LegalCheckState,
   PaymentConfigKind,
+  PayoutChange,
   VendorEntitlement,
   VendorPaymentConfig,
   VendorPrefs,
@@ -59,6 +60,13 @@ export interface Database {
           verification_method?: VerificationMethod;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      // Written only by a database trigger; no role can insert or change rows.
+      payout_change_history: {
+        Row: PayoutChange;
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
         Relationships: [];
       };
       transactions: {
@@ -410,6 +418,18 @@ export interface Database {
           p_transaction_id: string;
         };
         Returns: string;
+      };
+      booking_removal_check: {
+        Args: { p_booking_id: string };
+        Returns: {
+          claimed: boolean;
+          unrefunded: boolean;
+          refund_reason: boolean;
+        }[];
+      };
+      remove_booking_customer_details: {
+        Args: { p_booking_id: string };
+        Returns: undefined;
       };
       tx_count_this_month: {
         Args: { p_vendor: string };

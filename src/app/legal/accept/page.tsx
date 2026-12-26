@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
-import { AcceptTermsPage, AuthShell, safeRedirectPath } from "@merqo/ui";
+import { AcceptTermsPage, AuthShell } from "@merqo/ui";
 import { Button } from "@merqo/ui/primitives";
 import { Wordmark } from "@/components/landing/wordmark";
+import { safeNextPath } from "@/lib/return-to";
 import { acceptLegalTerms } from "./actions";
 
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export default async function LegalAcceptPage({
   searchParams: Promise<{ next?: string; reason?: string }>;
 }) {
   const { next, reason } = await searchParams;
+  const nextPath = safeNextPath(next) ?? "/dashboard";
 
   if (reasonSchema.parse(reason) === "unavailable") {
     // The vendor is still blocked: this only explains why, and the retry link
@@ -38,12 +40,12 @@ export default async function LegalAcceptPage({
         subtitle="This is a temporary problem on our side. Try again in a moment."
       >
         <Button asChild size="lg" className="w-full">
-          <Link href={safeRedirectPath(next, "/dashboard")}>Try again</Link>
+          <Link href={nextPath}>Try again</Link>
         </Button>
         <p className="mt-4 text-sm text-muted-foreground">
           If you were asked to review updated terms,{" "}
           <Link
-            href={`/legal/accept?next=${encodeURIComponent(safeRedirectPath(next, "/dashboard"))}`}
+            href={`/legal/accept?next=${encodeURIComponent(nextPath)}`}
             className="underline underline-offset-4"
           >
             review them here
@@ -57,7 +59,7 @@ export default async function LegalAcceptPage({
   return (
     <AcceptTermsPage
       action={acceptLegalTerms}
-      next={safeRedirectPath(next, "/dashboard")}
+      next={nextPath}
       wordmark={<Wordmark className="text-xl" />}
       title="Our terms have changed"
       description="Read and accept them to continue."

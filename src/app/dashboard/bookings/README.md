@@ -9,11 +9,19 @@ not reverse a payment. Due reminders are dashboard badges, not scheduled sends.
 
 `actions.ts` validates amounts/dates and creates the booking through the vendor
 session. Deposit creation uses the stable `booking:<id>:deposit` reference.
+The deposit and balance checkouts in `actions.ts` ask for a hosted pay page with
+no return address, and so does the retried deposit in `deposit-actions.ts`.
 A checkout or link failure preserves the saved booking and asks the vendor to
 retry from its detail page; no compensating booking deletion occurs.
+When checkout answers 422 (payment details missing or incomplete) the action
+sets `needsSetup`, and the toast says to set them up first and links to
+`/dashboard/config` (`payment-setup-link.tsx`), for the deposit, its retry and
+the balance.
 `deposit-actions.ts` and `[id]/recover-deposit-button.tsx` provide that retry.
 Service-role link RPCs receive the verified vendor, booking and transaction IDs.
 Balance creation follows the analogous guarded `link_booking_balance` path.
+When a customer reports the deposit or balance as paid, the vendor gets a
+Telegram alert (`src/lib/booking-claim-alert.ts`).
 
 Cancellation and rescheduling first read the booking under vendor RLS. Cancel
 may also request refund bookkeeping, allowed only while the vendor is entitled to
@@ -32,7 +40,8 @@ version, on or off) and copies the public link. `inquiry-actions.ts` holds
 upsert would write `vendor_id`, which has no update grant),
 `setInquiryStatusAction` (contacted or declined, never a converted row) and
 `deleteInquiryAction`, all under the vendor session. `inquiry-table.tsx`
-lists open inquiries with `inquiry-badges.tsx`'s status badge ("Inquiry"
+lists inquiries not yet converted (declined ones stay listed but are not
+counted in the heading; a failed read shows "Couldn’t load inquiries") with `inquiry-badges.tsx`'s status badge ("Inquiry"
 for a new one); `TermsSnapshot` shows what the client accepted.
 
 Converting: the inquiry page opens `NewBookingDialog` prefilled and with a
@@ -87,6 +96,11 @@ Booking amount conversion uses `dollarsToCents` from `@/lib/money`; the action k
 Booking and transaction reads list their columns (`@/lib/columns`).
 
 `actions.ts` keeps each action short with helpers: `linkDepositCheckout` (deposit checkout plus link), `linkSourceInquiry` and `recordCancellationRefund`.
+
+`privacy-actions.ts` removes a customer's details from a finished booking
+through `remove_booking_customer_details`, which does the ownership and state
+checks in the database. A vendor session can only cancel a booking and move its
+dates.
 
 ## Forms and dialogs
 

@@ -49,6 +49,8 @@ Overview); all render inside `layout.tsx`'s gated shell. `vendors/page.tsx`
 is read-only. `activity/page.tsx` pulls one page of `admin-data.ts`'s `auditLog()`
 (read-only — no Server Action of its own).
 
+The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
+
 ## Tab title
 
 `page.tsx` exports `metadata.title = "Admin overview"`, which the root layout's `%s | paykit` template turns into "Admin overview | PayKit". `src/app/page-titles.test.ts` checks it.

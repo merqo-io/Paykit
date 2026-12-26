@@ -31,7 +31,6 @@ export default async function ProfilePage() {
         responsive
         title="Profile"
         description="Your business name and links are shared with every merqo app you use. Everything else stays in PayKit."
-        className="mb-0"
       />
 
       <ProfileForm

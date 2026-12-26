@@ -169,6 +169,17 @@ describe("checkLegalAcceptance", () => {
     expect(await checkLegalAcceptance("vendor@example.com")).toBe(false);
   });
 
+  it("keeps a vendor in through an outage when the acceptance is under a day old", async () => {
+    const anHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { client } = clientWith({
+      cached: { checked_at: anHourAgo, is_current: true },
+    });
+    vi.mocked(createServiceClient).mockResolvedValue(client as never);
+    global.fetch = vi.fn().mockRejectedValue(new Error("network")) as never;
+
+    expect(await checkLegalAcceptance("vendor@example.com")).toBe(true);
+  });
+
   it("fails closed (returns false) when merqo is unreachable", async () => {
     const { client } = clientWith({ cached: null });
     vi.mocked(createServiceClient).mockResolvedValue(client as never);
@@ -379,3 +390,17 @@ it.each(["client", "read"])(
     );
   },
 );
+
+describe("requireCurrentLegalAcceptance next path", () => {
+  it("refuses a next path that decodes to another host", async () => {
+    vi.mocked(redirect).mockClear();
+    delete process.env.MERQO_CUSTOMER_SECRET;
+    await requireCurrentLegalAcceptance(
+      "vendor@example.com",
+      "/%2F%2Fevil.example",
+    );
+    expect(redirect).toHaveBeenCalledWith(
+      expect.stringMatching(/next=%2Fdashboard$/),
+    );
+  });
+});

@@ -48,6 +48,7 @@ const BOOKING: Booking = {
   balance_transaction_id: null,
   created_at: "2026-08-20T00:00:00Z",
   updated_at: "2026-08-20T00:00:00Z",
+  customer_details_removed_at: null,
 };
 
 beforeEach(() => {
@@ -75,6 +76,7 @@ const INQUIRY: Inquiry = {
   booking_id: null,
   created_at: "2026-10-24T01:00:00Z",
   updated_at: "2026-10-24T01:00:00Z",
+  customer_details_removed_at: null,
 };
 
 describe("BookingsPage", () => {
@@ -116,6 +118,7 @@ describe("BookingsPage", () => {
       terms_version: null,
       created_at: "",
       updated_at: "",
+      customer_details_removed_at: null,
     });
     render(await BookingsPage(PAGE_PROPS));
     expect(
@@ -253,5 +256,30 @@ describe("BookingsPage", () => {
     );
     expect(screen.queryByText(/no bookings yet/i)).toBeNull();
     expect(screen.queryByRole("navigation", { name: /pages/i })).toBeNull();
+  });
+});
+
+describe("BookingsPage inquiries", () => {
+  it("leaves declined inquiries out of the count but keeps them listed", async () => {
+    searchBookingsMock.mockResolvedValue({ ok: true, rows: [], total: 0 });
+    listOpenInquiriesMock.mockResolvedValue([
+      INQUIRY,
+      { ...INQUIRY, id: "i2", customer_name: "Bee", status: "declined" },
+    ]);
+    render(await BookingsPage(PAGE_PROPS));
+    expect(
+      screen.getByRole("heading", { name: "Inquiries (1)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Bee" })).toBeInTheDocument();
+  });
+
+  it("says inquiries could not load instead of showing none", async () => {
+    searchBookingsMock.mockResolvedValue({ ok: true, rows: [], total: 0 });
+    listOpenInquiriesMock.mockResolvedValue(null);
+    render(await BookingsPage(PAGE_PROPS));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn’t load inquiries",
+    );
+    expect(screen.queryByText("No open inquiries.")).not.toBeInTheDocument();
   });
 });

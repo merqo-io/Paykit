@@ -5,8 +5,10 @@ import { getVendorSession } from "@/lib/vendor-session";
 // eslint-disable-next-line no-restricted-imports -- RLS has no client policy for this write; the caller is verified first
 import { createServiceClient } from "@/lib/supabase/server";
 import { createCheckout } from "@/lib/checkout";
+import { BOOKING_PAY_TITLE } from "@/lib/booking-pay-link";
 import { createBalanceCheckoutInputSchema } from "@/lib/schemas";
 import type { BookingActionState } from "./actions";
+import { NEEDS_SETUP_STATUS } from "./needs-setup-status";
 
 async function recoverDeposit(
   bookingId: string,
@@ -35,8 +37,16 @@ async function recoverDeposit(
       kitSlug: "paykit",
       orderRef,
       amountCents: depositAmount,
+      hostedPay: { returnUrl: null, title: BOOKING_PAY_TITLE.deposit },
     });
     if (!checkout.ok) {
+      if (checkout.status === NEEDS_SETUP_STATUS) {
+        return {
+          status: "error",
+          needsSetup: true,
+          message: "Set up payment details first.",
+        };
+      }
       return {
         status: "error",
         message: "Could not create the deposit payment. Try again.",

@@ -10,12 +10,14 @@ import {
   isWellFormedHostedRef,
   loadHostedPayment,
 } from "@/lib/hosted-pay";
+import { readHostedBookingState } from "@/lib/hosted-booking";
 import { isHostedExpired } from "@/lib/hosted-expiry";
 import { readProofFile } from "@/lib/proof-file";
 import { clientIp } from "@/lib/rate-limit";
 import { hostedPayRefSchema } from "@/lib/schemas";
 import type { ActionResult } from "@merqo/ui/kit-api";
 import type { TxStatus } from "@/lib/types";
+import { CANCELLED_NOTICE } from "./notice";
 
 // These two actions are the hosted pay page's whole write and read surface.
 // Nobody is signed in: the pay token is the authorization, checked by
@@ -32,11 +34,14 @@ const EXPIRED =
 
 export type HostedClaimResult =
   | ActionResult<{ returnUrl: string | null }>
-  | { success: false; error: string; expired: true };
+  | { success: false; error: string; expired: true }
+  | { success: false; error: string; cancelled: true };
 
 export type HostedPaymentStatus = {
   status: TxStatus;
   returnUrl: string | null;
+  /** The booking this unpaid payment belongs to has been cancelled. */
+  cancelled?: true;
 };
 
 function proofError(status: 400 | 413): string {
@@ -45,14 +50,30 @@ function proofError(status: 400 | 413): string {
     : "Upload a screenshot or photo (JPEG, PNG or WebP).";
 }
 
+// Read at claim time: the page may have been open since before the booking was
+// cancelled.
+async function bookingRefusal(
+  supabase: Parameters<typeof readHostedBookingState>[0],
+  row: Parameters<typeof readHostedBookingState>[1],
+): Promise<HostedClaimResult | null> {
+  const booking = await readHostedBookingState(supabase, row);
+  if (booking === "unavailable") return { success: false, error: TRY_AGAIN };
+  if (booking === "payable") return null;
+  return {
+    success: false,
+    error: `${CANCELLED_NOTICE.title}. ${CANCELLED_NOTICE.detail}`,
+    cancelled: true,
+  };
+}
+
 /**
  * The customer's "I've paid": stores their payment screenshot with the
  * transaction and marks it claimed. A claim is the customer's word and the
  * screenshot is something for the vendor to look at; neither says money
  * arrived.
  *
- * A pending order past its expiry is refused; a claimed or confirmed one is
- * not, because the customer may already have paid.
+ * A pending order past its expiry, or of a cancelled booking, is refused; a
+ * claimed or confirmed one is not, because the customer may already have paid.
  *
  * A wrong token and an unknown id get the same answer. Anything that fails
  * before the claim commits leaves the transaction pending, so the customer
@@ -81,6 +102,9 @@ export async function claimHostedPayment(
       success: false,
       error: read.reason === "not_found" ? INVALID_LINK : TRY_AGAIN,
     };
+
+  const refused = await bookingRefusal(supabase, read.row);
+  if (refused) return refused;
 
   // Re-checked here because the page may have rendered before the deadline.
   if (isHostedExpired(read.row.status, read.row.expires_at))
@@ -124,5 +148,9 @@ export async function getHostedPaymentStatus(
 
   const read = await loadHostedPayment(supabase, ref.data.id, ref.data.token);
   if (!read.ok) return null;
+  const booking = await readHostedBookingState(supabase, read.row);
+  if (booking === "unavailable") return null;
+  if (booking === "cancelled")
+    return { status: read.payment.status, returnUrl: null, cancelled: true };
   return { status: read.payment.status, returnUrl: read.payment.returnUrl };
 }

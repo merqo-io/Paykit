@@ -249,3 +249,36 @@ describe("ConfirmPage second look before accepting", () => {
     expect(resolvePaymentAction).not.toHaveBeenCalled();
   });
 });
+
+describe("ConfirmPage for a cancelled booking", () => {
+  it("labels the unpaid payment as cancelled", async () => {
+    sessionMock.mockResolvedValue({
+      supabase: {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              in: async () => ({
+                data: [{ id: "33333333-3333-4333-8333-333333333333" }],
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      },
+      user: { id: "v1" },
+    });
+    ownMock.mockResolvedValue({
+      ...tx("pending"),
+      kit_slug: "paykit",
+      order_ref: "booking:33333333-3333-4333-8333-333333333333:deposit",
+    });
+    render(
+      await ConfirmPage({
+        params: Promise.resolve({ transactionId: TX_ID }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(screen.getByText("Booking cancelled")).toBeTruthy();
+    expect(screen.queryByText("Awaiting payment")).toBeNull();
+  });
+});

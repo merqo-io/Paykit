@@ -52,3 +52,6 @@ The default report year comes from the shared `sgDayKey` (Singapore calendar day
 ## Page width
 
 The reports page sits in `PageContainer` from `@merqo/ui` at the `full` width, and carries no `max-w-*` class of its own. Its skeleton is the shared `dashboard/loading.tsx`, the same width.
+
+A booking whose customer details were removed is listed as "Removed"; its
+amounts still count.

@@ -16,6 +16,7 @@ import type { HostedPayment } from "@/lib/hosted-pay";
 import { claimHostedPayment, getHostedPaymentStatus } from "./actions";
 import { leaveTo } from "./leave";
 import {
+  CANCELLED_NOTICE,
   claimedNotice,
   confirmedNotice,
   declineCopy,
@@ -128,6 +129,7 @@ function useLiveStatus(
   const [left, setLeft] = useState(false);
   const [slow, setSlow] = useState(false);
   const [stale, setStale] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const failuresRef = useRef(0);
   const phaseRef = useRef(initialPhase);
   const versionRef = useRef(0);
@@ -147,7 +149,7 @@ function useLiveStatus(
       setSlow(false);
     };
   }, [phase]);
-  const live = !left && phase !== "confirmed";
+  const live = !left && !cancelled && phase !== "confirmed";
   usePolling(
     async () => {
       const asked = versionRef.current;
@@ -165,7 +167,8 @@ function useLiveStatus(
       }
       failuresRef.current = 0;
       setStale(false);
-      if (current.status === "pending") {
+      if (current.cancelled) setCancelled(true);
+      else if (current.status === "pending") {
         if (phaseRef.current !== "claimed") return;
         moveTo("open");
         onDeclined();
@@ -176,7 +179,7 @@ function useLiveStatus(
     },
     { intervalMs: slow ? SLOW_POLL_MS : POLL_MS, enabled: live },
   );
-  return { phase, stale, moveTo };
+  return { phase, stale, moveTo, cancelled, setCancelled };
 }
 
 function formatRemaining(ms: number): string {
@@ -311,7 +314,7 @@ export function PayPanel({
 
   useEffect(() => () => releasePreview(proofRef.current), []);
 
-  const { phase, stale, moveTo } = useLiveStatus(
+  const { phase, stale, moveTo, cancelled, setCancelled } = useLiveStatus(
     id,
     token,
     initialClaimed ? "claimed" : "open",
@@ -391,6 +394,7 @@ export function PayPanel({
         const res = await claimHostedPayment(id, token, body);
         if (!res.success) {
           if ("expired" in res) setRefused(true);
+          else if ("cancelled" in res) setCancelled(true);
           else setClaimError(res.error);
           return;
         }
@@ -400,6 +404,16 @@ export function PayPanel({
         setClaimError("Could not mark as paid. Try again.");
       }
     });
+  }
+
+  // Ahead of the phase: a claim the seller declines after cancelling leaves
+  // nothing to wait for.
+  if (cancelled) {
+    return (
+      <div role="alert">
+        <Notice {...CANCELLED_NOTICE} />
+      </div>
+    );
   }
 
   if (phase !== "open") {

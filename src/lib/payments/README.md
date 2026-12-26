@@ -21,6 +21,12 @@ to await here.
   rejects the unsanitised, expiry-less payload. `buildPayNowPayload`'s
   `rawName: true` and omitted `expiry` reproduce the older format so
   `checkoutKind` can still verify payloads stored before this change.
+- `paynow-refresh.ts` — `refreshPayNowExpiry`: a stored PayNow payload with
+  26/04 moved to a current date and the CRC recomputed, every other field byte
+  for byte; anything `checkoutKind` cannot verify is returned as it is. Used
+  for booking payments only (`../booking-qr.ts`). A payload from before 26/04
+  keeps its unsanitised name, so with punctuation in it the shown copy no
+  longer verifies with `checkoutKind`.
 - `tlv.ts` — `fields`, the strict EMV TLV parser shared with `checkoutKind`.
 - `adapter.ts` — `renderCheckout(config, ctx)`: given a
   `VendorPaymentConfig`, returns a `CheckoutView` discriminated on how the

@@ -48,7 +48,10 @@ beforeEach(() => {
 describe("loadPublicForm", () => {
   it("does not query for a malformed public id", async () => {
     const from = vi.fn();
-    expect(await loadPublicForm({ from } as never, "../etc")).toBeNull();
+    expect(await loadPublicForm({ from } as never, "../etc")).toEqual({
+      ok: true,
+      form: null,
+    });
     expect(from).not.toHaveBeenCalled();
   });
 
@@ -58,12 +61,15 @@ describe("loadPublicForm", () => {
     const chain = { eq, maybeSingle };
     eq.mockReturnValue(chain);
     const client = { from: () => ({ select: () => chain }) };
-    expect(await loadPublicForm(client as never, PUBLIC_ID)).toEqual(form);
+    expect(await loadPublicForm(client as never, PUBLIC_ID)).toEqual({
+      ok: true,
+      form,
+    });
     expect(eq).toHaveBeenCalledWith("public_id", PUBLIC_ID);
     expect(eq).toHaveBeenCalledWith("enabled", true);
   });
 
-  it("returns null on a read error", async () => {
+  it("reports a read error apart from a missing form", async () => {
     const chain = {
       eq: () => chain,
       maybeSingle: vi
@@ -71,7 +77,9 @@ describe("loadPublicForm", () => {
         .mockResolvedValue({ data: null, error: { message: "x" } }),
     };
     const client = { from: () => ({ select: () => chain }) };
-    expect(await loadPublicForm(client as never, PUBLIC_ID)).toBeNull();
+    expect(await loadPublicForm(client as never, PUBLIC_ID)).toEqual({
+      ok: false,
+    });
   });
 });
 

@@ -39,6 +39,16 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
   files a refund against a linked transaction (reuses `refunds`, the same
   Pro/confirmed/ownership `with check` as `issueRefundAction`) but on its
   own never touches either linked transaction's own status.
+  A vendor can remove a customer's details from a cancelled or fully paid
+  booking with no `claimed` payment (`0037`,
+  `remove_booking_customer_details()`): the name becomes "Removed", the phone
+  is cleared, the linked inquiry's name, phone and message are cleared, and the
+  payment screenshots are deleted, including those of a payment that was
+  created but never linked to the booking (matched by `order_ref`). Amounts,
+  dates, payments and refunds (including typed reasons) stay, as does a typed
+  cancellation reason in the permanent `admin_audit` record. `customer_details_removed_at`, on the booking
+  and the inquiry, is written only by that function. `booking_removal_check()`
+  returns what the confirm dialog warns about.
 - `refunds` (Pro only): bookkeeping ledger row against a `confirmed`
   transaction — no real money movement.
 - `vendor_entitlements` (`0028`): cache of merqo's per-vendor entitlement,
@@ -65,6 +75,30 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
   keep `admin_audit` rows for 5 years**, matching IRAS's record-keeping
   norm for a small Singapore business; no archival/purge job exists yet —
   this is the stated policy so retention isn't decided ad hoc later.
+- `payout_change_history` (`0036`): one row per first set-up or real change to
+  a vendor's payment details, written only by a security-definer trigger.
+  Identifiers are masked (PayNow last 4, a link's host, nothing for a QR
+  image). A vendor reads their own rows; no role, service role included, can
+  insert, update or delete, as for `admin_audit`. Rows cascade with the auth
+  user, like the vendor's other rows. The same migration makes a change by the
+  `authenticated` role (`kind`, `uen`, `mobile`, `payee_name`, `label`, `url`,
+  `qr_image_url`) need a sign-in from the last 15 minutes (`amr` claim,
+  SQLSTATE `PKR01`), revokes vendor `DELETE` on `vendor_payment_config`, and
+  adds restrictive Storage policies so a QR image path used by the vendor's
+  config or checkouts cannot be overwritten or re-uploaded. The first set-up
+  and the service role are not gated. A "sign-in" is a primary method only
+  (`password`, `oauth`, `otp`, `magiclink`, `recovery`, `sso/saml`), never a
+  second factor.
+
+  Known limits:
+  - A session holder who can change the account password without
+    re-authenticating can then sign in afresh. This depends on the Supabase
+    project's password-change settings.
+  - A signed upload URL minted before the image is saved may still overwrite it
+    for up to 2 hours (unverified).
+  - Telegram alerts come from the dashboard action only. A direct API change
+    shows in the history and the Home notice.
+
 - `vendor_prefs` (PK `vendor_id`): dashboard UI state, currently just
   `tour_seen_at` (nullable; set for vendors who saw the retired tour, now
   read as "already onboarded"), `onboarding_dismissed_at` (nullable; the
@@ -88,8 +122,9 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
 - RLS: a vendor reads/writes only their own `vendor_payment_config`; reads
   (not writes) only their own `transactions`; reads/inserts `refunds` only for
   their own confirmed transactions while entitled to Pro; reads/writes only their own
-  `vendor_prefs` row; reads/inserts/updates (no delete) only their own
-  `bookings` row, except its two transaction-id link columns, which are
+  `vendor_prefs` row; reads/inserts their own `bookings` rows and updates
+  only `status` (to `cancelled`, enforced by a trigger) and the two dates, with
+  no delete; the two transaction-id link columns are
   service-role only (same self-escalation-shaped reasoning as the
   entitlement cache's no-client-write grant, the policy only checks `vendor_id`, so an unrestricted grant
   would let a vendor repoint a booking at another vendor's transaction).

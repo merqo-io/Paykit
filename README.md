@@ -28,7 +28,7 @@ A kit can also send a vendor to `/dashboard/confirm/<transactionId>` or `/dashbo
 
 Vendors reach the same accept screen inside PayKit from a claimed row's Review link on Payments and from the payment cards on a booking. A booking card shows the payment QR, image or link only while the payment is still to be paid. Forms keep what was typed when a save fails.
 
-The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know who has paid.": an "Early access" badge, a hero with a switchable Waiting/Paid/Confirmed pay-card object, a three-step payment story on an iPhone and a vendor tablet (steps follow scroll on wide screens and are tapped through on narrow ones), an "After the payment" sample ledger and report, three FAQ rows linking to `/faq`, a closing "Join the waitlist" CTA, and no published price (pilot notice only, carried by the FAQ rather than a benefit tile). Sign-in and the dashboard stay reachable by direct URL. When signed in, the landing, About and FAQ nav shows a Dashboard link and the shared `LandingAccountNav` (Dashboard link and account menu with Sign out), named from the vendor profile's stall name. Landing surfaces (checkout card, FAQ rows) use one small `rounded-lg` radius and the landing has no glow or background wash, per the shared public page rules. `@merqo/ui` is pinned to merqo-ui commit d28772f (v0.81.0), whose `AppLinkProvider` is mounted once in the root layout so its client exports navigate client-side without a `LinkComponent` prop. The pin also supplies the `PricingLadder`, which the vendor plan page renders (the navigation plan chip is its `TierChip`) from merqo's public plan catalog (PayKit stores no prices); the ladder hides the QKit-only Event Pass block, and the plan page's closing line names only the catalog's paid plans, and it shows PayKit copy (headline, Free and Pro card text and its own Free vs Pro rows) rather than the ladder's QKit defaults. Money and time render through its `Money`, `Timestamp`, `formatMoney` and `formatDateTime` (S$ amounts, dates like "7 Nov 2026", all in Singapore time). The dashboard Home, Stats and Reports pages use its `StatTile` (`card`), `DataTable`, `EmptyState`, `ElevatedCard`, `Section` and link-mode `SegmentedControl`. The dashboard also uses its `ConfirmDialog` (inquiry delete), `CopyButton` (booking ID), `downloadCsv` (earnings CSV) and `AsyncSubmitButton` (refund) rather than local copies.
+The public landing is in pre-launch mode, headlined "Get paid by PayNow. Know who has paid.": an "Early access" badge, a hero with a switchable Waiting/Paid/Confirmed pay-card object, a three-step payment story on an iPhone and a vendor tablet (steps follow scroll on wide screens and are tapped through on narrow ones), an "After the payment" sample ledger and report, three FAQ rows linking to `/faq`, a closing "Join the waitlist" CTA, and no published price (pilot notice only, carried by the FAQ rather than a benefit tile). Sign-in and the dashboard stay reachable by direct URL. When signed in, the landing, About and FAQ nav shows a Dashboard link and the shared `LandingAccountNav` (Dashboard link and account menu with Sign out), named from the vendor profile's stall name. Landing surfaces (checkout card, FAQ rows) use one small `rounded-lg` radius and the landing has no glow or background wash, per the shared public page rules. During a festival run (the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs, on Singapore dates) the dashboard and the sign-in page carry festive decorations, and the account menu offers a per-device Subtle, Colour or Off choice; public pages, the counter screen, the admin console and print stay plain. `@merqo/ui` is pinned to merqo-ui commit 6b8a6ea (v0.84.0), which supplies those components and whose `AppLinkProvider` is mounted once in the root layout so its client exports navigate client-side without a `LinkComponent` prop. The pin also supplies the `PricingLadder`, which the vendor plan page renders (the navigation plan chip is its `TierChip`) from merqo's public plan catalog (PayKit stores no prices); the ladder hides the QKit-only Event Pass block, and the plan page's closing line names only the catalog's paid plans, and it shows PayKit copy (headline, Free and Pro card text and its own Free vs Pro rows) rather than the ladder's QKit defaults. Money and time render through its `Money`, `Timestamp`, `formatMoney` and `formatDateTime` (S$ amounts, dates like "7 Nov 2026", all in Singapore time). The dashboard Home, Stats and Reports pages use its `StatTile` (`card`), `DataTable`, `EmptyState`, `ElevatedCard`, `Section` and link-mode `SegmentedControl`. The dashboard also uses its `ConfirmDialog` (inquiry delete), `CopyButton` (booking ID), `downloadCsv` (earnings CSV) and `AsyncSubmitButton` (refund) rather than local copies.
 
 The hosted pay page (`/pay/{id}`) is one compact phone-first column: the seller title and the amount lead, with a small "Paying <business name>" line below (the vendor's payee name, falling back to their inquiry-form business name), reports claim and upload failures inline instead of in toasts, shows a plain retry notice when the payment cannot be loaded, and honours a checkout's `expires_at`: a pending order past it shows "This order has expired" instead of the QR (claimed and confirmed ones are unaffected), with a live "Pay within mm:ss" countdown while it is open. Its body text is 16px at 390px so phones need no zoom. The pay link token is derived from the transaction id with the server-only `PAY_TOKEN_SECRET` (required for hosted pay links), so a repeated checkout returns the same link; changing the secret invalidates every issued link.
 
@@ -75,14 +75,18 @@ calling kit's secret was last actually used, and
 window) rotation process. Provisioning refuses duplicate kit slugs; an existing
 key changes only with the explicit `--rotate` flag. A booking's own detail page can now be printed
 as a customer-facing summary (`bookings/[id]/print-booking-button.tsx`) —
-a view over existing data, not a new invoice/receipt subsystem.
+a view over existing data, not a new invoice/receipt subsystem. A booking payment
+that fails because payment details are not set up says so and links to them, and
+a booking page whose refunds cannot be read offers no refund amount. A
+cancelled or fully paid booking can have the customer's details removed on
+request; amounts, payments and refunds stay.
 
 In production, the Supabase auth cookie is scoped to `.merqo.io`
 (`NEXT_PUBLIC_AUTH_COOKIE_DOMAIN`, `src/lib/supabase/`), so signing in on
 one merqo kit signs you in on the rest. First-run onboarding is a "Get set up"
 checklist at the top of Home (titled "Home"; on phones the bottom bar's More tab is marked current on its sheet's pages) (`src/components/onboarding-checklist.tsx`,
 state from `src/lib/onboarding.ts`) instead of the old spotlight tour, which
-PayKit no longer mounts. A vendor with a payment link or their own QR image has no "Preview your QR" step. A Home tile or list whose read fails says it could not load instead of showing zero or nothing (the Payments nav count and the checklist are hidden), a failed payment-config read never shows the set-up prompt or an empty form, and Home's recent payments carry the same "Refunded" / "Partly refunded" marker as the Payments table. The transaction status badge
+PayKit no longer mounts. A vendor with a payment link or their own QR image has no "Preview your QR" step. A Home tile or list whose read fails says it could not load instead of showing zero or nothing (the Payments nav count and the checklist are hidden), a failed payment-config read never shows the set-up prompt or an empty form, and Home's recent payments carry the same "Refunded" / "Partly refunded" marker, with the refunded amount, as the Payments table and the booking page, on every plan. An unpaid payment of a cancelled booking reads "Booking cancelled" instead of "Awaiting payment". The transaction status badge While the dashboard is open, the Payments count and Home's waiting tile and link refresh every 30 seconds; after three failed checks in a row (or a sign-out) they show as unavailable rather than zero until a newer read succeeds.
 (`src/app/dashboard/transactions/transaction-status-badge.tsx`, built
 on `@merqo/ui`'s shared `StatusBadge` dot+pill shape) carries a persistent
 tap-to-open hint (`@merqo/ui`'s `InfoTooltip`, `trigger="tap"`) explaining
@@ -213,7 +217,10 @@ plan, triage status (reusing `src/lib/vendor-health.ts`'s existing
 transaction/volume/refund-rate metrics by email — same bearer secret and
 email-lookup convention as `vendor-status`. `/api/merqo/vendor-metrics`
 gives the hub vendor dashboard tile the same vendor's collected money, net of
-refunds, and payments waiting to be confirmed. The landing footer matches qkit's exactly (compact single-row
+refunds, and payments waiting to be confirmed. The same response carries an
+optional `overview` for the hub's overview page (sales, refunds, what needs
+doing, upcoming events and whether payments are set up), left out when a read
+fails or is too slow. The landing footer matches qkit's exactly (compact single-row
 wordmark/tagline/copyright/FAQ/sign-in link, no CTA band above it), and the
 landing page's `BackToTop` button matches the cross-kit landing-page
 parity pass.
@@ -352,7 +359,7 @@ its desktop baseline screenshots sit in `docs/superpowers/specs/assets/p1-shell/
 
 Source lives in the `merqo-io` GitHub organization (`github.com/merqo-io/paykit`); `@merqo/ui` installs from `github:merqo-io/merqo-ui`.
 
-`e2e/` holds the Playwright public smoke, auth-guard and signed-in render specs, run with `pnpm test:e2e` (see its own README). `test/client-boundary.test.ts` fails the unit suite when a Server Component passes a function into a client `@merqo/ui` component, which would crash the page at request time.
+`e2e/` holds the Playwright public smoke, auth-guard and signed-in render specs, run with `pnpm test:e2e` (see its own README); the signed-in spec also checks the gap under page headings. `test/client-boundary.test.ts` fails the unit suite when a Server Component passes a function into a client `@merqo/ui` component, which would crash the page at request time.
 
 The `staging-sync` workflow pushes to `staging` with the `merqo-staging-sync` GitHub App token.
 
@@ -372,6 +379,12 @@ Payment screenshots belong to the transaction. A calling kit may attach the cust
 
 The customer can pay on a page PayKit hosts. A calling kit passes `return_url` and `title` (and optionally a readable `payment_reference` for the PayNow bill number) to `POST /api/v1/checkout` and sends the customer to the `pay_url` it answers. `/pay/{transaction_id}?k=<token>` is one of PayKit's two public, unauthenticated pages: the random token in the link is the whole authorization (PayKit keeps only its sha256), `return_url` must be on the kit's registered `kit_api_keys.return_origin`, and the page takes the screenshot and the claim through the same `claimTransaction` as the claim endpoint before sending the customer back. Migration `0024` (applied by hand) adds the columns. See `src/app/pay/[id]/README.md`.
 
+A booking's deposit and balance use the same page, with no return address and the title "Booking deposit" or "Booking balance": the vendor copies the link from the booking page and sends it to the customer. When the customer reports the payment there, the vendor gets a Telegram alert, if Telegram is linked, to check the bank before confirming. An unpaid payment of a cancelled booking shows "do not pay" there instead of the code. A booking is paid long after its checkout, so its PayNow QR is shown, here and on the booking page, with the expiry date of a checkout made now; the stored payload is unchanged, and so are other kits' QRs.
+
+## Changing payment details
+
+Changing saved payment details needs a sign-in from the last 15 minutes. The database enforces it, keeps a masked, append-only history, and the vendor is told: a Telegram alert, a 7-day notice on Home and the history on Payment setup. The first set-up is not gated. A vendor cannot delete their payment config, and a payment QR image in use cannot be overwritten. Migration `0036`; details in `docs/DATA-MODEL.md`.
+
 ## Booking inquiries
 
 An event vendor can take inquiries before there is a booking. On Bookings they set up an inquiry form (business name, an optional link to their own booking terms with a version) and share its public link, `/inquire/{public_id}`, PayKit's second public page. A client sends their name, phone, an optional event date and a message, ticks the vendor's terms when the vendor set some (PayKit records the url, version and time), and sees the PDPA collection notice. There is no marketing consent box. The form shows the terms link without the version number; PayKit still records the version. A honeypot field, a 3 second fill-time check and per-address and per-form rate limits keep bots out. The vendor gets a Telegram alert through merqo's shared vendor bot, works the inquiry from the Inquiries table and converts it into a normal booking. Migration `0025` (applied by hand) adds the tables. Design: `docs/superpowers/specs/2026-10-23-booking-inquiries-design.md`; code: `src/app/inquire/`, `src/app/dashboard/bookings/`. Booking forms and dialogs share `bookings/field.tsx` for labels, S$ money inputs and inline errors.
@@ -382,7 +395,7 @@ An event vendor can take inquiries before there is a booking. On Bookings they s
 
 `src/proxy.ts` sets the CSP (nonce on per-request routes) and `X-Robots-Tag` off production. `src/proxy.test.ts` pins the nonce on the `/auth/*` routes. The admin area requires TOTP MFA; see `src/app/mfa/README.md` and `docs/security/`. The MFA form and the wordmark are thin adapters over the shared `MfaForm` and `Wordmark` from `@merqo/ui`.
 
-Retention: migration 0031 nulls `auth_failures.ip` after 30 days through a daily `pg_cron` job (`purge_auth_failure_ips()`); the failure rows themselves are kept. Migration 0032 queues a payment screenshot's storage path when its `payment_evidence` row is deleted, and the daily Vercel Cron route `/api/cron/proof-storage-drain` (`CRON_SECRET`) removes the object, skipping any path a live evidence row still uses. Migration 0033 grants the service role `select` on `rate_limits` (0001's blanket grant predates the table) so the /admin overview can read rate-limit pressure; writes stay behind `check_rate_limit`.
+Retention: migration 0031 nulls `auth_failures.ip` after 30 days through a daily `pg_cron` job (`purge_auth_failure_ips()`); the failure rows themselves are kept. Migration 0032 queues a payment screenshot's storage path when its `payment_evidence` row is deleted, and the daily Vercel Cron route `/api/cron/proof-storage-drain` (`CRON_SECRET`) removes the object, skipping any path a live evidence row still uses, and answers 500 when work is left behind. Migration 0033 grants the service role `select` on `rate_limits` (0001's blanket grant predates the table) so the /admin overview can read rate-limit pressure; writes stay behind `check_rate_limit`.
 
 ## Database indexes
 
@@ -414,7 +427,7 @@ section tabs that mark the current page via `aria-current`
 
 ## Public pages and the legal gate
 
-The pay and inquiry pages give every dead end a plain next step. A failed merqo terms check still blocks the vendor, but `/legal/accept?reason=unavailable` says the check failed instead of claiming the terms changed. The status read that tells the two apart opts out of Next's fetch memoization, so it sees the row the shared check just wrote.
+The pay and inquiry pages give every dead end a plain next step. When merqo gives no definitive answer (timeout, network error, non-2xx or malformed body), a vendor whose cached acceptance says current and is under 24 hours old is let in. A failed terms check with no such cached row blocks the vendor, and `/legal/accept?reason=unavailable` says the check failed instead of claiming the terms changed. The status read that tells the two apart opts out of Next's fetch memoization, so it sees the row the shared check just wrote.
 
 The ledger, bookings and admin lists share one failed-read card, one link-based pager and one filter select class from `src/components/list/`.
 

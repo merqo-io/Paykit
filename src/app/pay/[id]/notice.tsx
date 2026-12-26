@@ -4,6 +4,11 @@ export const EXPIRED_NOTICE = {
     "The stall stopped holding this order. Do not pay for it. Ask the stall to place it again.",
 } as const;
 
+export const CANCELLED_NOTICE = {
+  title: "This booking was cancelled",
+  detail: "Do not pay. If you already paid, contact the seller.",
+} as const;
+
 // Claimed means the customer's word only, so this must not read as finished:
 // the seller can still decline, and the open page is how the customer hears.
 export function claimedNotice(sellerName: string | null, stale = false) {
@@ -27,7 +32,7 @@ export function confirmedNotice(sellerName: string | null) {
 
 /**
  * The one full-width message the pay page shows when there is no payment to
- * act on (claimed, confirmed, declined after expiry, expired, too many tries, could not load, link not valid).
+ * act on (claimed, confirmed, declined after expiry, expired, cancelled, too many tries, could not load, link not valid).
  * `next` is the buyer's next step when the detail alone doesn't give one. The
  * caller supplies the surrounding `main`.
  */

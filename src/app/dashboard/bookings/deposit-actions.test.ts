@@ -138,6 +138,7 @@ describe("recoverDepositCheckoutAction", () => {
       kitSlug: "paykit",
       orderRef: "booking:" + bookingId + ":deposit",
       amountCents: 30000,
+      hostedPay: { returnUrl: null, title: "Booking deposit" },
     });
   });
   it("handles a rejected checkout without losing the recovery path", async () => {
@@ -155,9 +156,11 @@ describe("recoverDepositCheckoutAction", () => {
       status: 422,
       error: "missing config",
     });
-    expect((await recoverDepositCheckoutAction(bookingId)).status).toBe(
-      "error",
-    );
+    expect(await recoverDepositCheckoutAction(bookingId)).toEqual({
+      status: "error",
+      needsSetup: true,
+      message: "Set up payment details first.",
+    });
     expect(link).not.toHaveBeenCalled();
   });
   it.each([

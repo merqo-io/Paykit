@@ -12,6 +12,7 @@ src/components/nav/               — phone BottomTabBar, MoreSheet and desktop 
 src/components/page-shell.tsx     — PageShell: title/description/action frame and page widths (action anchored above the tab bar below lg)
 src/components/onboarding-checklist.tsx — "Get set up" card on Home (progress, step links, dismiss, set-up state)
 src/app/dashboard/onboarding-actions.ts — best-effort writes: dismissOnboarding, reopenOnboarding, markQrPreviewed
+src/app/api/dashboard/waiting/    — GET the signed-in vendor's payments waiting to be confirmed, polled by the dashboard
 src/lib/onboarding.ts             — pure deriveOnboarding(): step state and card visibility
 src/components/list/              — shared list-page pieces: ListError, UrlPager (link pager), PhoneRow/PhoneList (phone list rows), FILTER_SELECT_CLASS
 src/proxy.ts                      — Supabase session refresh + /dashboard guard (Next 16)
@@ -33,6 +34,9 @@ src/lib/merqo-entitlement-contract.ts, Zod schema of merqo's entitlement push (c
 src/app/api/merqo/entitlement/   , POST receiver for merqo's entitlement push
 src/lib/proof-storage-cleanup.ts  — drains the queue of deleted payment screenshots from Storage
 src/app/api/cron/proof-storage-drain/ — daily Vercel Cron route that runs the drain
+src/lib/recent-sign-in.ts         — 15-minute recent sign-in check on the verified amr claim (UX; the database enforces it)
+src/lib/payout-history.ts         — payment detail change history reads and wording
+src/lib/vendor-alert.ts           — sendVendorAlert(): plain text through merqo's vendor Telegram bot
 src/lib/types.ts                  — type-only barrel over db-types/ (importers use @/lib/types)
 src/lib/db-types/database.ts      — Database interface (tables, RPCs; mirror of supabase/migrations)
 src/lib/db-types/json.ts          — Json type

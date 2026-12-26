@@ -18,7 +18,9 @@ const {
   queryTransactionsMock,
   readVendorPlanMock,
   refundedMock,
+  cancelledBookingsMock,
 } = vi.hoisted(() => ({
+  cancelledBookingsMock: vi.fn(),
   getConfigMock: vi.fn(),
   claimedTxSummaryMock: vi.fn(),
   confirmedTotalsMock: vi.fn(),
@@ -31,6 +33,12 @@ const {
 vi.mock("./transactions/refunded-totals", () => ({
   readRefundedCents: refundedMock,
 }));
+const { readRecentPayoutChangeMock } = vi.hoisted(() => ({
+  readRecentPayoutChangeMock: vi.fn(),
+}));
+vi.mock("@/lib/payout-history", () => ({
+  readRecentPayoutChange: readRecentPayoutChangeMock,
+}));
 vi.mock("@/lib/vendor-entitlement", () => ({
   readVendorPlan: readVendorPlanMock,
 }));
@@ -41,7 +49,9 @@ vi.mock("@/lib/vendor-session", () => ({
       from: (table: string) => ({
         select: () => ({
           eq: () =>
-            table === "vendor_prefs" ? { maybeSingle: maybeSingleMock } : {},
+            table === "vendor_prefs"
+              ? { maybeSingle: maybeSingleMock }
+              : { in: cancelledBookingsMock },
         }),
       }),
     },
@@ -107,6 +117,7 @@ beforeEach(() => {
     data: { tour_seen_at: "2026-01-01T00:00:00Z" },
   });
   confirmedRowsMock.mockResolvedValue(false);
+  readRecentPayoutChangeMock.mockResolvedValue({ ok: true, value: null });
   getConfigMock.mockResolvedValue({ ok: true, config: PAYNOW_CONFIG });
   claimedTxSummaryMock.mockResolvedValue({ count: 0, cents: 0 });
   confirmedTotalsMock.mockResolvedValue(totals());
@@ -386,6 +397,39 @@ describe("DashboardPage", () => {
   });
 });
 
+describe("DashboardPage payment detail change notice", () => {
+  const link = { name: "Check payment details" };
+
+  it("links a recent change to the payment details page", async () => {
+    readRecentPayoutChangeMock.mockResolvedValue({
+      ok: true,
+      value: { changed_at: "2026-12-20T04:00:00Z" },
+    });
+    render(await DashboardPage());
+    expect(screen.getByText(/were changed on/)).toHaveTextContent(
+      /20 Dec 2026/,
+    );
+    expect(screen.getByRole("link", link)).toHaveAttribute(
+      "href",
+      "/dashboard/config",
+    );
+  });
+
+  it("shows nothing when there is no recent change", async () => {
+    render(await DashboardPage());
+    expect(screen.queryByRole("link", link)).not.toBeInTheDocument();
+    expect(screen.queryByText(/recent changes/)).not.toBeInTheDocument();
+  });
+
+  it("says the changes could not load when the read fails", async () => {
+    readRecentPayoutChangeMock.mockResolvedValue({ ok: false });
+    render(await DashboardPage());
+    expect(
+      screen.getByText(/couldn't load recent changes/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Home when a read fails", () => {
   it("says the confirmed tiles could not load instead of showing zero", async () => {
     confirmedTotalsMock.mockResolvedValue(null);
@@ -417,8 +461,8 @@ describe("Home when a read fails", () => {
 
 describe("Home recent payments refunds", () => {
   it.each([
-    [1250, "Refunded"],
-    [200, "Partly refunded"],
+    [1250, "Refunded S$12.50"],
+    [200, "Partly refunded S$2.00"],
   ])("marks %i refunded cents as %s", async (cents, label) => {
     queryTransactionsMock.mockResolvedValue({
       rows: [RECENT_ROW],
@@ -517,5 +561,46 @@ describe("Home when setup or list reads fail", () => {
     render(await DashboardPage());
 
     expect(screen.queryByText("Get set up")).not.toBeInTheDocument();
+  });
+});
+
+describe("Home recent payments of a cancelled booking", () => {
+  const BOOKING_ID = "11111111-1111-4111-8111-111111111111";
+  const show = async (status: string) => {
+    queryTransactionsMock.mockResolvedValue({
+      rows: [
+        {
+          ...RECENT_ROW,
+          status,
+          kit_slug: "paykit",
+          order_ref: `booking:${BOOKING_ID}:balance`,
+        },
+      ],
+      total: 1,
+      failed: false,
+    });
+    render(await DashboardPage());
+  };
+
+  it.each([
+    ["pending", "Booking cancelled"],
+    ["claimed", "Marked paid"],
+  ])("labels a %s payment %s", async (status, label) => {
+    cancelledBookingsMock.mockResolvedValue({
+      data: [{ id: BOOKING_ID }],
+      error: null,
+    });
+    await show(status);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it("keeps Awaiting payment when the booking lookup fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    cancelledBookingsMock.mockResolvedValue({
+      data: null,
+      error: { message: "down" },
+    });
+    await show("pending");
+    expect(screen.getByText("Awaiting payment")).toBeInTheDocument();
   });
 });

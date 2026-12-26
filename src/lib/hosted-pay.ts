@@ -1,6 +1,7 @@
 import type { createServiceClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/api-schemas";
 import { toLookupResponse } from "@/lib/checkout-lookup";
+import { displayQrPayload } from "@/lib/booking-qr";
 import { payTokenKey, payTokenMatches, payTokenSchema } from "@/lib/pay-token";
 import { rateLimitCheck } from "@/lib/rate-limit";
 import type { Transaction, TxStatus } from "@/lib/types";
@@ -78,6 +79,13 @@ async function sellerNameFor(
   return form.data?.business_name?.trim() || null;
 }
 
+function viewOf(row: Transaction): HostedPayment["view"] {
+  const { view } = toLookupResponse(row);
+  return view?.type === "qr"
+    ? { type: "qr", payload: displayQrPayload(row) }
+    : view;
+}
+
 /**
  * Reads one transaction for the hosted pay page, and only for the holder of
  * its pay token. The page has no session and no bearer secret: the token in
@@ -127,7 +135,7 @@ export async function loadHostedPayment(
       sellerName,
       returnUrl: webAddress(row.return_url),
       expiresAt: row.expires_at ?? null,
-      view: toLookupResponse(row).view,
+      view: viewOf(row),
     },
   };
 }

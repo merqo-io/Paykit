@@ -212,6 +212,7 @@ describe("createBookingAction", () => {
       kitSlug: "paykit",
       orderRef: "booking:b1:deposit",
       amountCents: 30000,
+      hostedPay: { returnUrl: null, title: "Booking deposit" },
     });
     expect(recordAuditMock).toHaveBeenCalledWith("v1", "create_booking", "b1", {
       event_date: "2026-12-01",
@@ -292,6 +293,7 @@ describe("createBalanceCheckoutAction", () => {
       kitSlug: "paykit",
       orderRef: "booking:b1:balance",
       amountCents: 70000,
+      hostedPay: { returnUrl: null, title: "Booking balance" },
     });
     expect(serviceLinkMock).toHaveBeenCalledWith("link_booking_balance", {
       p_booking_id: "b1",
@@ -867,5 +869,44 @@ describe("balance checkout failure boundaries", () => {
       "ok",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/dashboard/bookings/b1");
+  });
+});
+
+describe("missing payment details", () => {
+  const NO_CONFIG = { ok: false, status: 422, error: "anything" };
+
+  it("keeps the booking and says payment details come first", async () => {
+    createCheckoutMock.mockResolvedValue(NO_CONFIG);
+    const { createBookingAction } = await import("./actions");
+    const result = await createBookingAction(
+      { status: "idle" },
+      formData(VALID_BOOKING_FIELDS),
+    );
+    expect(result).toMatchObject({
+      status: "ok",
+      needsSetup: true,
+      message: expect.stringContaining("Set up payment details first"),
+    });
+    expect(serviceDeleteMock).not.toHaveBeenCalled();
+  });
+
+  it("says the same on the balance payment", async () => {
+    vendorBookingMaybeSingleMock.mockResolvedValue({
+      data: {
+        id: VALID_BOOKING_ID,
+        status: "deposit_paid",
+        balance_amount_cents: 500,
+        deposit_transaction_id: "t1",
+        balance_transaction_id: null,
+      },
+      error: null,
+    });
+    createCheckoutMock.mockResolvedValue(NO_CONFIG);
+    const { createBalanceCheckoutAction } = await import("./actions");
+    expect(await createBalanceCheckoutAction(VALID_BOOKING_ID)).toEqual({
+      status: "error",
+      needsSetup: true,
+      message: "Set up payment details first.",
+    });
   });
 });

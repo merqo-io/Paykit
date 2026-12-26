@@ -9,7 +9,8 @@ provide authorization.
 - `nav.ts` is the dashboard's single nav config (key, label, icon, href, tier, placement, `showWhen`) plus pure helpers (`navItems`, `isActivePath`, `isLocked`). The phone tab bar, the `lg` rail and the More sheet all read it; `nav.test.ts` covers it.
 
 - `schemas.ts` validates dashboard forms and actions; `api-schemas.ts` validates
-  the peer-kit API. Monetary values are integer cents. `types.ts` is a type-only barrel over `db-types/`, which mirrors the
+  the peer-kit API. `removeCustomerDetailsInputSchema` checks the booking id for
+  removing a customer's details. Monetary values are integer cents. `types.ts` is a type-only barrel over `db-types/`, which mirrors the
   migration schema and RPC signatures: `database.ts` holds the `Database`
   interface, and `vendor.ts`, `payments.ts`, `bookings.ts`, `admin.ts` and
   `json.ts` hold the row types and aliases it uses.
@@ -55,7 +56,8 @@ provide authorization.
   on `payment_evidence` deletes, migration 0032), skips and clears queue rows whose path a live
   evidence row still uses, clears the rows that
   succeeded and counts an attempt on the rest (capped at 5). Never throws;
-  returns `{ removed, failed }`. Called by `/api/cron/proof-storage-drain`.
+  returns `{ removed, failed }`, plus `incomplete: true` when the run stopped
+  early. Called by `/api/cron/proof-storage-drain`, which answers 500 for either.
 - `merqo-auth.ts` also exports `cronBearerOk` (constant-time `CRON_SECRET` check).
 - `ledger-proof.ts` — `transactionIdsWithProof` (which ledger rows have a
   screenshot, via the vendor session) and `loadVendorProof` (ownership check,
@@ -109,9 +111,15 @@ provide authorization.
   itself, for the endpoint and the pay page alike. Stores the screenshot
   before the claim commits, moves `pending` to `claimed` with a guarded
   update (also filtered by `audit.scopedKitSlug` when the caller is a kit),
-  writes the audit row and schedules the callback and, for a Pro or Event Pass vendor only, the amount
+  writes the audit row and schedules the callback, the booking claim alert and, for a Pro or Event Pass vendor only, the amount
   check (an unreadable plan counts as Free). An
   already claimed or confirmed transaction is answered as it stands.
+- `booking-claim-alert.ts`: `scheduleBookingClaimAlert(supabase, tx)` tells the
+  vendor by Telegram (`sendVendorAlert`, after the response) that a booking
+  deposit or balance was reported as paid. Only for payments `bookingIdOf`
+  matches; a calling kit alerts its own vendors. The customer's name is read
+  from the booking by id and vendor, and reads "A customer" when it cannot be.
+  `bookingClaimAlertText` is plain text with no link.
 - `hosted-pay.ts` — `loadHostedPayment(supabase, id, token)`: the one read of
   a transaction on a caller's say-so alone. Not found for a bad id or token,
   an unknown id, a transaction with no pay page or another token; the same
@@ -143,7 +151,8 @@ provide authorization.
   failed read skips that attempt. `recordOpsEvent` gets one
   `payment_callback_failed` per callback that could not be delivered, with the
   last failure as its code (`http_<status>`, `timeout` or `network_error`), or
-  `callback_lookup_failed` (the `kit_api_keys` read failed) or
+  `callback_lookup_failed` (the `kit_api_keys` read failed),
+  `callback_invalid_url` (the address was refused) or
   `callback_config_incomplete` (only one of the two columns is set).
   `schedulePaymentStatusCallback(tx)` registers it with
   `after`, so it runs once the response has gone out. The body is a hint: the
@@ -154,18 +163,19 @@ provide authorization.
   `0025`), `publicIdSchema` (16 lowercase hex) and `inquiryStatusUpdateSchema`
   (only `contacted` or `declined`; `converted` is set by conversion).
 - `inquiries.ts`: the public form's server side, on the service client:
-  `loadPublicForm(supabase, publicId)` (enabled forms only, null for anything
-  else), `inquiryAllowed(supabase, ip, publicId)` (`INQUIRY_LIMITS`: 5 per
+  `loadPublicForm(supabase, publicId)` (enabled forms only; a null form for
+  anything else, `ok: false` for a failed read), `inquiryAllowed(supabase, ip, publicId)` (`INQUIRY_LIMITS`: 5 per
   address per 10 minutes, then 30 per form per hour; fails open with the
   limiter), `submitInquiry(supabase, form, input, now?)` (refuses
   `terms_required`, snapshots the terms from the server-read form, alerts
   after the insert), `MIN_FILL_MS` and `formRenderedAt()`.
-- `inquiry-alert.ts`: `sendInquiryAlert(vendorId, name, eventDate)` posts to
-  merqo's `POST /api/merqo/notify-vendor` with `MERQO_CUSTOMER_SECRET`; never
-  throws, sends nothing without the secret. `inquiryAlertText` is plain text
+- `inquiry-alert.ts`: `sendInquiryAlert(vendorId, name, eventDate)` sends
+  through `sendVendorAlert` (merqo's `POST /api/merqo/notify-vendor` with
+  `MERQO_CUSTOMER_SECRET`); never throws, sends nothing without the secret. `inquiryAlertText` is plain text
   with no link, so a forged inquiry cannot put one in front of the vendor.
 - `inquiry-inbox.ts`: vendor-session reads: `getInquiryForm`,
-  `listOpenInquiries` (newest first, converted left out), `getInquiry`,
+  `listOpenInquiries` (newest first, converted left out, open
+  and declined capped apart, null on a failed read), `getInquiry`,
   `getInquiryForBooking`.
 - `inquiry-link.ts`: `linkInquiryToBooking(vendorId, inquiryId, bookingId)`,
   `server-only`: marks an unlinked inquiry converted, on the service role,
@@ -211,6 +221,8 @@ admin gate before invoking it. `auditLog({ action, since, before, page, pageSize
 `metrics.ts`, `merqo-vendor-activity.ts` and `merqo-vendor-metrics.ts` derive hub
 payloads (the last one net of refunds and limited to today on Free);
 `merqo-paynow-id.ts` normalizes the vendor PayNow proxy merqo uses for trial dedupe.
+`merqo-overview.ts` reads and builds the optional `overview` of the vendor-metrics
+response, returning null when any read fails.
 `ops-events.ts` holds `recordOpsEvent(supabase, e)`, which writes one
 `ops_events` row and never throws, and `summarizeIncidents(supabase, vendorId,
 sinceHours = 72)`, which groups written events with claims still `claimed`
@@ -228,7 +240,22 @@ falling back to the transaction's Singapore creation date for unlinked checkouts
 records, not profit or tax submissions. `earnings-csv.ts` escapes customer text
 that could become a spreadsheet formula (via `@merqo/ui`'s `csvCell`, plus a guard for formulas behind leading whitespace).
 
-`booking-status.ts` provides dashboard-only due badges. `plan-view.ts` derives
+`cancelled-booking.ts` labels an unpaid payment of a cancelled booking:
+`paymentLabelStatus` turns only `pending` into `cancelled`, and
+`readCancelledPaymentIds` finds those payments by their
+`booking:<id>:deposit|balance` reference in one RLS-scoped query (none on a
+failed read).
+
+`booking-pay-link.ts` holds the neutral pay page titles of booking payments and
+rebuilds their `/pay` paths from the derived token (`readBookingPayPaths`, null
+where the stored hash does not match; server only). `hosted-booking.ts`
+(`readHostedBookingState`) tells the public pay page whether an unpaid booking
+payment's booking is cancelled or unreadable. `booking-qr.ts`
+(`displayQrPayload`) gives a booking payment's PayNow payload a current expiry
+date for display on `/pay` and the booking page; the stored row is untouched.
+
+`booking-status.ts` provides dashboard-only due badges, counted in Singapore
+calendar days. `plan-view.ts` derives
 the Free/Pro label (a local map, because `@merqo/ui`'s `tierLabel` is client-only) and transaction-count copy; the plan page renders merqo's
 catalog separately. `merqoBaseUrl()` comes from `@merqo/ui/kit-api` (`MERQO_BASE_URL`,
 default `https://www.merqo.io`), shared by the merqo callers. `vendor-entitlement.ts` reads the
@@ -242,8 +269,9 @@ mocked tests do not verify its database locking.
 
 `vendor-session.ts` establishes the vendor session and current legal acceptance.
 `admin.ts` establishes team authorization. `legal-gate.ts` validates merqo's
-legal-status response and caches it briefly; lookup failures fail closed, but a
-cache write failure is logged and ignored. `legalStatus` tells a stale acceptance
+legal-status response and caches it briefly; lookup failures fail closed, except
+that a cached current acceptance under 24 hours old stands when merqo gives no
+answer, and a cache write failure is logged and ignored. `legalStatus` tells a stale acceptance
 from a failed check (recent `is_current=false` row, 30 s clock skew allowed;
 the row read opts out of Next fetch memoization so it sees the fresh upsert), and
 `requireCurrentLegalAcceptance(email, returnTo?)` sends an outage to
@@ -309,3 +337,9 @@ The profile name schema message reads "Business name is required".
 Removed or made module-private by the knip sweep: the unused `z.infer` `*Input` types in `schemas.ts` and `inquiry-schemas.ts` (deleted), `MAX_INPUT_PIXELS`, `WrittenKind`, `ServiceClient` and `VendorActivityMetric`. `metrics.ts` takes `MS_PER_DAY` from `utils.ts`.
 
 `landing-nav-user.ts` is the public-page nav identity: `landingNavUser(supabase, user)` reads the stall name through `getOrCreateVendorProfile` and maps it with `toNavUser`; a failed lookup falls back to the auth user's name or email. Covered by `landing-nav-user.test.ts`.
+
+`recent-sign-in.ts` reads the verified `amr` claim and applies the database's 15-minute recent sign-in rule, for what the vendor is shown only.
+
+`payout-history.ts` reads `payout_change_history` (a failed read is `ok: false`, never an empty list) and words the masked method and the change alert.
+
+`vendor-alert.ts`: `sendVendorAlert(vendorId, message)` posts plain text to merqo's vendor Telegram bot with a 5 s timeout and never throws; the inquiry and payment-change alerts use it.

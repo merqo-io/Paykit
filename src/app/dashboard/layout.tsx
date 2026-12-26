@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { accountLabel } from "@merqo/ui";
 import { getVendorSession } from "@/lib/vendor-session";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
@@ -6,15 +7,29 @@ import { getOrCreateVendorProfile } from "@/lib/merqo-vendor-profile";
 import { signOutAction } from "@/app/actions/auth";
 import { SiteFooter } from "@/components/site-footer";
 import { claimedTxCount } from "@/lib/transactions";
-import { DashboardNav, DashboardRail, DashboardTabBar } from "./dashboard-nav";
+import { safeNextPath } from "@/lib/return-to";
+import { REQUEST_PATH_HEADER } from "@/lib/supabase/middleware";
+import {
+  DashboardFestiveBackdrop,
+  DashboardFestiveStrip,
+  DashboardNav,
+} from "./dashboard-nav";
+import { LiveDashboardRail, LiveDashboardTabBar } from "./live-nav";
+import { requestReadAt } from "./request-read-at";
+import { WaitingProvider } from "./waiting-provider";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const { supabase, user } = await getVendorSession();
+  // Without the path, the legal gate here would drop the page's deep link.
+  const requestPath = (await headers()).get(REQUEST_PATH_HEADER);
+  const { supabase, user } = await getVendorSession(
+    safeNextPath(requestPath) ?? undefined,
+  );
   // Started before the profile reads so the tab-bar badge adds no round trip.
+  const readAt = requestReadAt();
   const waitingPromise = claimedTxCount(user.id);
   const [plan, profile] = await Promise.all([
     readVendorPlan(supabase, user.id),
@@ -27,6 +42,9 @@ export default async function DashboardLayout({
   // no schema change needed.
   const rawAvatar = user.user_metadata?.avatar_url;
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar : null;
+
+  // One instant for every decoration, so the server HTML already holds them.
+  const now = new Date().toISOString();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -57,17 +75,24 @@ export default async function DashboardLayout({
           vendorName={accountLabel(user, profile.stall_name)}
           avatarUrl={avatarUrl}
           plan={plan ?? "free"}
+          now={now}
         />
       </div>
-      <div className="mx-auto flex w-full max-w-7xl flex-1">
-        <DashboardRail plan={plan ?? "free"} waitingCount={waiting} />
-        {/* Bottom padding clears the fixed phone tab bar (3.5rem) and any
-            anchored page action above it, plus the home-indicator inset. */}
-        <main className="min-w-0 flex-1 px-5 py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-7">
-          {children}
-        </main>
-      </div>
-      <DashboardTabBar plan={plan ?? "free"} waitingCount={waiting} />
+      <DashboardFestiveStrip now={now} />
+      <WaitingProvider count={waiting} readAt={readAt}>
+        <div className="mx-auto flex w-full max-w-7xl flex-1">
+          <LiveDashboardRail plan={plan ?? "free"} />
+          {/* Bottom padding clears the fixed phone tab bar (3.5rem) and any
+            anchored page action above it, plus the home-indicator inset.
+            A flex column so the festive pattern can fill the room under a
+            short page. */}
+          <main className="flex min-w-0 flex-1 flex-col px-5 py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-7 print:block">
+            {children}
+            <DashboardFestiveBackdrop now={now} />
+          </main>
+        </div>
+        <LiveDashboardTabBar plan={plan ?? "free"} />
+      </WaitingProvider>
       <div className="hidden lg:contents print:hidden">
         <SiteFooter />
       </div>

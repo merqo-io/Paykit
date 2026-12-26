@@ -665,3 +665,38 @@ describe("PayPanel after a claim", () => {
     expect(checkingText()).not.toContain(STUCK);
   });
 });
+
+describe("PayPanel for a cancelled booking", () => {
+  const heading = () =>
+    screen.queryByRole("heading", { name: "This booking was cancelled" });
+
+  it.each([false, true])(
+    "switches when the status poll says so (claimed: %s)",
+    async (initialClaimed) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      statusMock.mockResolvedValue({
+        status: "pending",
+        returnUrl: null,
+        cancelled: true,
+      });
+      panel(QR, "Booking deposit", null, { initialClaimed });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(heading()).toBeInTheDocument();
+      expect(screen.queryByTitle("PayNow QR code")).not.toBeInTheDocument();
+    },
+  );
+
+  it("switches when the claim is refused as cancelled", async () => {
+    claimMock.mockResolvedValue({
+      success: false,
+      error: "cancelled",
+      cancelled: true,
+    });
+    panel(QR, "Booking deposit");
+    await attach(shot());
+    await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
+    await waitFor(() => expect(heading()).toBeInTheDocument());
+  });
+});

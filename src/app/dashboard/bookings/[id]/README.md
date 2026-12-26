@@ -16,23 +16,40 @@ links remain links and uploaded QR images remain images. Unknown older pointer
 checkouts show an unavailable-instructions message instead of guessing their
 original display type. A displayed instruction is not payment verification.
 
+Each card shows a received payment's refunded amount (`RefundedNote`), including
+on a cancelled booking; if refunds cannot be read the card shows no amount and
+the page says so. An unpaid payment of a cancelled booking is badged "Booking
+cancelled".
+
 ## Controls
 
 - `recover-deposit-button.tsx` retries deposit setup for a saved booking whose
-  initial checkout or guarded link failed.
+  initial checkout or guarded link failed; when payment details are missing its
+  error toast links to `/dashboard/config`.
 - `create-balance-checkout-button.tsx` requests the balance after deposit setup,
-  while no balance is linked.
+  while no balance is linked. When payment details are missing its error toast
+  links to `/dashboard/config`.
 - `cancel-booking-dialog.tsx` allows cancellation and optional refund bookkeeping.
+  When refunds cannot be read the page says so and the dialog offers no amount.
   Its refund field appears when exactly one linked transaction is confirmed;
   otherwise refunds remain available from the transaction page.
 - `reschedule-booking-dialog.tsx` edits event and balance-due dates.
 - The booking ID row uses `booking-id-copy.tsx`, a client wrapper around `CopyButton` from `@merqo/ui` that toasts on clipboard failure, so vendors can copy the identifier for QKit booth linking.
+- `payment-link.tsx` shows on a deposit or balance that is `pending` on a live
+  booking: "Copy payment link" for its hosted `/pay` page, or "Create payment
+  link" for one without (`pay-link-actions.ts`, which writes only the pay page
+  columns, so the QR and amount stay). The server rebuilds the link
+  (`@/lib/booking-pay-link`); the browser adds this site's origin.
+- The QR on an unpaid payment is drawn with a current expiry date
+  (`@/lib/booking-qr`).
 - `print-booking-button.tsx` prints the summary; action controls are print-hidden.
 
 Cancelled bookings hide mutation controls. Every action revalidates its inputs
 and ownership; visibility is not authorization. Dialog tests cover successful
 close/reset and failed-submit retention. Page/display tests cover missing rows,
 control eligibility, checkout kinds and legacy fallback.
+
+The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
 
 ## Tab title
 
@@ -78,3 +95,11 @@ The booking detail page sits in `PageContainer` from `@merqo/ui` at the `form` w
 Each payment card shows the shared `TransactionStatusBadge`. An active booking's pending payment has "Mark as paid" and a claimed one "Review payment", both opening `/dashboard/confirm/[id]` and hidden in print. The QR, image or link shows only while the payment is `pending` on a booking that is not cancelled (`isStillToBePaid`, which the page also uses to decide which QR to render): a `claimed` customer has already paid and a `confirmed` payment is received. A cancelled booking keeps only "Review payment" for a claimed payment (the money may have arrived) and says to check for it.
 
 The cancel dialog hints the largest refund (amount less earlier refunds) and rejects a bigger one inline.
+
+## Removing customer details
+
+A cancelled or fully paid booking with no claimed payment offers "Remove
+customer details" (`customer-details-removal.tsx`,
+`remove-customer-details-dialog.tsx`). `removal-check.ts` asks the database
+whether a received payment is still unrefunded (also warned when unreadable)
+or a refund reason was typed. Once removed, the page shows the date instead.

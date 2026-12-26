@@ -6,6 +6,43 @@ const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
 const USER_ID = "6df824a1-9da2-4608-ad13-2400a9114ec0";
 const USER_EMAIL = "e2e-vendor@merqo.test";
+const BOOKING_ID = "0b7a3c52-3f43-4c0e-9d0d-1f6f0a5b7c11";
+const INQUIRY_ID = "9c1d5e74-6a2b-4f7e-8d3a-2b4c6e8f0a13";
+
+// One row each, only so that the two detail pages render instead of a 404.
+const BOOKING = {
+  id: BOOKING_ID,
+  vendor_id: USER_ID,
+  customer_name: "Smoke Customer",
+  customer_phone: "+6591234567",
+  event_date: "2027-03-01",
+  total_amount_cents: 20000,
+  deposit_amount_cents: 5000,
+  balance_amount_cents: 15000,
+  balance_due_date: "2027-02-22",
+  status: "pending_deposit",
+  deposit_transaction_id: null,
+  balance_transaction_id: null,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+  customer_details_removed_at: null,
+};
+const INQUIRY = {
+  id: INQUIRY_ID,
+  vendor_id: USER_ID,
+  customer_name: "Smoke Customer",
+  customer_phone: "+6591234567",
+  event_date: "2027-03-01",
+  message: "Are you free on this date?",
+  status: "new",
+  terms_url: null,
+  terms_version: null,
+  terms_accepted_at: null,
+  booking_id: null,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+  customer_details_removed_at: null,
+};
 
 // The `error.tsx` boundaries carry no `data-error-boundary` marker, so they are
 // found by their titles.
@@ -27,22 +64,24 @@ test.describe("signed-in render smoke", () => {
 
   let server: Server;
   let listening = false;
+  // The stand-in reads this on each request, so a test can add rows.
+  const tables: Record<string, unknown[]> = {
+    admins: [{ user_id: USER_ID }],
+    // A fresh cached answer: without it the legal gate asks merqo, fails
+    // closed and sends every dashboard route to /legal/accept.
+    legal_check_state: [
+      {
+        email: USER_EMAIL,
+        checked_at: new Date().toISOString(),
+        is_current: true,
+      },
+    ],
+  };
 
   test.beforeAll(async () => {
     const url = new URL(SUPABASE_URL);
     server = startSupabaseMock({
-      tables: {
-        admins: [{ user_id: USER_ID }],
-        // A fresh cached answer: without it the legal gate asks merqo, fails
-        // closed and sends every dashboard route to /legal/accept.
-        legal_check_state: [
-          {
-            email: USER_EMAIL,
-            checked_at: new Date().toISOString(),
-            is_current: true,
-          },
-        ],
-      },
+      tables,
       // The dashboard layout reads the profile, so a null answer crashes it.
       rpc: {
         get_or_create_vendor_profile: {
@@ -127,6 +166,51 @@ test.describe("signed-in render smoke", () => {
     expect(redirected).toEqual([]);
     expect(failures).toEqual([]);
     expect(notFound).toEqual([]);
+  });
+
+  // A `space-y-*` parent spaces its children with their bottom margins, so a
+  // header with its own margin zeroed sits flush against the next element.
+  test("page headings keep a gap below them", async ({
+    context,
+    page,
+    baseURL,
+  }) => {
+    const { name, value } = signedInCookie(SUPABASE_URL);
+    await context.addCookies([
+      { name, value, url: baseURL ?? "http://localhost:3000" },
+    ]);
+    tables.bookings = [BOOKING];
+    tables.inquiries = [INQUIRY];
+
+    const routes = [
+      "/dashboard/plan",
+      "/dashboard/profile",
+      `/dashboard/bookings/${BOOKING_ID}`,
+      `/dashboard/bookings/inquiries/${INQUIRY_ID}`,
+      "/admin",
+      "/admin/activity",
+      "/admin/vendors",
+    ];
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const route of routes) {
+        await page.goto(route);
+        const header = page.locator("header:has(h1)");
+        await expect(header).toBeVisible();
+        const gap = await header.evaluate((element) => {
+          let next = element.nextElementSibling;
+          while (next && next.getClientRects().length === 0) {
+            next = next.nextElementSibling;
+          }
+          if (!next) return null;
+          return (
+            next.getBoundingClientRect().top -
+            element.getBoundingClientRect().bottom
+          );
+        });
+        expect.soft(gap, `${route} at ${width}px`).toBeGreaterThanOrEqual(24);
+      }
+    }
   });
 
   test("a password-only admin session is sent to /mfa", async ({

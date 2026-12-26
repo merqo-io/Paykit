@@ -7,6 +7,7 @@ import { getVendorSession } from "@/lib/vendor-session";
 // eslint-disable-next-line no-restricted-imports -- RLS has no client policy for this write; the caller is verified first
 import { createServiceClient } from "@/lib/supabase/server";
 import { createCheckout } from "@/lib/checkout";
+import { BOOKING_PAY_TITLE } from "@/lib/booking-pay-link";
 import { readVendorPlan } from "@/lib/vendor-entitlement";
 import {
   createBookingInputSchema,
@@ -17,28 +18,34 @@ import {
 import { recordAudit } from "@/lib/admin-audit";
 import { linkInquiryToBooking } from "@/lib/inquiry-link";
 import { inquiryStatusUpdateSchema } from "@/lib/inquiry-schemas";
+import { NEEDS_SETUP_STATUS } from "./needs-setup-status";
 
 export type BookingActionState = {
   status: "idle" | "ok" | "error";
   message?: string;
+  /** The vendor's payment details are missing or incomplete, so retrying alone cannot work. */
+  needsSetup?: boolean;
 };
 
 const KIT_SLUG = "paykit";
 
-/** Creates the deposit checkout and links it to the booking; false if either step fails. */
+/** Creates the deposit checkout and links it to the booking. */
 async function linkDepositCheckout(
   vendorId: string,
   bookingId: string,
   amountCents: number,
-): Promise<boolean> {
+): Promise<"linked" | "needs_setup" | "failed"> {
   try {
     const checkout = await createCheckout({
       vendorId,
       kitSlug: KIT_SLUG,
       orderRef: `booking:${bookingId}:deposit`,
       amountCents,
+      hostedPay: { returnUrl: null, title: BOOKING_PAY_TITLE.deposit },
     });
-    if (!checkout.ok) return false;
+    if (!checkout.ok) {
+      return checkout.status === NEEDS_SETUP_STATUS ? "needs_setup" : "failed";
+    }
     const service = await createServiceClient();
     const { data: linked, error: linkError } = await service.rpc(
       "link_booking_deposit",
@@ -48,10 +55,10 @@ async function linkDepositCheckout(
         p_transaction_id: checkout.transaction_id,
       },
     );
-    return !linkError && Boolean(linked);
+    return !linkError && linked ? "linked" : "failed";
   } catch {
     console.error("createBookingAction: deposit checkout unavailable");
-    return false;
+    return "failed";
   }
 }
 
@@ -115,13 +122,21 @@ export async function createBookingAction(
 
   await linkSourceInquiry(user.id, formData.get("inquiry_id"), booking.id);
 
-  const depositLinked = await linkDepositCheckout(
+  const deposit = await linkDepositCheckout(
     user.id,
     booking.id,
     parsed.data.deposit_amount_cents,
   );
-  if (!depositLinked) {
+  if (deposit !== "linked") {
     revalidatePath("/dashboard/bookings");
+    if (deposit === "needs_setup") {
+      return {
+        status: "ok",
+        needsSetup: true,
+        message:
+          "Booking saved. Set up payment details first, then open it to create the deposit payment.",
+      };
+    }
     return {
       status: "ok",
       message: "Booking saved. Open it and retry the deposit payment.",
@@ -193,8 +208,16 @@ export async function createBalanceCheckoutAction(
       kitSlug: KIT_SLUG,
       orderRef: `booking:${booking.id}:balance`,
       amountCents: booking.balance_amount_cents,
+      hostedPay: { returnUrl: null, title: BOOKING_PAY_TITLE.balance },
     });
     if (!checkout.ok) {
+      if (checkout.status === NEEDS_SETUP_STATUS) {
+        return {
+          status: "error",
+          needsSetup: true,
+          message: "Set up payment details first.",
+        };
+      }
       return {
         status: "error",
         message: "Could not create the balance payment. Try again.",

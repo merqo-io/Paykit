@@ -8,9 +8,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An unpaid booking deposit or balance has a hosted pay link: "Copy payment link" on the booking page. The customer pays on `/pay` and reports it with a screenshot. A payment made before this has "Create payment link". Once a booking is cancelled, the link of an unpaid payment says not to pay and takes no claim, and the confirm page labels it "Booking cancelled". A booking's PayNow QR is shown with a current expiry date, so a bank app does not refuse it days later. The pay page's not-found and retry messages ask the seller for a new link or QR.
+
+- Payment setup shows when your payment details last changed and the recent changes (masked). Home shows a notice for 7 days after a change, and you get a Telegram alert if Telegram is linked.
+- Changing saved payment details now needs a sign-in from the last 15 minutes, enforced by the database (`0036`). Vendors can no longer delete their payment config, and a payment QR image in use cannot be overwritten.
+- A cancelled or fully paid booking now has "Remove customer details", for a customer who asks to be forgotten: it removes their name, phone, the linked inquiry's message and payment screenshots and keeps amounts, dates, payments, refunds and any typed cancellation reason. Migration `0037` must be applied before this is deployed.
+- Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the header, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on public pages, on the counter screen, on admin pages or in print.
 - `GET /api/merqo/vendor-metrics` gives merqo's vendor dashboard tile the vendor's collected money (net of refunds) and confirmed payments for the last 7 days (today on Free), plus payments waiting to be confirmed.
+
+- A customer who reports a booking deposit or balance as paid now triggers a Telegram alert to the vendor, if Telegram is linked, asking them to check their bank before confirming.
+
 - `GET /api/merqo/vendor-activity` returns a `paynow` field (`{ uen, mobile }` normalized, or `null` without a payment config) so merqo can block repeat 30-day Pro trials by PayNow ID.
 - `POST /api/v1/checkout` takes an optional `payment_reference` (`A-Z`, `0-9` and dash, up to 25 characters) that becomes the PayNow QR bill number, so a vendor can match a bank notification to an order. Without it the QR still carries `order_ref`.
+- `GET /api/merqo/vendor-metrics` also returns an optional `overview` for merqo's business overview page: sales and refunds for today, yesterday and (Pro) the last 7 days, to-dos (payments to confirm, new inquiries, balances due), the next three booked events and whether payment setup is done. It is left out if any of its reads fails.
 
 ### Removed
 
@@ -18,19 +28,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A signed-in vendor writing to the database directly can now change only a booking's event and balance-due dates, or cancel it (migration `0037`).
+- Bumped @merqo/ui to 0.84.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which PayKit does not use.
+- When merqo gives no answer to the legal-acceptance check, a vendor whose cached acceptance is current and under 24 hours old stays in instead of being sent to the accept page (from @merqo/ui 0.84.0).
 - Bumped `@merqo/ui` to 0.81.0: SkeletonReveal, Input/Textarea `showCount`, skeleton `delayMs`, StatTile `animateValue`; TabsList sliding indicator, popovers scale from their trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
 - Bumped `@merqo/ui` to 0.80.0: the founders offer on the plan page now reads "Limited spots" with no count, cap or end date.
 
 ### Fixed
 
+- Page headings on Plan, Profile, a booking, an inquiry and the admin pages no longer touch the card or control below them.
 - The `GET /api/v1/checkout?order_ref=` lookup now has its own rate limit of 180 requests a minute, so a kit's background lookups are less likely to delay payment confirmations.
 - The Reports page (`/dashboard/reports`, both tabs) loads again instead of showing "This page didn't load" for every vendor.
 - Refunds are now taken off the earnings report, its CSV, the revenue chart, the Free revenue summary and Home's confirmed totals, against the date of the refunded payment. The CSV columns are now `Date,Customer,Revenue (SGD),Refunded (SGD),Net (SGD)`.
 - A payment-status callback that times out, hits a network error or gets a 408, 429 or 5xx is now retried twice (after 1 and 3 seconds) with the transaction's current status, so one bad request no longer leaves the kit showing a paid order as unpaid. A failed `kit_api_keys` lookup or a half-configured callback is now recorded as a `payment_callback_failed` event too.
+- The plan page's plan cards now link to the merqo account ("Choose <plan>"), except the plan you are on.
+- The payment screenshot dialog now announces loading, the amount hint and duplicate warnings to screen readers.
+- The `proof-storage-drain` cron now answers 500 when a deletion fails or the run stops early, so Vercel shows the run as failed.
+- A payment-status callback whose address is refused, or whose settings lookup throws, is now recorded as a `payment_callback_failed` event.
 - A failed Google sign-in or recovery link now logs its reason on the server (`/auth/callback`); the page shown to the user is unchanged.
 - Home and Payments gaps: vendors with a payment link or their own QR image can finish the set-up checklist (the PayNow QR preview step is no longer counted for them); a failed read shows "Could not load" on Home (tiles, recent payments, refunds and payment method) and in the Payments list (refunds), hides the Payments count and the checklist, and on Payment setup shows an error instead of an empty form, rather than looking like zero, nothing or no setup; Home's recent payments mark refunds; the ledger's screenshot dialog says when the reused-screenshot check could not run; and the landing page says Free shows the last 30 days and that search, full history, full reports and CSV download are on paid plans.
 - A signed-out vendor who opens a link to a dashboard page, such as a booking, now lands on that page after signing in instead of the dashboard home.
 - Opening the password reset page without a valid link now says the link has expired instead of asking you to check your connection.
+- Payment states no longer mislead: Free vendors see the refund marker on Payments too, the marker shows the refunded amount (also on the booking page, including cancelled bookings), and an unpaid payment of a cancelled booking reads "Booking cancelled" instead of "Awaiting payment" on Home, Payments and the booking page.
 - Cancelling a booking with a refund the payment cannot cover no longer cancels it and drops the refund: the amount, payment and plan are checked first, and the dialog shows the largest amount. A refund asked for on an already cancelled booking says it was not saved.
 - A cancelled booking no longer shows a QR, image or payment link for a payment that has not been received.
 - A booking no longer shows a payment QR, image or link once the customer says they paid or the payment is received, including after the booking is cancelled. A claimed payment on a cancelled booking now asks the vendor to check if the money arrived.
@@ -40,6 +59,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The plan page's closing line under "What paid plans add" now names only paid catalog plans, so it no longer reads "Free and Pro both include everything in PayKit." when the catalog includes Free.
 - The pay page stays live after "I've paid" when there is no return address: it says the seller is checking, then shows that the payment was received, or that the seller could not confirm it (do not pay again) and lets the customer send another screenshot. The warning stays after a reload, including for an expired order and for customers who come back after a return address. It no longer tells the customer they can close the page before the seller has answered.
 - The plan page now shows PayKit copy: a payments headline, PayKit Free and Pro card text and a Free vs Pro table of payment features, instead of the QKit defaults.
+- A booking or balance payment that fails because payment details are not set up now says so and links to the settings, instead of only asking to retry, including on "Retry deposit payment".
+- The balance-due badge counts days in Singapore time, so it is no longer a day off before 08:00.
+- The inquiry count no longer includes declined inquiries, and a failed load says so instead of "No open inquiries".
+- A public inquiry form that cannot be read asks the customer to try again instead of showing "not found".
+- When a booking's refunds cannot be read, the page says so and Cancel booking no longer offers a full refund.
+- A dashboard deep link is kept when the vendor has to accept updated terms first, and the terms pages use the stricter redirect check.
+
+- On the dashboard, the Payments badge and Home's "Waiting for you to confirm" tile and link now update by themselves (checked every 30 seconds) when a customer reports a payment, without a reload.
 
 ### Security
 

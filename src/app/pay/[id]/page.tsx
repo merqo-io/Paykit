@@ -9,9 +9,14 @@ import {
   loadHostedPayment,
   wasDeclinedByVendor,
 } from "@/lib/hosted-pay";
+import {
+  readHostedBookingState,
+  type HostedBookingState,
+} from "@/lib/hosted-booking";
 import { isHostedExpired } from "@/lib/hosted-expiry";
 import { clientIp } from "@/lib/rate-limit";
 import {
+  CANCELLED_NOTICE,
   confirmedNotice,
   DeclinedExpiredNotice,
   EXPIRED_NOTICE,
@@ -47,9 +52,16 @@ function RetryNotice() {
     <PageNotice
       title="Could not load payment"
       detail="Refresh this page in a moment. If you have already paid, do not pay again."
-      next="Still not loading? Ask the stall to show a new QR."
+      next="Still not loading? Ask the seller for a new link or QR."
     />
   );
+}
+
+// What replaces the payment when its booking does not allow collecting it.
+function bookingNotice(state: HostedBookingState) {
+  if (state === "unavailable") return <RetryNotice />;
+  if (state === "cancelled") return <PageNotice {...CANCELLED_NOTICE} />;
+  return null;
 }
 
 // The expired notice says "do not pay", which is wrong for someone whose
@@ -106,6 +118,11 @@ export default async function PayPage({ params, searchParams }: Props) {
     if (payment.status === "confirmed")
       return <PageNotice {...confirmedNotice(payment.sellerName)} />;
   }
+
+  const blocked = bookingNotice(
+    await readHostedBookingState(supabase, read.row),
+  );
+  if (blocked) return blocked;
 
   const declined =
     payment.status === "pending"
