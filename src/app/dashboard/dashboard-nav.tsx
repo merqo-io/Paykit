@@ -61,10 +61,20 @@ export function DashboardFestiveStrip({ now }: { now: string }) {
 }
 
 // The pattern bleeds to both window edges, which from `lg` would paint over the
-// side rail, so the clip leaves a slot the width of the rail (`w-56`) that ends
-// at `main`'s left padding (`px-5`).
-const CLEAR_OF_RAIL =
-  "lg:[clip-path:polygon(-100vmax_-100vmax,-15.25rem_-100vmax,-15.25rem_200vmax,-1.25rem_200vmax,-1.25rem_-100vmax,calc(100%+100vmax)_-100vmax,calc(100%+100vmax)_200vmax,-100vmax_200vmax)]";
+// side rail (`w-56`, beside `main`'s `px-5`). The side margins reach from this
+// box up to the top of `main`, so:
+// - The clip cuts a slot for the rail that starts further above the box than any
+//   page is tall. Beside the margins it runs on to the content, where a narrow
+//   strip of them would otherwise show; below them it ends at the rail's border.
+// - Left of the rail the pattern fades out as it does beside the content. That
+//   takes one mask on the left margin and one on the pattern below the content
+//   (the first child), where the rail starts at half the page less `max-w-7xl`.
+const CLEAR_OF_RAIL = [
+  "lg:[clip-path:polygon(-100vmax_-999999px,-15.25rem_-999999px,-15.25rem_200vmax,-1.25rem_200vmax,-1.25rem_1.75rem,0_1.75rem,0_-999999px,calc(100%+100vmax)_-999999px,calc(100%+100vmax)_200vmax,-100vmax_200vmax)]",
+  "lg:[&>[data-festive-side=left]]:[mask-image:linear-gradient(to_right,black_calc(100%_-_19.25rem),transparent_calc(100%_-_16rem))]",
+  "lg:[&>div:first-child]:[mask-image:linear-gradient(transparent_1.75rem,black_4rem),linear-gradient(to_right,black_calc(50%_-_44rem),transparent_calc(50%_-_40.75rem),transparent_calc(50%_-_40rem),black_0)]",
+  "lg:[&>div:first-child]:[mask-composite:intersect]",
+].join(" ");
 
 export function DashboardFestiveBackdrop({ now }: { now: string }) {
   return useIsPlainPage() ? null : (
