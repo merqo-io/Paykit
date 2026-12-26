@@ -7,7 +7,7 @@ import {
 } from "@/lib/admin-data";
 import { PageHeader, Section, StatTile, formatMoney } from "@merqo/ui";
 import { pctChange } from "@/lib/utils";
-import { RecentActivityTable } from "./recent-activity-table";
+import { RecentActivityTable } from "@/app/admin/recent-activity-table";
 
 export const metadata: Metadata = {
   title: "Admin overview",
@@ -25,7 +25,7 @@ export default async function AdminOverviewPage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-5 py-8">
+    <main className="mx-auto w-full max-w-5xl space-y-8 px-5 py-7">
       <PageHeader responsive title="Overview" />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

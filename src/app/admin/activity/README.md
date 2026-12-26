@@ -2,41 +2,26 @@
 
 ## Purpose
 
-Admin activity console — the read-only viewer over `admin_audit`,
-the trail `recordAudit()` has written since `0006_paykit_admin.sql` but
-that, until this folder existed, no page ever read back.
+Read-only viewer over `admin_audit`, on the shared `AdminActivityPage`.
 
 ## Contents
 
-- `page.tsx` — `AdminActivityPage`: `requireAdmin()`, then reads one page
-  (25 rows) of `admin_audit` via `auditLog()` (`@/lib/admin-data`), which
-  applies the action and Singapore-day range filters, orders newest first and
-  counts in SQL, so every entry is searchable and there is no row cap. Actor
-  resolves to email, falling back to the raw `admin_id`; `detail`'s jsonb
-  renders as a flat `key: value` list (`None` for null). A failed read shows a
-  retry state, not the empty state; a page past the end redirects to the last.
-- The action filter `<select>` uses the ledger filters' select style at 44px.
-- `activity-section.tsx` — `ActivitySection`: client component (`columns` are
-  render callbacks) over the shared `DataTable`. Each target links to
-  `/admin/vendors?q=<target>` because `AuditLogTable` renders targets as text.
-  Action labels come from `../action-labels.ts`.
+- `page.tsx`: parses the URL (action, Singapore-day range, page, `?vendor=`)
+  and reads one page through `listAudit()` (`src/lib/admin-activity.ts`), which
+  filters, orders and counts in SQL. A failed read shows the failed state; a
+  page past the end offers the last page. A failed stall name read only adds a
+  notice to the description.
+- `loading.tsx`: the shared skeleton.
 
-The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
+`?vendor=` matches rows where the vendor is the target or the actor, the same
+query as the vendor page. A value that is not a UUID gives an empty log. Only a
+vendor target with a payment config links to a vendor page; booking and
+transaction ids are text under the action.
 
 ## Tab title
 
-`page.tsx` exports `metadata.title = "Activity"`, which the root layout's `%s | paykit` template turns into "Activity | PayKit". `src/app/page-titles.test.ts` checks it.
+`page.tsx` exports `metadata.title = "Activity"`.
 
 ## Parent
 
 [admin](../README.md)
-
-Page chrome here (PageHeader) comes from `@merqo/ui`; PayKit keeps no local copy.
-
-The action select uses `FILTER_SELECT_CLASS` (with a `sm:w-56` override); paging and the failed-read card are the shared `UrlPager` and `ListError` from `@/components/list/`.
-
-Timestamps display through `Timestamp` (or `formatDate`/`formatDateTime`) from `@merqo/ui`, always in Asia/Singapore so server and client render identically (no hydration mismatch).
-
-Paging for this page is covered by `activity-paging.dom.test.tsx` (boundary links, second-page rows, filters kept in links, past-the-end redirect) alongside `activity-page.dom.test.tsx`.
-
-The Target link is a 44px tap target (`inline-flex min-h-11 items-center`).

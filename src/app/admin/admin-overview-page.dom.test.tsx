@@ -26,6 +26,7 @@ vi.mock("@/lib/admin-data", () => ({
     {
       id: "t1",
       vendor_id: "v1",
+      vendor_href: "/admin/vendors/v1",
       email: "kopitiam@example.com",
       kit_slug: "qkit",
       amount_cents: 500,
@@ -35,6 +36,7 @@ vi.mock("@/lib/admin-data", () => ({
     {
       id: "t2",
       vendor_id: "v2",
+      vendor_href: null,
       email: "bakery@example.com",
       kit_slug: "loopkit",
       amount_cents: 900,
@@ -44,7 +46,7 @@ vi.mock("@/lib/admin-data", () => ({
   ]),
 }));
 
-import AdminOverviewPage from "./page";
+import AdminOverviewPage from "./(overview)/page";
 
 describe("AdminOverviewPage", () => {
   it("renders platform totals and recent activity", async () => {
@@ -90,6 +92,7 @@ describe("AdminOverviewPage", () => {
       {
         id: "t3",
         vendor_id: "v3",
+        vendor_href: null,
         email: null,
         kit_slug: "qkit",
         amount_cents: 100,
@@ -115,6 +118,7 @@ describe("AdminOverviewPage", () => {
     render(await AdminOverviewPage());
     expect(
       screen.getByText("kopitiam@example.com").closest("a"),
-    ).toHaveAttribute("href", "/admin/vendors?q=v1");
+    ).toHaveAttribute("href", "/admin/vendors/v1");
+    expect(screen.getByText("bakery@example.com").closest("a")).toBeNull();
   });
 });

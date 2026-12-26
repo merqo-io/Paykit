@@ -41,7 +41,7 @@ merqo's `GET /api/merqo/vendor-activity` also returns the vendor's normalized Pa
 own refund (`issueRefundAction`) is recorded too, merqo's own
 `POST /api/merqo/vendor-provision` push-provisioning call is logged under a
 `merqo_system` actor sentinel (see `src/app/api/merqo/vendor-provision/README.md`),
-it's now readable via the `/admin/activity` tab (a `DataTable` with a vendor link per target, filtered and paged in the database;
+it's now readable via the `/admin/activity` tab (filtered and paged in the database, also by vendor;
 see `src/app/admin/activity/README.md`), and the table is
 append-only at the grant level (`service_role` can no longer `UPDATE`/
 `DELETE` it, only `SELECT`/`INSERT`) — see `src/app/admin/README.md` and
@@ -64,7 +64,7 @@ only), with the
 `kit_slug` when resolvable, never the secret — surfaced on the admin
 Overview as a 24h failed-auth count alongside rate-limit pressure. The QKit-only vendor config and booking status reads validate the URL id as a UUID before the kit check, so a rejected read never logs an unvalidated id. Every
 vendor also gets a per-vendor health triage (`attention`/`stuck`/`quiet`/
-`new`/`healthy`, `src/lib/vendor-health.ts`) shown on `/admin/vendors`,
+`new`/`healthy`, `src/lib/vendor-health.ts`) shown on `/admin/vendors` and on each vendor's `/admin/vendors/[id]` page,
 gated on refund-rate anomalies and confirmed-transaction recency; the
 Overview also gained a 30-day refund stat and 7d/30d trend deltas on
 revenue/volume. Server-side error tracking
@@ -141,9 +141,8 @@ since none passed kit context. `legal/accept/actions.ts`'s recorded
 month/line tables and the admin vendors table now render via `@merqo/ui`'s
 shared `DataTable` instead of a hand-rolled `<table>`/shadcn `Table` — same
 columns and cell content, just the shared shell. Because `DataTable` ships
-as a Client Component, `/admin/vendors` renders it through a `"use client"`
-`VendorsTable` wrapper (`src/app/admin/vendors/README.md`) so its `cell`/
-`getRowKey` function props never cross the Server → Client boundary directly. Below 640px the Payments, Bookings and Inquiries tables reflow into tap-to-expand phone list rows (`src/components/list/phone-row.tsx`) by CSS alone; the tables are unchanged from 640px up. The dashboard nav's
+as a Client Component, a page that passes it `cell`/`getRowKey` function props
+does so from a `"use client"` wrapper. Below 640px the Payments, Bookings and Inquiries tables reflow into tap-to-expand phone list rows (`src/components/list/phone-row.tsx`) by CSS alone; the tables are unchanged from 640px up. The dashboard nav's
 account menu also passes `switchKits` via `@merqo/ui`'s `getSwitchKits("paykit")`
 helper (qkit/loopkit/StockKit, resolved to their real `<kit>.merqo.io`
 domains as of v0.14.1 — v0.14.0 had pointed at each kit's `-sg.vercel.app`
@@ -201,7 +200,7 @@ in `paykit.vendor_entitlements` and gates Pro features on the cache (paid and
 unexpired, or an event pass running). The dashboard's Plan page shows the
 current plan, links to the Merqo account (`/dashboard`, where each kit's plan card lives) and, for Free, lists what paid plans add. The dashboard home shows the SGD amount waiting to be confirmed, today's and this month's confirmed amounts, and the five most recent payments. Its amount tiles are the shared `StatTile` (`card`), not the deprecated `StatCard`. A Merqo-team-only admin console
 (`/admin`, gated by an `admins` allow-list) shows platform-wide stats and a
-read-only per-vendor plan column. Free sees the last 30 days of payments (search, status and date filters and
+read-only vendor list with a status filter, a page per vendor and a per-vendor activity filter, on the shared `@merqo/ui` admin templates. Free sees the last 30 days of payments (search, status and date filters and
 pagination on the payments list are Pro; Free sees a note counting
 the older payments it hides, though a claimed payment still waiting for the vendor to confirm stays listed however old it is; the window is enforced in the database by migration `0035`, not only in the page) and
 today and yesterday totals; weekly and monthly revenue, earnings, CSV export, automatic confirmation and refund tracking need a paid plan. `/api/merqo/vendor-status` (merqo hub's own vendor-active/plan
@@ -279,7 +278,7 @@ the optional prop and let the component's own fallback render (this is
 what `/dashboard/plan` and `/dashboard/profile` did before the shared
 page header replaced their `BackButton`), or move the props into a `"use client"` wrapper that owns them
 (`reports/earnings/earnings-tables.tsx` for `DataTable`'s `cell`/
-`getRowKey`, matching the existing `admin/vendors` `VendorsTable`).
+`getRowKey`).
 The full incident writeup lives in qkit at
 `docs/meta/2026-09-18-social-links-backbutton-rsc-crash-aar.md`, and
 `../merqo-ui/docs/usage-matrix.md` records which kit uses which export.
@@ -415,8 +414,8 @@ Timestamps are shown through `formatSgtDate` and `formatSgtDateTime` in `src/lib
 
 `eslint.config.mjs` consumes the shared `@merqo/ui/eslint` preset (comment and directive hygiene, size and complexity limits, no colour literals or em dashes in `src`). `eslint.config.test.ts` asserts the key rules stay at `error`. Colour literals are allowed only in `src/lib/brand-mark.ts` and `src/app/global-error.tsx`. `src/lib/types.ts` re-exports the domain types in `src/lib/db-types/`; those hand-maintained `*.ts` files are updated by hand after each migration. The mutation gate skips type-only `src/lib/db-types/`. The `/supabase-migrate` skill applies migrations but never touches types.
 
-The `/admin` pages share the dashboard's `PageHeader` and `EmptyState`, with
-section tabs that mark the current page via `aria-current`
+The `/admin` pages use the shared `@merqo/ui` admin frame and page templates,
+checked by `checkAdminContract` and the `merqoAdminAccess` lint rule
 (`src/app/admin/README.md`).
 
 `package.json` no longer lists `clsx`, `tailwind-merge` or `class-variance-authority`; class composition comes from `@merqo/ui/primitives`. It also drops the unused `@eslint/eslintrc` and `@tailwindcss/typography` dev dependencies.
@@ -429,11 +428,11 @@ section tabs that mark the current page via `aria-current`
 
 The pay and inquiry pages give every dead end a plain next step. When merqo gives no definitive answer (timeout, network error, non-2xx or malformed body), a vendor whose cached acceptance says current and is under 24 hours old is let in. A failed terms check with no such cached row blocks the vendor, and `/legal/accept?reason=unavailable` says the check failed instead of claiming the terms changed. The status read that tells the two apart opts out of Next's fetch memoization, so it sees the row the shared check just wrote.
 
-The ledger, bookings and admin lists share one failed-read card, one link-based pager and one filter select class from `src/components/list/`.
+The ledger and bookings lists share one failed-read card, one link-based pager and one filter select class from `src/components/list/`.
 
 A deep link into the vendor dashboard survives the login and legal gates: every dashboard page passes its own path and query to `getVendorSession` as `returnTo`, and a stale terms acceptance goes to `/legal/accept?next=...`.
 
-The `/admin/activity` paging links and boundaries are pinned by `src/app/admin/activity/activity-paging.dom.test.tsx` (listed in `CHANGELOG.md`).
+The `/admin` pages are tested over an in-memory database (`test/fake-admin-db.ts`) in `src/app/admin/admin-pages.dom.test.tsx`.
 
 The landing phone mockups use rem font sizes, so the dashboard text-size adjuster scales them like the rest of the page.
 
