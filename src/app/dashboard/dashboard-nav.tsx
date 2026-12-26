@@ -60,15 +60,10 @@ export function DashboardFestiveStrip({ now }: { now: string }) {
   return useIsPlainPage() ? null : <FestiveStrip now={now} />;
 }
 
-// The pattern bleeds to both window edges, which from `lg` would paint over the
-// side rail (`w-56`, beside `main`'s `px-5`). The side margins reach from this
-// box up to the top of `main`, so:
-// - The clip cuts a slot for the rail that starts further above the box than any
-//   page is tall. Beside the margins it runs on to the content, where a narrow
-//   strip of them would otherwise show; below them it ends at the rail's border.
-// - Left of the rail the pattern fades out as it does beside the content. That
-//   takes one mask on the left margin and one on the pattern below the content
-//   (the first child), where the rail starts at half the page less `max-w-7xl`.
+// Keeps the pattern off the side rail from `lg`. The slot starts higher than any
+// page is tall (the side margins reach the top of `main`), runs on to the content
+// beside them and ends at the rail's border below them. The masks fade the two
+// parts that reach left of the rail, which starts at half the page less `max-w-7xl`.
 const CLEAR_OF_RAIL = [
   "lg:[clip-path:polygon(-100vmax_-999999px,-15.25rem_-999999px,-15.25rem_200vmax,-1.25rem_200vmax,-1.25rem_1.75rem,0_1.75rem,0_-999999px,calc(100%+100vmax)_-999999px,calc(100%+100vmax)_200vmax,-100vmax_200vmax)]",
   "lg:[&>[data-festive-side=left]]:[mask-image:linear-gradient(to_right,black_calc(100%_-_19.25rem),transparent_calc(100%_-_16rem))]",
