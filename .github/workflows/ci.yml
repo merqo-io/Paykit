@@ -104,7 +104,12 @@ jobs:
     timeout-minutes: 60
     # PRs only, scoped to the src/lib files the PR touches. Advisory: the
     # Stryker config sets break=null, so a low score never fails the check.
-    if: github.event_name == 'pull_request'
+    # staging -> main promotions are skipped: each change was already
+    # mutation-tested on its own PR, and a whole promotion can exceed the
+    # job's time limit.
+    if: >-
+      github.event_name == 'pull_request' &&
+      !(github.base_ref == 'main' && github.head_ref == 'staging')
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
