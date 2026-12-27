@@ -91,17 +91,21 @@ from (values
   ('old-new', 'new', null, interval '-1 day'),
   ('old-contacted', 'contacted', null, interval '-1 day'),
   ('old-declined', 'declined', null, interval '-1 day'),
+  ('old-converted', 'converted', null, interval '-1 day'),
   ('recent-new', 'new', null, interval '1 day'),
   ('old-booked', 'converted', '00380000-0000-0000-0000-0000000000b1',
-   interval '-1 day')
+   interval '-1 day'),
+  ('old-booked-contacted', 'contacted',
+   '00380000-0000-0000-0000-0000000000b1', interval '-1 day')
 ) as t(name, s, booking, shift);
 
-select is(paykit.purge_unbooked_inquiries(), 3,
+select is(paykit.purge_unbooked_inquiries(), 4,
   'returns the number of inquiries deleted');
 select results_eq(
   $$ select customer_name from paykit.inquiries order by customer_name $$,
-  $$ values ('old-booked'::text), ('recent-new'::text) $$,
-  'old unbooked new, contacted and declined go; recent and booked stay');
+  $$ values ('old-booked'::text), ('old-booked-contacted'::text),
+            ('recent-new'::text) $$,
+  'old unbooked inquiries go whatever their status; recent and linked stay');
 select is(
   (select count(*)::int from paykit.bookings
     where id = '00380000-0000-0000-0000-0000000000b1'), 1,
