@@ -29,6 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Mutation testing no longer runs on `staging` to `main` promotion pull requests, since each change was already tested on its own pull request. It still runs on feature and hotfix pull requests.
 - A signed-in vendor writing to the database directly can now change only a booking's event and balance-due dates, or cancel it (migration `0037`).
 - Bumped @merqo/ui to 0.85.1: the legal pages move to version 2026-12-27, which discloses the encrypted database backups and fixes brand casing.
 - Bumped @merqo/ui to 0.85.0: during a festival run the dashboard background pattern also runs down the side margins on wide screens, fading out before the content and the side rail.
@@ -39,6 +40,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Admin header shows a single Admin pill, and the Overview shows the Free and
+  Pro split under Vendors so its five tiles fill every row.
 - Page headings on Plan, Profile, a booking, an inquiry and the admin pages no longer touch the card or control below them.
 - The `GET /api/v1/checkout?order_ref=` lookup now has its own rate limit of 180 requests a minute, so a kit's background lookups are less likely to delay payment confirmations.
 - The Reports page (`/dashboard/reports`, both tabs) loads again instead of showing "This page didn't load" for every vendor.

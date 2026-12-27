@@ -30,6 +30,8 @@ itself, the husky/gitleaks/CI config) count as "enforcement layer" —
 `verify-harness.sh` hashes each guarded path at committed HEAD and fails if it differs from the
 recorded `origin_hash`.
 
+An intentional edit to a guarded file, including `.github/workflows/ci.yml`, must refresh that file's `origin_hash` in the same change. Commit the edit, have a human run `regen-harness.sh`, then commit `harness.json`. `bash .claude/verify-harness.sh` checks the result, and both CI and husky's `pre-push` run it.
+
 `.harness-base/` mirrors the seeded harness files and holds no READMEs; the CI README-freshness gate skips it.
 
 `AGENTS.md` keeps only a summary of this harness; the full reference is `docs/meta/ai-harness-reference.md`. After `AGENTS.md` changes, its `origin_hash` in `harness.json` must be updated.

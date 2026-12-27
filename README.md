@@ -199,7 +199,7 @@ each vendor's entitlement to `POST /api/merqo/entitlement`; paykit caches it
 in `paykit.vendor_entitlements` and gates Pro features on the cache (paid and
 unexpired, or an event pass running). The dashboard's Plan page shows the
 current plan, links to the Merqo account (`/dashboard`, where each kit's plan card lives) and, for Free, lists what paid plans add. The dashboard home shows the SGD amount waiting to be confirmed, today's and this month's confirmed amounts, and the five most recent payments. Its amount tiles are the shared `StatTile` (`card`), not the deprecated `StatCard`. A Merqo-team-only admin console
-(`/admin`, gated by an `admins` allow-list) shows platform-wide stats and a
+(`/admin`, gated by an `admins` allow-list) shows platform-wide stats (the Vendors tile carries the Free and Pro split) and a
 read-only vendor list with a status filter, a page per vendor and a per-vendor activity filter, on the shared `@merqo/ui` admin templates. Free sees the last 30 days of payments (search, status and date filters and
 pagination on the payments list are Pro; Free sees a note counting
 the older payments it hides, though a claimed payment still waiting for the vendor to confirm stays listed however old it is; the window is enforced in the database by migration `0035`, not only in the page) and

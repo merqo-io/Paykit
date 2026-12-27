@@ -73,6 +73,13 @@ describe("AdminOverviewPage", () => {
     expect(screen.getByText("S$99.00")).toBeInTheDocument();
   });
 
+  it("shows the plan split under Vendors instead of separate plan tiles", async () => {
+    render(await AdminOverviewPage());
+    expect(screen.getByText("2 Free, 2 Pro")).toBeInTheDocument();
+    expect(screen.queryByText("Free plan")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pro plan")).not.toBeInTheDocument();
+  });
+
   it("renders the Security stat block", async () => {
     render(await AdminOverviewPage());
     expect(screen.getByText("Security")).toBeInTheDocument();

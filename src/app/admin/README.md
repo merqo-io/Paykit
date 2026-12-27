@@ -12,8 +12,9 @@ read-only; there are no staff write actions.
 - `vendors/`: the vendor list and the per-vendor page.
 - `activity/`: the `admin_audit` log.
 - `admin-chrome.tsx`: client wrapper over the shared `AdminShell`: wordmark,
-  Admin badge, the tabs `adminTabs` derives from `src/lib/admin-manifest.ts`,
-  the server-bound sign-out form and the Next link adapter.
+  the tabs `adminTabs` derives from `src/lib/admin-manifest.ts`,
+  the server-bound sign-out form and the Next link adapter. The "Admin" pill is
+  the shell's default; passing a `badge` element would nest a second pill.
 - `layout.tsx`: gates every `/admin` route with `requireAdmin()`, then renders
   `AdminChrome`.
 - `recent-activity-table.tsx`: the Overview's recent payments, a `DataTable` in

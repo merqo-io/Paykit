@@ -15,7 +15,9 @@ export default function AdminLoading() {
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-10 w-72" />
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StatTileSkeleton className="col-span-2 lg:col-span-1" />
+        <StatTileSkeleton />
         <StatTileSkeleton />
         <StatTileSkeleton />
         <StatTileSkeleton />

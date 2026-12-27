@@ -36,6 +36,15 @@ describe("AdminLayout", () => {
     expect(screen.getByText("page body")).toBeInTheDocument();
   });
 
+  it("shows exactly one Admin pill, with no badge nested inside it", async () => {
+    requireAdminMock.mockResolvedValue({ user: {} });
+    render(await AdminLayout({ children: <p>page body</p> }));
+    const labels = screen.getAllByText("Admin");
+    expect(labels).toHaveLength(1);
+    expect(labels[0]).toHaveClass("bg-muted");
+    expect(labels[0]?.closest('[data-slot="badge"]')).toBeNull();
+  });
+
   it("renders nothing when the admin gate rejects (unauthenticated, non-admin or aal1)", async () => {
     requireAdminMock.mockRejectedValue(new Error("NEXT_REDIRECT"));
     await expect(AdminLayout({ children: <p>secret</p> })).rejects.toThrow(
