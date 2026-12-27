@@ -6,11 +6,10 @@ import AdminLoading from "./(overview)/loading";
 describe("AdminLoading", () => {
   it("keeps the main landmark and announces loading to assistive tech", () => {
     render(<AdminLoading />);
-    expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "true");
     const statuses = screen.getAllByRole("status");
     expect(statuses).toHaveLength(9);
     for (const status of statuses) {
-      expect(status).toHaveAttribute("aria-busy", "true");
       expect(status).toHaveTextContent("Loading");
     }
   });
