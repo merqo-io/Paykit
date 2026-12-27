@@ -8,7 +8,8 @@ read-only; there are no staff write actions.
 
 ## Contents
 
-- `(overview)/`: the Overview page and its loading skeleton.
+- `(overview)/`: the Overview page and its loading skeleton. Every page uses
+  the shared template's wide width, so the tabs share one left edge.
 - `vendors/`: the vendor list and the per-vendor page.
 - `activity/`: the `admin_audit` log.
 - `admin-chrome.tsx`: client wrapper over the shared `AdminShell`: wordmark,

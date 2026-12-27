@@ -300,9 +300,8 @@ function displayName(
 }
 
 /**
- * Every vendor with a payment config and its health, most urgent first (ties
- * keep the newest signup on top). Status is derived from the whole ledger, so
- * the list and the overview both read all of it and can never disagree.
+ * Every vendor with its health, most urgent first, then newest signup. The list
+ * and the overview share this read, so their statuses cannot disagree.
  */
 async function readVendorRows(supabase: ServiceClient) {
   const [vendors, transactions, refunds, stalls, plansRes, users] =
