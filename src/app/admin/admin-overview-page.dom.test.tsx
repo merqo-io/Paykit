@@ -76,6 +76,21 @@ describe("AdminOverviewPage", () => {
     expect(screen.getByText("qkit")).toBeInTheDocument();
   });
 
+  it("puts each metric's value under its own label", async () => {
+    render(await AdminOverviewPage());
+    for (const [label, value] of [
+      ["Vendors", "4"],
+      ["Transactions", "120"],
+      ["Confirmed, 7 days", "12"],
+      ["Confirmed volume, 30 days", "S$2,500.00"],
+      ["Refunds, 30 days", "3"],
+    ]) {
+      expect(screen.getByText(label).nextElementSibling).toHaveTextContent(
+        new RegExp(`^${value.replace("$", "\\$")}$`),
+      );
+    }
+  });
+
   it("names each metric's period and says the change in words", async () => {
     render(await AdminOverviewPage());
     expect(screen.getByText("All time")).toBeInTheDocument();

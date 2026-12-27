@@ -245,6 +245,34 @@ describe("vendorTriage", () => {
     });
   });
 
+  it("names a single overflow vendor in the singular", async () => {
+    db.tables.vendor_payment_config = Array.from(
+      { length: OVERVIEW_ATTENTION_LIMIT + 1 },
+      (_, n) => config(id(n), 10),
+    );
+    const flagged = Array.from({ length: OVERVIEW_ATTENTION_LIMIT }, (_, n) =>
+      id(n),
+    );
+    db.tables.transactions = flagged.map((vendorId, n) =>
+      tx(`a${n}`, vendorId),
+    );
+    db.tables.refunds = flagged.flatMap((_, n) =>
+      [1, 2, 3].map((r) => ({
+        id: `r${n}-${r}`,
+        transaction_id: `a${n}`,
+        created_at: daysAgo(1),
+      })),
+    );
+
+    const { attention } = await vendorTriage();
+
+    expect(attention.at(-1)).toEqual({
+      id: "more-stuck",
+      title: "See the 1 stuck vendor",
+      href: "/admin/vendors?status=stuck",
+    });
+  });
+
   it("throws on a failed read, so it cannot read as nothing to do", async () => {
     db.errors.transactions = { message: "boom" };
     await expect(vendorTriage()).rejects.toThrow();

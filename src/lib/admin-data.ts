@@ -447,12 +447,20 @@ export async function vendorTriage(): Promise<VendorTriage> {
   for (const status of ["attention", "stuck"] as const) {
     const more = hidden.filter(({ row }) => row.status === status).length;
     if (more === 0) continue;
+    const total = counts[status];
+    const titles = {
+      attention:
+        total === 1
+          ? "See the 1 vendor that needs attention"
+          : `See all ${total} vendors that need attention`,
+      stuck:
+        total === 1
+          ? "See the 1 stuck vendor"
+          : `See all ${total} stuck vendors`,
+    };
     attention.push({
       id: `more-${status}`,
-      title:
-        status === "attention"
-          ? `See all ${counts[status]} vendors that need attention`
-          : `See all ${counts[status]} stuck vendors`,
+      title: titles[status],
       href: adminVendorListHref("/admin/vendors", {
         q: "",
         status,
