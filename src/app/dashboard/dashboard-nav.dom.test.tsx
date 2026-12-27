@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ActionResult } from "@merqo/ui/kit-api";
-import { DashboardNav, DashboardTabBar } from "./dashboard-nav";
+import {
+  DashboardFestiveBackdrop,
+  DashboardNav,
+  DashboardTabBar,
+} from "./dashboard-nav";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -76,6 +80,54 @@ describe("DashboardNav festive switch", () => {
     await openMenu();
     expect(screen.getByRole("menuitem", { name: /Theme/ })).toBeInTheDocument();
     expect(row()).toBeNull();
+  });
+});
+
+describe("DashboardFestiveBackdrop", () => {
+  // jsdom lays nothing out, so the rail's edges are checked from the classes.
+  const backdrop = () => {
+    vi.setSystemTime(CHRISTMAS_DAY);
+    const { container } = render(
+      <DashboardFestiveBackdrop now={CHRISTMAS_DAY.toISOString()} />,
+    );
+    return container.querySelector('[data-festive="backdrop"]')!;
+  };
+  const clipPoints = () =>
+    backdrop()
+      .className.match(/lg:\[clip-path:polygon\(([^\]]*)\)\]/)![1]
+      .split(",")
+      .map((point) => point.split("_"));
+
+  it("clips nothing at the top of a long page, where the side margins reach", () => {
+    const tops = clipPoints()
+      .map(([, y]) => y)
+      .filter((y) => y.startsWith("-"));
+    expect(tops).not.toHaveLength(0);
+    for (const y of tops) {
+      expect(y).toMatch(/^-\d+px$/);
+      expect(parseInt(y, 10)).toBeLessThanOrEqual(-100_000);
+    }
+  });
+
+  it("clears the rail, and the gutter beside it while the margins run", () => {
+    // `w-56` plus `px-5` is -15.25rem to -1.25rem; 0 is the content edge.
+    expect(clipPoints().slice(1, 7)).toEqual([
+      ["-15.25rem", "-999999px"],
+      ["-15.25rem", "200vmax"],
+      ["-1.25rem", "200vmax"],
+      ["-1.25rem", "1.75rem"],
+      ["0", "1.75rem"],
+      ["0", "-999999px"],
+    ]);
+  });
+
+  it("fades the pattern left of the rail, and finds the parts it styles", () => {
+    const box = backdrop();
+    expect(box.className).toContain("lg:[&>[data-festive-side=left]]:[mask-");
+    expect(box.className).toContain("lg:[&>div:first-child]:[mask-composite:");
+    // The library's markup: the first child is the pattern below the content.
+    expect(box.firstElementChild?.tagName).toBe("DIV");
+    expect(box.firstElementChild).not.toHaveAttribute("data-festive-side");
   });
 });
 

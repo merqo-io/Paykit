@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The staff `/admin` portal follows the shared admin standard: the same Overview, Vendors and Activity as the other kits, a new page per vendor, a status filter and a per-vendor activity filter. It stays read-only. Audit rows no longer show reasons or other typed text, only amounts, dates and flags.
 - An unpaid booking deposit or balance has a hosted pay link: "Copy payment link" on the booking page. The customer pays on `/pay` and reports it with a screenshot. A payment made before this has "Create payment link". Once a booking is cancelled, the link of an unpaid payment says not to pay and takes no claim, and the confirm page labels it "Booking cancelled". A booking's PayNow QR is shown with a current expiry date, so a bank app does not refuse it days later. The pay page's not-found and retry messages ask the seller for a new link or QR.
 
 - Payment setup shows when your payment details last changed and the recent changes (masked). Home shows a notice for 7 days after a change, and you get a Telegram alert if Telegram is linked.
@@ -29,6 +30,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - A signed-in vendor writing to the database directly can now change only a booking's event and balance-due dates, or cancel it (migration `0037`).
+- Bumped @merqo/ui to 0.85.0: during a festival run the dashboard background pattern also runs down the side margins on wide screens, fading out before the content and the side rail.
 - Bumped @merqo/ui to 0.84.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which PayKit does not use.
 - When merqo gives no answer to the legal-acceptance check, a vendor whose cached acceptance is current and under 24 hours old stays in instead of being sent to the accept page (from @merqo/ui 0.84.0).
 - Bumped `@merqo/ui` to 0.81.0: SkeletonReveal, Input/Textarea `showCount`, skeleton `delayMs`, StatTile `animateValue`; TabsList sliding indicator, popovers scale from their trigger, DataTable long-token wrapping, 44px PricingLadder toggle.

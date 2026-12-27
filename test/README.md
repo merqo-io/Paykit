@@ -15,6 +15,8 @@ guards against migration drift. Most tests live co-located under `src/`
   `vitest.config.ts`'s own `testTimeout`) — the default 1s/5s pair was too
   tight for this suite's size under full-run load, causing unrelated tests to
   flake on `waitFor`/`findBy*` timeouts rather than a real assertion failure.
+- `fake-admin-db.ts`: in-memory service client for the admin data and page
+  tests; it applies filters and ranges and records selected columns.
 - `contract/` — HTTP API contract test (mirrors merqo's qkit-metrics
   precedent). See its own README.
 - `db/` — regex-presence guards against migration drift. See its own README.

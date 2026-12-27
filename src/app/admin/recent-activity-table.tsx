@@ -10,7 +10,7 @@ import {
 } from "@merqo/ui";
 import { Badge } from "@merqo/ui/primitives";
 import type { TxStatus } from "@/lib/types";
-import { listHref } from "@/app/admin/list-params";
+import { TX_STATUS_LABELS } from "@/app/admin/tx-status";
 
 export type RecentActivityRow = {
   id: string;
@@ -20,13 +20,7 @@ export type RecentActivityRow = {
   amount_cents: number;
   status: TxStatus;
   created_at: string;
-};
-
-// API status values are unchanged; only the displayed wording differs.
-const STATUS_LABELS: Record<TxStatus, string> = {
-  pending: "Awaiting payment",
-  claimed: "Marked paid",
-  confirmed: "Received",
+  vendor_href: string | null;
 };
 
 // `columns` holds `cell` render callbacks, so `DataTable` has to be rendered
@@ -34,14 +28,17 @@ const STATUS_LABELS: Record<TxStatus, string> = {
 const columns: DataTableColumn<RecentActivityRow>[] = [
   {
     header: "Vendor",
-    cell: (tx) => (
-      <Link
-        href={listHref("/admin/vendors", { q: tx.vendor_id })}
-        className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
-      >
-        {tx.email ?? "Not set"}
-      </Link>
-    ),
+    cell: (tx) =>
+      tx.vendor_href ? (
+        <Link
+          href={tx.vendor_href}
+          className="inline-flex min-h-11 items-center font-medium break-all underline-offset-4 hover:underline"
+        >
+          {tx.email ?? "Not set"}
+        </Link>
+      ) : (
+        <span className="font-medium break-all">{tx.email ?? "Not set"}</span>
+      ),
   },
   {
     header: "Kit",
@@ -52,7 +49,7 @@ const columns: DataTableColumn<RecentActivityRow>[] = [
     header: "Status",
     cell: (tx) => (
       <Badge variant={tx.status === "confirmed" ? "default" : "secondary"}>
-        {STATUS_LABELS[tx.status]}
+        {TX_STATUS_LABELS[tx.status]}
       </Badge>
     ),
   },

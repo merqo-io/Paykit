@@ -1,6 +1,10 @@
 import next from "eslint-config-next";
 import sonarjs from "eslint-plugin-sonarjs";
-import { merqoEslintPreset, merqoNoLocalCopies } from "@merqo/ui/eslint";
+import {
+  merqoAdminAccess,
+  merqoEslintPreset,
+  merqoNoLocalCopies,
+} from "@merqo/ui/eslint";
 
 const tsPlugin = next.find((c) => c.plugins?.["@typescript-eslint"]).plugins[
   "@typescript-eslint"
@@ -69,6 +73,8 @@ const eslintConfig = [
       "src/app/dashboard/error",
     ],
   }),
+  // Every /admin page, layout and server action checks access before anything else.
+  ...merqoAdminAccess(),
   {
     // The service client bypasses RLS: keep it in lib helpers and bearer-gated
     // route handlers. A Server Action that needs it states why on the import.

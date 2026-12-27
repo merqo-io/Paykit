@@ -23,16 +23,16 @@ export type VendorStatus =
   | "healthy";
 
 const NEW_DAYS = 3;
-const STUCK_DAYS = 3;
+export const STUCK_DAYS = 3;
 const QUIET_DAYS = 14;
 const ATTENTION_WINDOW_DAYS = 30;
 
 /** ≥3 refunds in the trailing 30 days is a real anomaly on its own. */
-const ATTENTION_MIN_REFUNDS = 3;
+export const ATTENTION_MIN_REFUNDS = 3;
 /** Refund/confirmed ratio only applies once there's a real sample to divide by. */
 const ATTENTION_MIN_SAMPLE = 5;
 /** Refund/confirmed ratio above this in the trailing 30 days is a real anomaly. */
-const ATTENTION_RATIO = 0.2;
+export const ATTENTION_RATIO = 0.2;
 
 const RANK: Record<VendorStatus, number> = {
   attention: 0,

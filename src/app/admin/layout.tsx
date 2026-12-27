@@ -20,10 +20,10 @@ export default async function AdminLayout({
           <Button
             type="submit"
             variant="ghost"
-            size="sm"
-            className="rounded-lg text-muted-foreground"
+            aria-label="Sign out"
+            className="h-11 min-w-11 rounded-lg text-muted-foreground"
           >
-            <LogOut className="size-4" />
+            <LogOut aria-hidden="true" className="size-4" />
             <span className="hidden sm:inline">Sign out</span>
           </Button>
         </form>

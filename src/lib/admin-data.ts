@@ -1,20 +1,32 @@
+import {
+  sliceAdminPage,
+  type AdminVendorListState,
+  type AdminVendorRow,
+} from "@merqo/ui/admin";
+import type { AdminAttentionItem, AuditLogEntry } from "@merqo/ui";
+import { z } from "zod";
+
+import { vendorActivity } from "@/lib/admin-activity";
+import {
+  readStallNames,
+  vendorHref,
+  type StallNames,
+} from "@/lib/admin-stalls";
 import { readAllRows, readAllRowsResult } from "@/lib/read-all-rows";
 import { createServiceClient } from "@/lib/supabase/server";
 import { listAllUsers } from "@/lib/list-all-users";
-import { readAllVendorPlans } from "@/lib/vendor-entitlement";
+import { readAllVendorPlans, readVendorPlan } from "@/lib/vendor-entitlement";
 import {
+  ATTENTION_MIN_REFUNDS,
+  ATTENTION_RATIO,
+  STUCK_DAYS,
   buildVendorHealth,
   statusRank,
   type VendorStatus,
 } from "@/lib/vendor-health";
 import { CHECKOUT_LOOKUP_LIMIT, PER_ROUTE_LIMIT } from "@/lib/rate-limit";
 import { MS_PER_DAY, MS_PER_HOUR } from "@/lib/utils";
-import type {
-  Json,
-  PaymentConfigKind,
-  TxStatus,
-  VendorPlan,
-} from "@/lib/types";
+import type { PaymentConfigKind, TxStatus, VendorPlan } from "@/lib/types";
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 
@@ -51,30 +63,45 @@ export type ActivityRow = {
   amount_cents: number;
   status: TxStatus;
   created_at: string;
+  /** The vendor page, or null for a vendor that is not listed. */
+  vendor_href: string | null;
 };
 
-export type AuditLogRow = {
+export type AdminVendorListRow = AdminVendorRow & {
+  status: VendorStatus;
+  plan: VendorPlan;
+  payeeName: string | null;
+  transactionCount: number;
+  createdAt: string;
+};
+
+export type VendorPayment = {
   id: string;
-  admin_id: string;
-  email: string | null;
-  action: string;
-  target_id: string | null;
-  detail: Json;
-  created_at: string;
+  createdAt: string;
+  amountCents: number;
+  status: TxStatus;
+  kitSlug: string;
 };
 
-export type VendorRow = {
-  vendor_id: string;
+export type VendorDetail = {
+  name: string;
   email: string | null;
+  status: VendorStatus;
   plan: VendorPlan;
   kind: PaymentConfigKind;
-  payee_name: string | null;
-  label: string | null;
-  transaction_count: number;
-  created_at: string;
-  status: VendorStatus;
+  payeeName: string | null;
+  createdAt: string;
+  confirmedCount: number;
+  confirmedCount30d: number;
+  refundCount30d: number;
+  lastConfirmedAt: string | null;
+  attention: AdminAttentionItem[];
+  payments: VendorPayment[];
+  activity: AuditLogEntry[];
+  stallNamesFailed: boolean;
 };
 
+export const VENDOR_PAYMENT_LIMIT = 10;
 // The admin console spans every vendor, so it reads with the service-role
 // client (RLS-exempt) rather than widening the per-vendor policies. Vendor
 // identity lives on auth.users, resolved to email via the admin API — the
@@ -213,6 +240,19 @@ export async function recentActivity(limit = 15): Promise<ActivityRow[]> {
     .limit(limit);
   if (error) throw new Error(`recentActivity: ${error.message}`);
 
+  const ids = [...new Set((data ?? []).map((tx) => tx.vendor_id))];
+  const listed = new Set<string>();
+  if (ids.length) {
+    const configs = await supabase
+      .from("vendor_payment_config")
+      .select("vendor_id")
+      .in("vendor_id", ids);
+    if (configs.error) {
+      throw new Error(`recentActivity: ${configs.error.message}`);
+    }
+    for (const c of configs.data ?? []) listed.add(c.vendor_id);
+  }
+
   const emails = await emailByUserId(supabase);
   return (data ?? []).map((tx) => ({
     id: tx.id,
@@ -222,53 +262,80 @@ export async function recentActivity(limit = 15): Promise<ActivityRow[]> {
     amount_cents: tx.amount_cents,
     status: tx.status,
     created_at: tx.created_at,
+    vendor_href: listed.has(tx.vendor_id) ? vendorHref(tx.vendor_id) : null,
   }));
 }
 
 /**
- * Every vendor with a payment config, their transaction count, resolved
- * email, and triage status — for the admin Vendors table. Aggregation is
- * done in TS over three flat reads (vendor_payment_config, transactions,
- * refunds) to avoid multi-join SQL, matching admin-data's pattern in the
- * sibling kits. Sorted most-urgent first (`vendor-health.ts`'s
- * `statusRank`), ties keeping the newest signup on top — qkit's own
- * admin-vendors convention.
+ * The stall name. When stall names could not be read, the names paykit holds
+ * stand in, so a failed read never says a vendor has none.
  */
-export async function listVendors(): Promise<VendorRow[]> {
+function displayName(
+  stalls: StallNames,
+  vendor: {
+    vendor_id: string;
+    payee_name: string | null;
+    label: string | null;
+  },
+  email: string | null | undefined,
+): string {
+  const stall = stalls.names.get(vendor.vendor_id);
+  if (stall) return stall;
+  if (!stalls.failed) return "No stall name";
+  return vendor.payee_name ?? vendor.label ?? email ?? vendor.vendor_id;
+}
+
+/**
+ * One page of vendors with a payment config, most urgent first (ties keep the
+ * newest signup on top). Status is derived from the whole ledger and search
+ * spans two schemas, so matching, ordering and paging happen here.
+ */
+export async function listVendors({
+  q,
+  status,
+  page,
+}: AdminVendorListState): Promise<{
+  rows: AdminVendorListRow[];
+  total: number;
+  stallNamesFailed: boolean;
+}> {
   const supabase = await createServiceClient();
-  const [vendors, transactions, refunds, plansRes] = await Promise.all([
-    readAllRows((from, to) =>
-      supabase
-        .from("vendor_payment_config")
-        .select("vendor_id, kind, payee_name, label, created_at")
-        .order("vendor_id")
-        .range(from, to),
-    ),
-    readAllRows((from, to) =>
-      supabase
-        .from("transactions")
-        .select("id, vendor_id, status, created_at, confirmed_at")
-        .order("id")
-        .range(from, to),
-    ),
-    readAllRows((from, to) =>
-      supabase
-        .from("refunds")
-        .select("transaction_id, created_at")
-        .order("id")
-        .range(from, to),
-    ),
-    readAllVendorPlans(supabase),
-  ]);
+  const [vendors, transactions, refunds, stalls, plansRes, users] =
+    await Promise.all([
+      readAllRows((from, to) =>
+        supabase
+          .from("vendor_payment_config")
+          .select("vendor_id, payee_name, label, created_at")
+          .order("vendor_id")
+          .range(from, to),
+      ),
+      readAllRows((from, to) =>
+        supabase
+          .from("transactions")
+          .select("id, vendor_id, status, created_at, confirmed_at")
+          .order("id")
+          .range(from, to),
+      ),
+      readAllRows((from, to) =>
+        supabase
+          .from("refunds")
+          .select("transaction_id, created_at")
+          .order("id")
+          .range(from, to),
+      ),
+      readStallNames(supabase),
+      readAllVendorPlans(supabase),
+      listAllUsers(supabase),
+    ]);
   if (plansRes.error) throw new Error(`listVendors: ${plansRes.error}`);
-  const emails = await emailByUserId(supabase);
+  if (users.error) throw new Error(`listVendors: ${users.error.message}`);
+  const emails = new Map(users.data?.users.map((u) => [u.id, u.email]));
 
   const txCounts = new Map<string, number>();
   for (const t of transactions) {
     txCounts.set(t.vendor_id, (txCounts.get(t.vendor_id) ?? 0) + 1);
   }
 
-  const now = Date.now();
   const health = buildVendorHealth(
     vendors.map((v) => ({
       id: v.vendor_id,
@@ -277,99 +344,149 @@ export async function listVendors(): Promise<VendorRow[]> {
     })),
     transactions,
     refunds,
-    now,
+    Date.now(),
   );
+  const needle = q.toLowerCase();
 
-  return vendors
+  const rows = vendors
+    .filter((v) =>
+      [
+        emails.get(v.vendor_id),
+        stalls.names.get(v.vendor_id),
+        v.payee_name,
+        v.label,
+        v.vendor_id,
+      ].some((field) => field?.toLowerCase().includes(needle)),
+    )
     .map((v) => ({
-      vendor_id: v.vendor_id,
+      id: v.vendor_id,
+      name: displayName(stalls, v, emails.get(v.vendor_id)),
       email: emails.get(v.vendor_id) ?? null,
+      href: vendorHref(v.vendor_id),
       plan: plansRes.plans.get(v.vendor_id) ?? "free",
-      kind: v.kind,
-      payee_name: v.payee_name,
-      label: v.label,
-      transaction_count: txCounts.get(v.vendor_id) ?? 0,
-      created_at: v.created_at,
+      payeeName: v.payee_name ?? v.label,
+      transactionCount: txCounts.get(v.vendor_id) ?? 0,
+      createdAt: v.created_at,
       status: health.get(v.vendor_id)?.status ?? "new",
     }))
+    .filter((v) => !status || v.status === status)
     .sort(
       (a, b) =>
         statusRank(a.status) - statusRank(b.status) ||
-        b.created_at.localeCompare(a.created_at),
+        b.createdAt.localeCompare(a.createdAt),
     );
+
+  return { ...sliceAdminPage(rows, page), stallNamesFailed: stalls.failed };
 }
 
-export type AuditLogQuery = {
-  action?: string;
-  /** Inclusive lower and exclusive upper ISO bound on `created_at`. */
-  since?: string;
-  before?: string;
-  page: number;
-  pageSize: number;
-};
-
-export type AuditLogPage = {
-  rows: AuditLogRow[];
-  total: number;
-  /**
-   * The requested page clamped to `[1, pageCount]`. A request past the end
-   * returns no rows; the caller redirects to this page.
-   */
-  page: number;
-  pageCount: number;
-};
+/** Why a vendor is "Needs attention" or "Stuck", from the numbers the rule uses. */
+function attentionFor(signals: {
+  status: VendorStatus;
+  createdAt: string;
+  confirmedCount30d: number;
+  refundCount30d: number;
+}): AdminAttentionItem[] {
+  const { status, createdAt, confirmedCount30d, refundCount30d } = signals;
+  if (status === "attention") {
+    const title =
+      refundCount30d >= ATTENTION_MIN_REFUNDS
+        ? `${refundCount30d} refunds in the last 30 days. ${ATTENTION_MIN_REFUNDS} or more needs a look.`
+        : `Refunds in the last 30 days: ${refundCount30d}, against ${confirmedCount30d} confirmed payments. That is more than ${ATTENTION_RATIO * 100}%.`;
+    return [{ id: "refunds", title }];
+  }
+  if (status === "stuck") {
+    const days = Math.floor((Date.now() - Date.parse(createdAt)) / MS_PER_DAY);
+    const title =
+      days >= STUCK_DAYS
+        ? `No confirmed payment yet, ${days} days after setting up payments.`
+        : "On the Pro plan but has no confirmed payment yet.";
+    return [{ id: "no-payment", title }];
+  }
+  return [];
+}
 
 /**
- * One newest-first page of `admin_audit`, filtered and counted in SQL so
- * every entry is searchable. `admin_id` is any `auth.users` id, so it
- * resolves to email like `recentActivity` does.
+ * One vendor's staff page, reading that vendor's rows only and no customer,
+ * proof or account-number column. `undefined` means no such vendor.
  */
-export async function auditLog(query: AuditLogQuery): Promise<AuditLogPage> {
+export async function loadVendor(
+  id: string,
+): Promise<VendorDetail | undefined> {
+  if (!z.guid().safeParse(id).success) return undefined;
   const supabase = await createServiceClient();
-  const pageSize = Math.max(1, Math.floor(query.pageSize));
-  const requested = Math.max(1, Math.floor(query.page) || 1);
+  const config = await supabase
+    .from("vendor_payment_config")
+    .select("vendor_id, kind, payee_name, label, created_at")
+    .eq("vendor_id", id)
+    .maybeSingle();
+  if (config.error) throw new Error(`loadVendor: ${config.error.message}`);
+  const vendor = config.data;
+  if (!vendor) return undefined;
 
-  const read = (from: number) => {
-    let q = supabase
-      .from("admin_audit")
-      .select("id, admin_id, action, target_id, detail, created_at", {
-        count: "exact",
-      });
-    if (query.action) q = q.eq("action", query.action);
-    if (query.since) q = q.gte("created_at", query.since);
-    if (query.before) q = q.lt("created_at", query.before);
-    return q
-      .order("created_at", { ascending: false })
-      .range(from, from + pageSize - 1);
-  };
+  const [user, stalls, plan, transactions, refunds, activity] =
+    await Promise.all([
+      supabase.auth.admin.getUserById(vendor.vendor_id),
+      readStallNames(supabase, [vendor.vendor_id]),
+      readVendorPlan(supabase, vendor.vendor_id),
+      readAllRows((from, to) =>
+        supabase
+          .from("transactions")
+          .select(
+            "id, vendor_id, kit_slug, amount_cents, status, created_at, confirmed_at",
+          )
+          .eq("vendor_id", vendor.vendor_id)
+          .order("id")
+          .range(from, to),
+      ),
+      readAllRows((from, to) =>
+        supabase
+          .from("refunds")
+          .select("transaction_id, created_at, transactions!inner(vendor_id)")
+          .eq("transactions.vendor_id", vendor.vendor_id)
+          .order("id")
+          .range(from, to),
+      ),
+      vendorActivity(supabase, vendor.vendor_id),
+    ]);
+  if (user.error) throw new Error(`loadVendor: ${user.error.message}`);
+  if (plan === null) throw new Error("loadVendor: plan read failed");
 
-  let pastEnd = false;
-  let res = await read((requested - 1) * pageSize);
-  // PostgREST rejects an offset past the last row (PGRST103) without a count;
-  // the first page is read only to learn the total so the caller can redirect.
-  if (res.error?.code === "PGRST103") {
-    res = await read(0);
-    pastEnd = true;
-  }
-  if (res.error) throw new Error(`auditLog: ${res.error.message}`);
-  const data = pastEnd ? [] : (res.data ?? []);
-  const total = res.count ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(requested, pageCount);
+  const health = buildVendorHealth(
+    [{ id: vendor.vendor_id, plan, configCreatedAt: vendor.created_at }],
+    transactions,
+    refunds,
+    Date.now(),
+  ).get(vendor.vendor_id)!;
 
-  const emails = await emailByUserId(supabase);
   return {
-    rows: data.map((row) => ({
-      id: row.id,
-      admin_id: row.admin_id,
-      email: emails.get(row.admin_id) ?? null,
-      action: row.action,
-      target_id: row.target_id,
-      detail: row.detail,
-      created_at: row.created_at,
-    })),
-    total,
-    page,
-    pageCount,
+    name: displayName(stalls, vendor, user.data.user?.email),
+    email: user.data.user?.email ?? null,
+    status: health.status,
+    plan,
+    kind: vendor.kind,
+    payeeName: vendor.payee_name ?? vendor.label,
+    createdAt: vendor.created_at,
+    confirmedCount: transactions.filter((t) => t.status === "confirmed").length,
+    confirmedCount30d: health.confirmedCount30d,
+    refundCount30d: health.refundCount30d,
+    lastConfirmedAt: health.lastConfirmedAt,
+    attention: attentionFor({
+      status: health.status,
+      createdAt: vendor.created_at,
+      confirmedCount30d: health.confirmedCount30d,
+      refundCount30d: health.refundCount30d,
+    }),
+    payments: [...transactions]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, VENDOR_PAYMENT_LIMIT)
+      .map((t) => ({
+        id: t.id,
+        createdAt: t.created_at,
+        amountCents: t.amount_cents,
+        status: t.status,
+        kitSlug: t.kit_slug,
+      })),
+    activity: activity.rows,
+    stallNamesFailed: stalls.failed || activity.stallNamesFailed,
   };
 }
