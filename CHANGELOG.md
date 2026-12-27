@@ -30,6 +30,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - A signed-in vendor writing to the database directly can now change only a booking's event and balance-due dates, or cancel it (migration `0037`).
+- Bumped @merqo/ui to 0.85.0: during a festival run the dashboard background pattern also runs down the side margins on wide screens, fading out before the content and the side rail.
 - Bumped @merqo/ui to 0.84.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which PayKit does not use.
 - When merqo gives no answer to the legal-acceptance check, a vendor whose cached acceptance is current and under 24 hours old stays in instead of being sent to the accept page (from @merqo/ui 0.84.0).
 - Bumped `@merqo/ui` to 0.81.0: SkeletonReveal, Input/Textarea `showCount`, skeleton `delayMs`, StatTile `animateValue`; TabsList sliding indicator, popovers scale from their trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
