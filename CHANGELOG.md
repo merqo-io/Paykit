@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The staff `/admin` pages use the wide shared layout. The Overview lists vendors that need attention with the reason, shows the key numbers with their time periods and changes in words, and links each status count to the filtered vendor list. The vendor list adds confirmed payments and refunds in the last 30 days and the last confirmed payment. `@merqo/ui` moves to merqo-ui commit c5b7fb9.
+
 ### Added
 
 - The staff `/admin` portal follows the shared admin standard: the same Overview, Vendors and Activity as the other kits, a new page per vendor, a status filter and a per-vendor activity filter. It stays read-only. Audit rows no longer show reasons or other typed text, only amounts, dates and flags.

@@ -8,16 +8,17 @@ describe("AdminLoading", () => {
     render(<AdminLoading />);
     expect(screen.getByRole("main")).toBeInTheDocument();
     const statuses = screen.getAllByRole("status");
-    expect(statuses).toHaveLength(5);
+    expect(statuses).toHaveLength(9);
     for (const status of statuses) {
       expect(status).toHaveAttribute("aria-busy", "true");
       expect(status).toHaveTextContent("Loading");
     }
   });
 
-  it("renders a hidden header skeleton above five shared tile skeletons", () => {
-    const { container } = render(<AdminLoading />);
-    const header = container.querySelector('main > [aria-hidden="true"]');
-    expect(header?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+  it("draws the shared overview outline under its real heading", () => {
+    render(<AdminLoading />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Overview" }),
+    ).toBeInTheDocument();
   });
 });

@@ -9,7 +9,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { listAudit } from "@/lib/admin-activity";
-import { listVendors, loadVendor } from "@/lib/admin-data";
+import {
+  listVendors,
+  loadVendor,
+  OVERVIEW_ATTENTION_LIMIT,
+  vendorTriage,
+} from "@/lib/admin-data";
 
 const V1 = "11111111-1111-4111-8111-111111111111";
 const V2 = "22222222-2222-4222-8222-222222222222";
@@ -163,6 +168,86 @@ describe("listVendors", () => {
   it("throws when the user list fails, so email search cannot read as empty", async () => {
     db.usersError = { message: "boom" };
     await expect(listVendors(listState)).rejects.toThrow("boom");
+  });
+});
+
+describe("listVendors health columns", () => {
+  it("carries the 30 day confirmed and refund counts and the last payment", async () => {
+    db.tables.refunds = [
+      { id: "r1", transaction_id: "t1", created_at: daysAgo(1) },
+    ];
+    const { rows } = await listVendors(listState);
+    const kopi = rows.find((row) => row.id === V1)!;
+
+    expect(kopi.confirmedCount30d).toBe(2);
+    expect(kopi.refundCount30d).toBe(1);
+    expect(kopi.lastConfirmedAt).toBe(db.tables.transactions[1].confirmed_at);
+    expect(rows.find((row) => row.id === V2)!.lastConfirmedAt).toBeNull();
+  });
+});
+
+describe("vendorTriage", () => {
+  const id = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+  it("counts every status and lists nothing when no vendor is flagged", async () => {
+    const triage = await vendorTriage();
+
+    expect(triage.attention).toEqual([]);
+    expect(triage.counts).toEqual({
+      attention: 0,
+      stuck: 0,
+      quiet: 0,
+      new: 1,
+      healthy: 1,
+    });
+  });
+
+  it("lists attention before stuck, with the reason and the vendor page", async () => {
+    db.tables.vendor_payment_config.push(config(V3, 10));
+    db.tables.refunds = [1, 2, 3].map((n) => ({
+      id: `r${n}`,
+      transaction_id: "t1",
+      created_at: daysAgo(1),
+    }));
+
+    const { attention } = await vendorTriage();
+
+    expect(attention).toEqual([
+      expect.objectContaining({
+        title: "Kopitiam Cart",
+        detail: "3 refunds in the last 30 days. 3 or more needs a look.",
+        href: `/admin/vendors/${V1}`,
+        status: "attention",
+      }),
+      expect.objectContaining({
+        title: V3,
+        detail: "No confirmed payment yet, 10 days after setting up payments.",
+        href: `/admin/vendors/${V3}`,
+        status: "stuck",
+      }),
+    ]);
+  });
+
+  it("shows the first few and links to the filtered list for the rest", async () => {
+    db.tables.vendor_payment_config = Array.from(
+      { length: OVERVIEW_ATTENTION_LIMIT + 2 },
+      (_, n) => config(id(n), 10),
+    );
+
+    const { attention, counts } = await vendorTriage();
+
+    expect(attention).toHaveLength(OVERVIEW_ATTENTION_LIMIT + 1);
+    expect(attention.at(-1)).toEqual({
+      id: "more-stuck",
+      title: `See all ${counts.stuck} stuck vendors`,
+      href: "/admin/vendors?status=stuck",
+    });
+  });
+
+  it("throws on a failed read, so it cannot read as nothing to do", async () => {
+    db.errors.transactions = { message: "boom" };
+    await expect(vendorTriage()).rejects.toThrow();
   });
 });
 
