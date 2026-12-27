@@ -39,6 +39,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Admin header shows a single Admin pill, and the Overview shows the Free and
+  Pro split under Vendors so its five tiles fill every row.
 - Page headings on Plan, Profile, a booking, an inquiry and the admin pages no longer touch the card or control below them.
 - The `GET /api/v1/checkout?order_ref=` lookup now has its own rate limit of 180 requests a minute, so a kit's background lookups are less likely to delay payment confirmations.
 - The Reports page (`/dashboard/reports`, both tabs) loads again instead of showing "This page didn't load" for every vendor.

@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminShell, adminTabs, type AdminShellLinkProps } from "@merqo/ui";
-import { Badge } from "@merqo/ui/primitives";
 
 import { Wordmark } from "@/components/landing/wordmark";
 import { admin } from "@/lib/admin-manifest";
@@ -29,7 +28,6 @@ export function AdminChrome({
   return (
     <AdminShell
       wordmark={<Wordmark className="text-xl" />}
-      badge={<Badge variant="secondary">Admin</Badge>}
       tabs={ADMIN_TABS}
       pathname={pathname}
       actions={actions}
