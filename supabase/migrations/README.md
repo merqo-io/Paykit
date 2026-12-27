@@ -86,6 +86,7 @@ tables, RLS policies, RPCs, and grants, applied in order.
 - `0031_auth_failures_ip_purge.sql`: `purge_auth_failure_ips()` sets `auth_failures.ip` to NULL on rows older than 30 days and returns the count; the rows stay. Security definer (the owner updates, so no UPDATE grant is added), service role may execute. Scheduled daily as `paykit-auth-failures-ip-purge` through pg_cron where available (a NOTICE says when it is not).
 - `0036_payout_change_protection.sql`: changing payment details as a vendor needs a sign-in from the last 15 minutes; revokes vendor `DELETE` on `vendor_payment_config`; adds the append-only, masked `payout_change_history`; restrictive `storage.objects` policies stop a payment QR path in use being overwritten or re-uploaded (other objects and deletes are unaffected, in every kit's bucket).
 - `0037_remove_customer_details.sql`: `customer_details_removed_at` on `bookings` and `inquiries`, the `booking_removal_check` and `remove_booking_customer_details` functions, and narrower vendor writes on `bookings` (`status` only to `cancelled`, plus the two dates).
+- `0038_unbooked_inquiries_purge.sql`: `purge_unbooked_inquiries()` deletes inquiries with no `booking_id` sent more than 12 months ago, whatever their status, and returns the count. An inquiry whose booking link failed, or whose booking was typed in by hand, counts as unbooked. Security definer, service role may execute. Scheduled daily as `paykit-unbooked-inquiries-purge` through pg_cron where available (a NOTICE says when it is not).
 
 ## Parent
 

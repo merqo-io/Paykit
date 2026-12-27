@@ -70,6 +70,10 @@ export default async function BookingsPage({
             message="Couldn’t load inquiries"
           />
         )}
+        <p className="text-xs text-muted-foreground">
+          Inquiries that don’t become a booking are deleted 12 months after they
+          were sent.
+        </p>
       </Section>
 
       <Section
