@@ -28,10 +28,14 @@ export default async function AdminOverviewPage() {
     <main className="mx-auto w-full max-w-5xl space-y-8 px-5 py-7">
       <PageHeader responsive title="Overview" />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <StatTile label="Vendors" value={String(totals.vendors)} card />
-        <StatTile label="Free plan" value={String(totals.free_vendors)} card />
-        <StatTile label="Pro plan" value={String(totals.pro_vendors)} card />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StatTile
+          label="Vendors"
+          value={String(totals.vendors)}
+          caption={`${totals.free_vendors} Free, ${totals.pro_vendors} Pro`}
+          className="col-span-2 lg:col-span-1"
+          card
+        />
         <StatTile
           label="Transactions"
           value={String(totals.transactions)}
