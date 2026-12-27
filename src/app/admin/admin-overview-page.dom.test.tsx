@@ -85,8 +85,8 @@ describe("AdminOverviewPage", () => {
       ["Confirmed volume, 30 days", "S$2,500.00"],
       ["Refunds, 30 days", "3"],
     ]) {
-      expect(screen.getByText(label).nextElementSibling).toHaveTextContent(
-        new RegExp(`^${value.replace("$", "\\$")}$`),
+      expect(screen.getByText(label).nextElementSibling?.textContent).toBe(
+        value,
       );
     }
   });
