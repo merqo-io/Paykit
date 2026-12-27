@@ -72,17 +72,20 @@ const columns: DataTableColumn<RecentActivityRow>[] = [
 ];
 
 export function RecentActivityTable({ rows }: { rows: RecentActivityRow[] }) {
+  // The shared overview gives this slot no surface of its own.
   return (
-    <DataTable
-      rows={rows}
-      columns={columns}
-      getRowKey={(tx) => tx.id}
-      emptyState={
-        <EmptyState
-          title="No activity yet"
-          description="Payments from every vendor show up here as they happen."
-        />
-      }
-    />
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <DataTable
+        rows={rows}
+        columns={columns}
+        getRowKey={(tx) => tx.id}
+        emptyState={
+          <EmptyState
+            title="No activity yet"
+            description="Payments from every vendor show up here as they happen."
+          />
+        }
+      />
+    </div>
   );
 }
