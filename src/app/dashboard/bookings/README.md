@@ -42,7 +42,9 @@ upsert would write `vendor_id`, which has no update grant),
 `deleteInquiryAction`, all under the vendor session. `inquiry-table.tsx`
 lists inquiries not yet converted (declined ones stay listed but are not
 counted in the heading; a failed read shows "Couldn’t load inquiries") with `inquiry-badges.tsx`'s status badge ("Inquiry"
-for a new one); `TermsSnapshot` shows what the client accepted.
+for a new one); `TermsSnapshot` shows what the client accepted. `page.tsx`
+states under the list that an inquiry with no booking is deleted 12 months
+after it was sent (`purge_unbooked_inquiries`, migration `0038`).
 
 Converting: the inquiry page opens `NewBookingDialog` prefilled and with a
 hidden `inquiry_id`. `createBookingAction` saves the booking as usual, then
