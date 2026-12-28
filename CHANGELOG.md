@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The staff `/admin` pages use the wide shared layout. The Overview lists vendors that need attention with the reason, shows the key numbers with their time periods and changes in words, and links each status count to the filtered vendor list. The vendor list adds confirmed payments and refunds in the last 30 days and the last confirmed payment. `@merqo/ui` moves to 0.86.0 (merqo-ui commit 1c8240b).
+
 ### Added
 
 - Inquiries that don't become a booking are deleted 12 months after they were sent, and the inquiry inbox says so. Migration `0038` must be applied by hand, and not to production before privacy version 2026-12-24 is live.

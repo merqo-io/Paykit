@@ -107,6 +107,18 @@ describe("vendor list", () => {
     expect(hrefs()).toContain(`/admin/vendors/${V1}`);
   });
 
+  it("shows why a vendor may need a look", async () => {
+    await vendors();
+    for (const name of [
+      "Confirmed, 30 days",
+      "Refunds, 30 days",
+      "Last confirmed payment",
+    ]) {
+      expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByText("None yet")).toBeInTheDocument();
+  });
+
   it("searches, and keeps the term in the box", async () => {
     await vendors({ q: "KOPI" });
     expect(screen.getByRole("searchbox")).toHaveValue("KOPI");

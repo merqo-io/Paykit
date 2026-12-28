@@ -8,7 +8,8 @@ read-only; there are no staff write actions.
 
 ## Contents
 
-- `(overview)/`: the Overview page and its loading skeleton.
+- `(overview)/`: the Overview page and its loading skeleton. Every page uses
+  the shared template's wide width, so the tabs share one left edge.
 - `vendors/`: the vendor list and the per-vendor page.
 - `activity/`: the `admin_audit` log.
 - `admin-chrome.tsx`: client wrapper over the shared `AdminShell`: wordmark,
@@ -17,7 +18,7 @@ read-only; there are no staff write actions.
   the shell's default; passing a `badge` element would nest a second pill.
 - `layout.tsx`: gates every `/admin` route with `requireAdmin()`, then renders
   `AdminChrome`.
-- `recent-activity-table.tsx`: the Overview's recent payments, a `DataTable` in
+- `recent-activity-table.tsx`: the Overview's recent payments, a carded `DataTable` in
   a Client Component. The vendor cell links to the vendor page only for a
   vendor with a payment config; Kit and When hide on phones.
 - `tx-status.ts`: the wording for transaction statuses.
