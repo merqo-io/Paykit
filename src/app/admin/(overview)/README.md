@@ -7,16 +7,15 @@ vendor page.
 
 ## Contents
 
-- `page.tsx`: five platform total tiles (vendors with their plan split,
-  transactions, confirmed payments and volume with 7 and 30 day changes, 30 day
-  refunds), a Security
-  block (failed bearer sign-ins and rate-limited kits, last 24 hours) and the
-  latest payments across vendors.
-- `loading.tsx`: a hidden title block above five `StatTileSkeleton` tiles in the same
-  grid as the page.
-
-The page header keeps its default bottom margin: the page spaces its sections
-with `space-y-*`.
+- `page.tsx`: the shared `AdminOverview`: vendors needing attention or stuck
+  (first five, then a link to the filtered list), five key numbers, the latest
+  payments across vendors, and shortcut counts by vendor status plus failed
+  bearer sign-ins and rate-limited kits in the last 24 hours. A failed read
+  shows as an error or "Unavailable", never as zero.
+- `overview-content.ts`: maps the loaded totals, triage and security counts to
+  the template's metrics and shortcuts; a change against the prior period is
+  said in words, with no percentage when the prior period had none.
+- `loading.tsx`: the shared `AdminOverviewSkeleton`.
 
 ## Parent
 

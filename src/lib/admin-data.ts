@@ -1,12 +1,18 @@
 import {
+  adminVendorListHref,
   sliceAdminPage,
   type AdminVendorListState,
   type AdminVendorRow,
 } from "@merqo/ui/admin";
-import type { AdminAttentionItem, AuditLogEntry } from "@merqo/ui";
+import type {
+  AdminAttentionItem,
+  AdminOverviewAttentionItem,
+  AuditLogEntry,
+} from "@merqo/ui";
 import { z } from "zod";
 
 import { vendorActivity } from "@/lib/admin-activity";
+import { attentionFor } from "@/lib/admin-attention";
 import {
   readStallNames,
   vendorHref,
@@ -17,9 +23,6 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { listAllUsers } from "@/lib/list-all-users";
 import { readAllVendorPlans, readVendorPlan } from "@/lib/vendor-entitlement";
 import {
-  ATTENTION_MIN_REFUNDS,
-  ATTENTION_RATIO,
-  STUCK_DAYS,
   buildVendorHealth,
   statusRank,
   type VendorStatus,
@@ -73,6 +76,16 @@ export type AdminVendorListRow = AdminVendorRow & {
   payeeName: string | null;
   transactionCount: number;
   createdAt: string;
+  confirmedCount30d: number;
+  refundCount30d: number;
+  lastConfirmedAt: string | null;
+};
+
+export type VendorTriage = {
+  /** Vendors needing attention then stuck ones, the overflow as one row each. */
+  attention: AdminOverviewAttentionItem[];
+  counts: Record<VendorStatus, number>;
+  stallNamesFailed: boolean;
 };
 
 export type VendorPayment = {
@@ -102,6 +115,7 @@ export type VendorDetail = {
 };
 
 export const VENDOR_PAYMENT_LIMIT = 10;
+export const OVERVIEW_ATTENTION_LIMIT = 5;
 // The admin console spans every vendor, so it reads with the service-role
 // client (RLS-exempt) rather than widening the per-vendor policies. Vendor
 // identity lives on auth.users, resolved to email via the admin API — the
@@ -286,20 +300,10 @@ function displayName(
 }
 
 /**
- * One page of vendors with a payment config, most urgent first (ties keep the
- * newest signup on top). Status is derived from the whole ledger and search
- * spans two schemas, so matching, ordering and paging happen here.
+ * Every vendor with its health, most urgent first, then newest signup. The list
+ * and the overview share this read, so their statuses cannot disagree.
  */
-export async function listVendors({
-  q,
-  status,
-  page,
-}: AdminVendorListState): Promise<{
-  rows: AdminVendorListRow[];
-  total: number;
-  stallNamesFailed: boolean;
-}> {
-  const supabase = await createServiceClient();
+async function readVendorRows(supabase: ServiceClient) {
   const [vendors, transactions, refunds, stalls, plansRes, users] =
     await Promise.all([
       readAllRows((from, to) =>
@@ -327,8 +331,10 @@ export async function listVendors({
       readAllVendorPlans(supabase),
       listAllUsers(supabase),
     ]);
-  if (plansRes.error) throw new Error(`listVendors: ${plansRes.error}`);
-  if (users.error) throw new Error(`listVendors: ${users.error.message}`);
+  if (plansRes.error) throw new Error(`readVendorRows: ${plansRes.error}`);
+  if (users.error) {
+    throw new Error(`readVendorRows: ${users.error.message}`);
+  }
   const emails = new Map(users.data?.users.map((u) => [u.id, u.email]));
 
   const txCounts = new Map<string, number>();
@@ -346,63 +352,125 @@ export async function listVendors({
     refunds,
     Date.now(),
   );
-  const needle = q.toLowerCase();
 
   const rows = vendors
-    .filter((v) =>
-      [
-        emails.get(v.vendor_id),
-        stalls.names.get(v.vendor_id),
-        v.payee_name,
-        v.label,
-        v.vendor_id,
-      ].some((field) => field?.toLowerCase().includes(needle)),
-    )
-    .map((v) => ({
-      id: v.vendor_id,
-      name: displayName(stalls, v, emails.get(v.vendor_id)),
-      email: emails.get(v.vendor_id) ?? null,
-      href: vendorHref(v.vendor_id),
-      plan: plansRes.plans.get(v.vendor_id) ?? "free",
-      payeeName: v.payee_name ?? v.label,
-      transactionCount: txCounts.get(v.vendor_id) ?? 0,
-      createdAt: v.created_at,
-      status: health.get(v.vendor_id)?.status ?? "new",
-    }))
-    .filter((v) => !status || v.status === status)
+    .map((v) => {
+      const signals = health.get(v.vendor_id)!;
+      const row: AdminVendorListRow = {
+        id: v.vendor_id,
+        name: displayName(stalls, v, emails.get(v.vendor_id)),
+        email: emails.get(v.vendor_id) ?? null,
+        href: vendorHref(v.vendor_id),
+        plan: plansRes.plans.get(v.vendor_id) ?? "free",
+        payeeName: v.payee_name ?? v.label,
+        transactionCount: txCounts.get(v.vendor_id) ?? 0,
+        createdAt: v.created_at,
+        ...signals,
+      };
+      return {
+        row,
+        stallName: stalls.names.get(v.vendor_id),
+        searchable: [
+          emails.get(v.vendor_id),
+          stalls.names.get(v.vendor_id),
+          v.payee_name,
+          v.label,
+          v.vendor_id,
+        ],
+      };
+    })
     .sort(
       (a, b) =>
-        statusRank(a.status) - statusRank(b.status) ||
-        b.createdAt.localeCompare(a.createdAt),
+        statusRank(a.row.status) - statusRank(b.row.status) ||
+        b.row.createdAt.localeCompare(a.row.createdAt),
     );
 
-  return { ...sliceAdminPage(rows, page), stallNamesFailed: stalls.failed };
+  return { rows, stallNamesFailed: stalls.failed };
 }
 
-/** Why a vendor is "Needs attention" or "Stuck", from the numbers the rule uses. */
-function attentionFor(signals: {
-  status: VendorStatus;
-  createdAt: string;
-  confirmedCount30d: number;
-  refundCount30d: number;
-}): AdminAttentionItem[] {
-  const { status, createdAt, confirmedCount30d, refundCount30d } = signals;
-  if (status === "attention") {
-    const title =
-      refundCount30d >= ATTENTION_MIN_REFUNDS
-        ? `${refundCount30d} refunds in the last 30 days. ${ATTENTION_MIN_REFUNDS} or more needs a look.`
-        : `Refunds in the last 30 days: ${refundCount30d}, against ${confirmedCount30d} confirmed payments. That is more than ${ATTENTION_RATIO * 100}%.`;
-    return [{ id: "refunds", title }];
+/**
+ * One page of vendors. Search spans two schemas, so matching and paging happen
+ * here.
+ */
+export async function listVendors({
+  q,
+  status,
+  page,
+}: AdminVendorListState): Promise<{
+  rows: AdminVendorListRow[];
+  total: number;
+  stallNamesFailed: boolean;
+}> {
+  const { rows, stallNamesFailed } = await readVendorRows(
+    await createServiceClient(),
+  );
+  const needle = q.toLowerCase();
+  const matching = rows
+    .filter((v) =>
+      v.searchable.some((field) => field?.toLowerCase().includes(needle)),
+    )
+    .map((v) => v.row)
+    .filter((v) => !status || v.status === status);
+
+  return { ...sliceAdminPage(matching, page), stallNamesFailed };
+}
+
+/** Vendors needing a look and the number in each status, for the overview. */
+export async function vendorTriage(): Promise<VendorTriage> {
+  const { rows, stallNamesFailed } = await readVendorRows(
+    await createServiceClient(),
+  );
+
+  const counts: Record<VendorStatus, number> = {
+    attention: 0,
+    stuck: 0,
+    quiet: 0,
+    new: 0,
+    healthy: 0,
+  };
+  for (const { row } of rows) counts[row.status] += 1;
+
+  const flagged = rows.filter(
+    ({ row }) => row.status === "attention" || row.status === "stuck",
+  );
+  const attention: AdminOverviewAttentionItem[] = flagged
+    .slice(0, OVERVIEW_ATTENTION_LIMIT)
+    .map(({ row, stallName }) => ({
+      id: row.id,
+      title: stallName ?? row.payeeName ?? row.email ?? row.id,
+      detail: attentionFor(row)[0]?.title,
+      href: row.href,
+      status: row.status,
+    }));
+
+  const hidden = flagged.slice(OVERVIEW_ATTENTION_LIMIT);
+  for (const status of ["attention", "stuck"] as const) {
+    const more = hidden.filter(({ row }) => row.status === status).length;
+    if (more === 0) continue;
+    const total = counts[status];
+    const titles = {
+      attention:
+        total === 1
+          ? "See the 1 vendor that needs attention"
+          : `See all ${total} vendors that need attention`,
+      stuck:
+        total === 1
+          ? "See the 1 stuck vendor"
+          : `See all ${total} stuck vendors`,
+    };
+    attention.push({
+      id: `more-${status}`,
+      title: titles[status],
+      href: adminVendorListHref("/admin/vendors", {
+        q: "",
+        status,
+        filters: {},
+        page: 1,
+      }),
+    });
   }
-  if (status === "stuck") {
-    const days = Math.floor((Date.now() - Date.parse(createdAt)) / MS_PER_DAY);
-    const title =
-      days >= STUCK_DAYS
-        ? `No confirmed payment yet, ${days} days after setting up payments.`
-        : "On the Pro plan but has no confirmed payment yet.";
-    return [{ id: "no-payment", title }];
-  }
-  return [];
+
+  return { attention, counts, stallNamesFailed };
 }
 
 /**

@@ -216,8 +216,8 @@ confirmation) transactions and `confirmedTotals` this month's and today's confir
 partial collections on later errors; it does not provide a transaction snapshot.
 `list-all-users.ts` paginates auth users and reports its safety ceiling as failure.
 `admin-data.ts` performs the team console's service-role reads for the Overview,
-the vendor list (`listVendors`) and one vendor (`loadVendor`); callers must apply
-the admin gate first. `admin-activity.ts` reads `admin_audit`: `listAudit`
+the vendor list (`listVendors`), the Overview's attention list and status counts (`vendorTriage`, which shares the list's read and health rules) and one vendor (`loadVendor`); callers must apply
+the admin gate first. `admin-attention.ts` words why a vendor needs attention or is stuck, from the numbers the health rule uses. `admin-activity.ts` reads `admin_audit`: `listAudit`
 filters, counts and pages in SQL, and only allowlisted amounts, dates and flags
 from `detail` are ever shown. `admin-stalls.ts` reads stall names from
 `merqo.vendor_profile` with a plain select, so nothing is created. A failed read

@@ -72,7 +72,8 @@ the UI.
 - RLS: own rows for select, update and delete. The vendor may update `status`
   only. No client insert: the public form writes through the service role.
 - Retention: the vendor can delete an inquiry, which satisfies a client's
-  withdrawal or erasure request. No automatic purge (builder's call, flagged).
+  withdrawal or erasure request. Unbooked inquiries are deleted 12 months after
+  they were sent (migration 0038); linked ones are kept.
 
 ## Public form `/inquire/[publicId]`
 

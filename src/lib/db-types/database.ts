@@ -451,6 +451,10 @@ export interface Database {
         Args: Record<string, never>;
         Returns: number;
       };
+      purge_unbooked_inquiries: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
     };
   };
 }

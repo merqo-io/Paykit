@@ -9,6 +9,7 @@ const loaders = vi.hoisted(() => ({
   platformTotals: vi.fn(),
   recentActivity: vi.fn(),
   securityStats: vi.fn(),
+  vendorTriage: vi.fn(),
   listVendors: vi.fn(),
   loadVendor: vi.fn(),
   listAudit: vi.fn(),

@@ -49,6 +49,11 @@ status.ts`) — not a push. `rescheduleBookingAction` updates `event_date`/
   cancellation reason in the permanent `admin_audit` record. `customer_details_removed_at`, on the booking
   and the inquiry, is written only by that function. `booking_removal_check()`
   returns what the confirm dialog warns about.
+- Inquiry retention (`0038`, `purge_unbooked_inquiries()`, daily): an inquiry
+  with no `booking_id` is deleted 12 months after it was sent, whatever its
+  status. Linking is best effort, so an inquiry whose link failed, or whose
+  booking was typed in by hand, is deleted too. Accepted: the booking keeps the
+  customer's details; only the inquiry copy and its terms acknowledgment go.
 - `refunds` (Pro only): bookkeeping ledger row against a `confirmed`
   transaction — no real money movement.
 - `vendor_entitlements` (`0028`): cache of merqo's per-vendor entitlement,

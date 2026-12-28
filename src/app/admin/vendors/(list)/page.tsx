@@ -42,6 +42,31 @@ const COLUMNS: DataTableColumn<AdminVendorListRow>[] = [
     className: "tabular-nums",
   },
   {
+    header: "Confirmed, 30 days",
+    cell: (v) => v.confirmedCount30d,
+    align: "end",
+    className: "tabular-nums",
+  },
+  {
+    header: "Refunds, 30 days",
+    cell: (v) => v.refundCount30d,
+    align: "end",
+    className: "tabular-nums",
+  },
+  {
+    header: "Last confirmed payment",
+    cell: (v) =>
+      v.lastConfirmedAt ? (
+        <Timestamp
+          value={v.lastConfirmedAt}
+          variant="date"
+          className="whitespace-nowrap"
+        />
+      ) : (
+        "None yet"
+      ),
+  },
+  {
     header: "Joined",
     cell: (v) => (
       <Timestamp

@@ -260,6 +260,19 @@ describe("BookingsPage", () => {
 });
 
 describe("BookingsPage inquiries", () => {
+  it.each([
+    ["with", [INQUIRY]],
+    ["without", []],
+  ])("states the retention period %s open inquiries", async (_, inquiries) => {
+    listOpenInquiriesMock.mockResolvedValue(inquiries);
+    render(await BookingsPage(PAGE_PROPS));
+    expect(
+      screen.getByText(
+        "Inquiries that don’t become a booking are deleted 12 months after they were sent.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("leaves declined inquiries out of the count but keeps them listed", async () => {
     searchBookingsMock.mockResolvedValue({ ok: true, rows: [], total: 0 });
     listOpenInquiriesMock.mockResolvedValue([
