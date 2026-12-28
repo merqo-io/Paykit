@@ -20,7 +20,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@merqo/ui": "github:merqo-io/merqo-ui#c5b7fb96a73cec4387758efd81f2fd8cd33db4c2",
+    "@merqo/ui": "github:merqo-io/merqo-ui#1c8240bf7410e4d36d1599c097cf830f7be666e2",
     "@sentry/nextjs": "10.76.2",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "2.110.4",

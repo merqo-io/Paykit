@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminOverview, EmptyState } from "@merqo/ui";
+import { AdminLoadError, AdminOverview } from "@merqo/ui";
 
 import {
   overviewMetrics,
@@ -43,10 +43,7 @@ export default async function AdminOverviewPage() {
         content: activity ? (
           <RecentActivityTable rows={activity} />
         ) : (
-          <EmptyState
-            title="Could not load recent activity"
-            description="Reload the page to try again."
-          />
+          <AdminLoadError what="recent activity" retryHref="/admin" />
         ),
       }}
       shortcuts={overviewShortcuts(triage, security)}

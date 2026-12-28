@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The staff `/admin` pages use the wide shared layout. The Overview lists vendors that need attention with the reason, shows the key numbers with their time periods and changes in words, and links each status count to the filtered vendor list. The vendor list adds confirmed payments and refunds in the last 30 days and the last confirmed payment. `@merqo/ui` moves to merqo-ui commit c5b7fb9.
+- The staff `/admin` pages use the wide shared layout. The Overview lists vendors that need attention with the reason, shows the key numbers with their time periods and changes in words, and links each status count to the filtered vendor list. The vendor list adds confirmed payments and refunds in the last 30 days and the last confirmed payment. `@merqo/ui` moves to 0.86.0 (merqo-ui commit 1c8240b).
 
 ### Added
 

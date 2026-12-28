@@ -182,7 +182,7 @@ describe("AdminOverviewPage", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText("No activity yet")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Could not load recent activity"),
+      screen.getByText("Could not load recent activity."),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Unavailable")).toHaveLength(7);
     expect(screen.queryByText("0")).not.toBeInTheDocument();
