@@ -352,4 +352,6 @@ Removed or made module-private by the knip sweep: the unused `z.infer` `*Input` 
 
 `payout-history.ts` reads `payout_change_history` (a failed read is `ok: false`, never an empty list) and words the masked method and the change alert.
 
-`vendor-alert.ts`: `sendVendorAlert(vendorId, message)` posts plain text to merqo's vendor Telegram bot with a 5 s timeout and never throws; the inquiry and payment-change alerts use it.
+`vendor-alert.ts`: `sendVendorAlert(vendorId, message)` posts plain text to merqo's vendor Telegram bot with a 5 s timeout and never throws; the inquiry, booking payment claim and payment-change alerts use it. `postToMerqo` is the bearer-secret request it shares with `vendor-telegram.ts`.
+
+`vendor-telegram.ts`: status (`linked`, `unlinked`, `unknown`), connect link and disconnect for the vendor's Telegram connection, which all merqo kits share. Disconnect deletes the `merqo.vendor_telegram` row with the service client, so it takes only the signed-in vendor's id.

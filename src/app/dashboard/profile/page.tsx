@@ -1,8 +1,11 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getVendorSession } from "@/lib/vendor-session";
 import { getOrCreateVendorProfile } from "@/lib/merqo-vendor-profile";
 import { PageContainer, PageHeader } from "@merqo/ui";
+import { Skeleton } from "@merqo/ui/primitives";
 import { ProfileForm } from "./profile-form";
+import { TelegramAlerts } from "./telegram-alerts";
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -30,7 +33,7 @@ export default async function ProfilePage() {
       <PageHeader
         responsive
         title="Profile"
-        description="Your business name and links are shared with every merqo app you use. Everything else stays in PayKit."
+        description="Your business name, links and Telegram connection are shared with every merqo app you use. Everything else stays in PayKit."
       />
 
       <ProfileForm
@@ -41,6 +44,11 @@ export default async function ProfilePage() {
         avatarUrl={avatarUrl}
         socialLinks={profile.social_links}
       />
+
+      {/* Streamed so a slow merqo never holds up the rest of the page. */}
+      <Suspense fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
+        <TelegramAlerts vendorId={user.id} />
+      </Suspense>
     </PageContainer>
   );
 }

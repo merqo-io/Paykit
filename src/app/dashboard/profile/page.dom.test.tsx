@@ -24,6 +24,7 @@ vi.mock("@/lib/merqo-vendor-profile", () => ({
   getOrCreateVendorProfile: getOrCreateVendorProfileMock,
 }));
 vi.mock("./profile-form", () => ({ ProfileForm: ProfileFormMock }));
+vi.mock("./telegram-alerts", () => ({ TelegramAlerts: () => null }));
 
 beforeEach(() => {
   getOrCreateVendorProfileMock.mockReset().mockResolvedValue({
