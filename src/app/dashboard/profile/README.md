@@ -26,6 +26,8 @@ behavior.
 
 The page header keeps its default bottom margin: this page spaces its sections with `space-y-*`, which a `mb-0` on the header would cancel.
 
+The Telegram alerts card (`telegram-alerts.tsx`, then `telegram-card.tsx` around `VendorTelegramSection` from `@merqo/ui`) sits below the form, streamed behind a skeleton so a slow merqo never holds up the page. A status merqo cannot give is shown as unknown, never as connected. `telegram-actions.ts` takes the vendor id from the session only, and rate limits connect links. The connection is shared by all merqo kits, so disconnecting stops their messages too.
+
 ## Tab title
 
 `page.tsx` exports `metadata.title = "Profile"`, which the root layout's `%s | paykit` template turns into "Profile | PayKit". `src/app/page-titles.test.ts` checks it.

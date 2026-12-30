@@ -3,7 +3,7 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
-  "@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/1c8240bf7410e4d36d1599c097cf830f7be666e2": true
+  "@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/93b4f1af42bb7e2445d85c5f384d0856abe64e37": true
   "@sentry/cli": false
   tesseract.js: false
 
