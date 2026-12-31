@@ -105,6 +105,7 @@ const tcConfig = [
   {
     ignores: [
       "scripts/{check-comments,duplicate-tests-ts,check-route-logging}.mjs",
+      ".claude/hooks/user-prompt-guard.cjs",
     ],
   },
   ...[tcBase].flat(),
