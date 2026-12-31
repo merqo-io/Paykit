@@ -8,11 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Move the shared `@merqo/ui` package to 0.92.0. The Telegram alerts card shows Connected at the top right, keeps its buttons in a footer below a divider, shows Disconnect as a red outline button, and fills the width with the buttons on a phone.
 - Move the shared `@merqo/ui` package to 0.91.0. The Profile page's Telegram alerts card now looks like the other profile cards, with its status and buttons at the bottom, and connecting opens in a pop-up that offers a new code when one expires.
 - The staff `/admin` pages use the wide shared layout. The Overview lists vendors that need attention with the reason, shows the key numbers with their time periods and changes in words, and links each status count to the filtered vendor list. The vendor list adds confirmed payments and refunds in the last 30 days and the last confirmed payment. `@merqo/ui` moves to 0.89.0 (merqo-ui commit 93b4f1a).
 
 ### Added
 
+- The Profile page's Telegram alerts card has a "Send test" button once connected, so you can check that alerts reach your phone. It can be used five times an hour.
 - Profile has a Telegram alerts card: connect with a QR code or link, check the connection and disconnect. It is the one connection all merqo kits share.
 - Inquiries that don't become a booking are deleted 12 months after they were sent, and the inquiry inbox says so. Migration `0038` must be applied by hand, and not to production before privacy version 2026-12-24 is live.
 - The staff `/admin` portal follows the shared admin standard: the same Overview, Vendors and Activity as the other kits, a new page per vendor, a status filter and a per-vendor activity filter. It stays read-only. Audit rows no longer show reasons or other typed text, only amounts, dates and flags.
