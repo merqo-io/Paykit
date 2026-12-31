@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The Profile page's Telegram alerts card has a "Send test" button once connected, so you can check that alerts reach your phone. It can be used five times an hour.
 - Profile has a Telegram alerts card: connect with a QR code or link, check the connection and disconnect. It is the one connection all merqo kits share.
 - Inquiries that don't become a booking are deleted 12 months after they were sent, and the inquiry inbox says so. Migration `0038` must be applied by hand, and not to production before privacy version 2026-12-24 is live.
 - The staff `/admin` portal follows the shared admin standard: the same Overview, Vendors and Activity as the other kits, a new page per vendor, a status filter and a per-vendor activity filter. It stays read-only. Audit rows no longer show reasons or other typed text, only amounts, dates and flags.
