@@ -109,9 +109,9 @@ Tables, constraints and RLS detail: [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md). 
 Protostar has **no Supabase support** (auth=better-auth, db=Drizzle/Kysely/Mongoose,
 no realtime). Use only the stack-agnostic ones here:
 
-| Skill                       | When to use                                                          |
-| --------------------------- | -------------------------------------------------------------------- |
-| `protostar:standards`       | naming/validation/drift-check (expect Supabase-vs-tc drift findings) |
+| Skill                 | When to use                                                          |
+| --------------------- | -------------------------------------------------------------------- |
+| `protostar:standards` | naming/validation/drift-check (expect Supabase-vs-tc drift findings) |
 
 Do **not** run `protostar:add (auth)` or `(database)` — they install
 better-auth / Drizzle and will break RLS.
