@@ -23,7 +23,7 @@ whitelisted env file) and irreversible ops (`rm -rf`, `git push --force`/`-f`,
 `git reset --hard`, `git clean -fd/-fx`, `git filter-branch`, ref-delete). `ask`
 gates `Edit(...)` (covers both Edit and Write) on the medium-security governance
 files: `AGENTS.md`, `CLAUDE.md`, `docs/CONSTITUTION.md`, `.claude/harness.json`,
-`.claude/settings.json`, `.claude/settings.local.json`. Deny always wins (enforced
+`.claude/settings.json` and its untracked local override. Deny always wins (enforced
 even under bypass); it's a guardrail, not a sandbox.
 Git hooks (lefthook, `lefthook.yml`): pre-commit lints and formats staged files,
 checks the lockfile when `package.json` is staged, scans staged changes with

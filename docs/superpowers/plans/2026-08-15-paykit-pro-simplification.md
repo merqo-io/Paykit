@@ -380,7 +380,7 @@ $7 (e.g. the 2-kit "qkit+paykit" example, the 4-kit total).
 - [ ] **Step 3: Reassess All-Access ($31) against the corrected 4-kit bundle**
 
 Recompute the 30%-off 4-kit bundle total with paykit at $4:
-`(14 + 14 + 9 + 4) × 0.70 = $28.70`. All-Access at $31 is now _above_ the
+`(14 + 14 + 9 + 4) × 0.70 = $28.70`. All-Access at $31 is now *above* the
 real 4-kit bundle, inverting the doc's own "priced equal to, not below,
 the bundle" intent. Flag this explicitly in the doc rather than silently
 leave it — either All-Access needs to drop to ~$29, or this is a decision

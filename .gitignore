@@ -38,3 +38,4 @@ diff-cover.txt
 sbom.json
 /coverage
 /dist/
+/report/

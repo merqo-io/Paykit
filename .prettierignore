@@ -19,3 +19,5 @@ scripts/check-route-logging.mjs
 # Added by Protostar: seeded files prettier must not reformat
 azure-pipelines.yml
 azure-pipelines/
+# History predating the prettier 3.10 pin is kept as written.
+docs/superpowers/plans/2026-08-15-paykit-pro-simplification.md
