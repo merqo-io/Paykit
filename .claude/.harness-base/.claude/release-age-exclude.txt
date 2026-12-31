@@ -1,0 +1,16 @@
+# Packages exempt from the minimumReleaseAge wait, one exact name per line (a scoped name or name@<exact version>). No wildcard, no pattern, no version range.
+# A fresh scaffold leaves this empty, so check-supply-chain refuses every minimumReleaseAgeExclude entry. Only the adopt step writes lines, once, from the entries a project already had.
+# Added by Protostar: release-age exemptions the project already had at adoption
+@sentry/browser-utils@10.71.0
+@sentry/browser@10.71.0
+@sentry/core@10.71.0
+@sentry/feedback@10.71.0
+@sentry/nextjs@10.71.0
+@sentry/node-core@10.71.0
+@sentry/node@10.71.0
+@sentry/opentelemetry@10.71.0
+@sentry/react@10.71.0
+@sentry/replay-canvas@10.71.0
+@sentry/replay@10.71.0
+@sentry/server-utils@10.71.0
+@sentry/vercel-edge@10.71.0

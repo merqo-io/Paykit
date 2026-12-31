@@ -14,30 +14,24 @@ only, never on pushes or the weekly schedule.
 
 ## Contents
 
-- `ci.yml` — triggers on push to `main` and on every PR. Jobs: `test`
-  ("check + unit" — harness-integrity check, `pnpm check`, `pnpm exec vitest --run --coverage`, then
-  a changed-line coverage gate via `diff-cover` against `origin/main`,
-  failing under 80%); `db` ("db (migrations + pgTAP RLS)"); `build` ("build
-  (next build)" — `pnpm build` with dummy Supabase env vars); `mutation`
-  ("mutation (changed lib)" — Stryker against changed `src/lib` files,
-  passing `--diff-filter=d` so deleted paths are dropped: a PR that only
-  removes lib files, e.g. code promoted into `@merqo/ui` with its tests,
-  would otherwise hand Stryker paths that no longer exist and fail with
-  "No tests were executed"; it also skips type-only `src/lib/db-types/`.
-  It runs on PRs but not on `staging` -> `main` promotions, whose changes were
-  each mutation-tested on their own PR and which together can exceed the
-  time limit);
-  `changelog` (PR-only — if `src/` changed, `CHANGELOG.md` must also be in
-  the PR diff; skippable via `skip-changelog`); `readme-freshness` (PR-only
-  — if a folder's files changed, that folder's `README.md` must also be in
-  the PR diff; skippable via `skip-readme-check`); `comment-hygiene`
-  (PR-only — hard-fails on change-narration comments in _added_ lines only,
-  via the keyword patterns in `.claude/comment-hygiene-patterns.txt`;
-  skippable via `skip-comment-check`).
-  Also `e2e` ("e2e (public smoke)": installs Chromium and runs the Playwright specs in `e2e/` against `pnpm dev` with dummy Supabase values).
-- `security.yml` — gitleaks secret scan + the fail-closed `.claude/deps-gate.sh` dependency audit, triggered on push to
-  `main` and every PR. Its weekly schedule runs only the CodeQL job, which is disabled for private repositories; the secret scan and audit skip scheduled events.
-  The gitleaks job installs the pinned release binary and checks its SHA-256, because gitleaks-action needs a paid license on organization-owned repos. It scans the PR commits, or the pushed range on `main`.
+- `ci.yml`: triggers on push to `main` and `staging` and on every PR. Jobs: `test`
+  ("check + unit": harness integrity and the base-branch harness check, the
+  `.claude/ci-gates.sh` gates, `pnpm check`, the test suite with coverage and the
+  changed-line coverage gate against the PR base); `db` ("db (migrations + pgTAP
+  RLS)"); `build` ("build (next build)": the build with dummy Supabase values, the
+  bundle budget and the smoke check; it sets a fixed fake
+  `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` so the measured bundle size does not move
+  between builds); `e2e` ("e2e (public smoke)": Chromium and the specs in `e2e/`
+  against `pnpm dev`); `mutation` ("mutation (changed lib)": advisory Stryker on
+  the changed `src/lib` files, without deleted paths and type-only
+  `src/lib/db-types/`, skipped on `staging` -> `main` promotions, which together
+  can exceed the time limit); `readme-freshness` (PR-only: a folder whose files
+  changed needs its `README.md` in the diff; skippable via `skip-readme-check`).
+- `security.yml`: gitleaks secret scan and the fail-closed `.claude/ci-gates.sh
+  deps` dependency audit, on push to `main` and on every PR. Its weekly schedule
+  runs only the CodeQL job, which is disabled for private repositories. The
+  gitleaks job installs the pinned release binary and checks its SHA-256, because
+  gitleaks-action needs a paid license on organization-owned repos.
 
 - `staging-sync.yml`: on push to `main` (or a manual run), fast-forwards the
   `staging` branch to `main` after a staging -> main promotion (merge commit).
@@ -52,7 +46,7 @@ only, never on pushes or the weekly schedule.
 
 `ci.yml`'s `test` job depends on `.claude/verify-harness.sh` and
 `.claude/harness.json` (see `.claude/README.md`) staying in sync.
-`security.yml` is what husky's `pre-commit` gitleaks step mirrors locally.
+`security.yml` is what the `pre-commit` secret scan mirrors locally.
 
 The `readme-freshness` gate skips `.claude/.harness-base/`, a snapshot of seeded harness files with no READMEs of its own.
 
@@ -60,6 +54,4 @@ The `readme-freshness` gate skips `.claude/.harness-base/`, a snapshot of seeded
 
 [.github](../README.md)
 
-The unit suite runs once with coverage. Vitest enforces at least 80% statements, branches, functions and lines over production source; any existing changed-line coverage gate remains in place.
-
-The three PR-only gates in `ci.yml` (changelog, README freshness, comment hygiene) fail when `origin/<base>` is missing, and read the base branch from `env`.
+The unit suite runs once with coverage. Vitest enforces at least 80% statements, branches, functions and lines over production source.
