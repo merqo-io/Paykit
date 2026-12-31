@@ -5,7 +5,10 @@ import type { ActionResult } from "@merqo/ui/kit-api";
 import { getVendorSession } from "@/lib/vendor-session";
 import {
   allowTelegramLink,
+  allowTelegramTest,
   mintTelegramDeepLink,
+  sendTelegramTest,
+  type TelegramTestResult,
   unlinkTelegram,
 } from "@/lib/vendor-telegram";
 
@@ -39,4 +42,17 @@ export async function disconnectTelegram(): Promise<ActionResult> {
     };
   }
   return { success: true };
+}
+
+export async function sendTestTelegram(): Promise<
+  ActionResult<{ result: TelegramTestResult }>
+> {
+  const { user } = await getVendorSession();
+  if (!(await allowTelegramTest(user.id))) {
+    return {
+      success: false,
+      error: "Too many test messages. Try again in an hour.",
+    };
+  }
+  return { success: true, result: await sendTelegramTest(user.id) };
 }
