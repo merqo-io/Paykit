@@ -10,7 +10,6 @@ export function withLogging<A extends unknown[]>(handler: Handler<A>) {
     const requestId =
       request.headers.get("x-request-id") ?? crypto.randomUUID();
     const log = (status: number) =>
-      // warn, not info: the lint rule allows only warn and error.
       console.warn("request", {
         requestId,
         method: request.method,
@@ -25,7 +24,6 @@ export function withLogging<A extends unknown[]>(handler: Handler<A>) {
       return response;
     } catch (error) {
       log(500);
-      // Rethrown so Next and Sentry still report it.
       throw error;
     }
   };
