@@ -8,7 +8,6 @@
 .claude/hooks/lib-json.sh
 .claude/hooks/lib-stdin.sh
 .claude/hooks/post-edit-comment-check.sh
-.claude/hooks/stop-checks.sh
 .claude/licence-exceptions.txt
 .claude/registry-hosts.txt
 .claude/release-age-exclude.txt
