@@ -51,7 +51,7 @@ export async function sendTestTelegram(): Promise<
   if (!(await allowTelegramTest(user.id))) {
     return {
       success: false,
-      error: "Too many tries. Wait a minute and try again.",
+      error: "Too many test messages. Try again in an hour.",
     };
   }
   return { success: true, result: await sendTelegramTest(user.id) };

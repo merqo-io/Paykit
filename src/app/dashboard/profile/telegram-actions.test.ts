@@ -97,7 +97,7 @@ describe("sendTestTelegram", () => {
     allowTelegramTest.mockResolvedValue(false);
     expect(await sendTestTelegram()).toEqual({
       success: false,
-      error: "Too many tries. Wait a minute and try again.",
+      error: "Too many test messages. Try again in an hour.",
     });
     expect(sendTelegramTest).not.toHaveBeenCalled();
   });
