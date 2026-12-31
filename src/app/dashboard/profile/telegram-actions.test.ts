@@ -5,7 +5,11 @@ const {
   allowTelegramLink,
   mintTelegramDeepLink,
   unlinkTelegram,
+  allowTelegramTest,
+  sendTelegramTest,
 } = vi.hoisted(() => ({
+  allowTelegramTest: vi.fn(),
+  sendTelegramTest: vi.fn(),
   getVendorSession: vi.fn(),
   allowTelegramLink: vi.fn(),
   mintTelegramDeepLink: vi.fn(),
@@ -16,10 +20,16 @@ vi.mock("@/lib/vendor-telegram", () => ({
   allowTelegramLink,
   mintTelegramDeepLink,
   unlinkTelegram,
+  allowTelegramTest,
+  sendTelegramTest,
 }));
 vi.mock("@merqo/ui", () => ({ qrSvg: async () => "<svg/>" }));
 
-import { connectTelegram, disconnectTelegram } from "./telegram-actions";
+import {
+  connectTelegram,
+  disconnectTelegram,
+  sendTestTelegram,
+} from "./telegram-actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -27,6 +37,8 @@ beforeEach(() => {
   allowTelegramLink.mockResolvedValue(true);
   mintTelegramDeepLink.mockResolvedValue("https://t.me/bot?start=t");
   unlinkTelegram.mockResolvedValue(true);
+  allowTelegramTest.mockResolvedValue(true);
+  sendTelegramTest.mockResolvedValue("sent");
 });
 
 describe("signed out", () => {
@@ -72,4 +84,31 @@ describe("disconnectTelegram", () => {
     unlinkTelegram.mockResolvedValue(false);
     expect((await disconnectTelegram()).success).toBe(false);
   });
+});
+
+describe("sendTestTelegram", () => {
+  it("sends nothing when signed out", async () => {
+    getVendorSession.mockRejectedValue(new Error("NEXT_REDIRECT"));
+    await expect(sendTestTelegram()).rejects.toThrow("NEXT_REDIRECT");
+    expect(sendTelegramTest).not.toHaveBeenCalled();
+  });
+
+  it("is rate limited before merqo is asked", async () => {
+    allowTelegramTest.mockResolvedValue(false);
+    expect(await sendTestTelegram()).toEqual({
+      success: false,
+      error: "Too many test messages. Try again in an hour.",
+    });
+    expect(sendTelegramTest).not.toHaveBeenCalled();
+  });
+
+  it.each(["sent", "not_linked", "failed"])(
+    "reports %s for the session vendor",
+    async (result) => {
+      sendTelegramTest.mockResolvedValue(result);
+      expect(await sendTestTelegram()).toEqual({ success: true, result });
+      expect(sendTelegramTest).toHaveBeenCalledExactlyOnceWith("v1");
+      expect(allowTelegramTest).toHaveBeenCalledWith("v1");
+    },
+  );
 });
