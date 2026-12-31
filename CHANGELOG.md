@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Move the shared `@merqo/ui` package to 0.91.0. The Profile page's Telegram alerts card now looks like the other profile cards, with its status and buttons at the bottom, and connecting opens in a pop-up that offers a new code when one expires.
 - The staff `/admin` pages use the wide shared layout. The Overview lists vendors that need attention with the reason, shows the key numbers with their time periods and changes in words, and links each status count to the filtered vendor list. The vendor list adds confirmed payments and refunds in the last 30 days and the last confirmed payment. `@merqo/ui` moves to 0.89.0 (merqo-ui commit 93b4f1a).
 
 ### Added
