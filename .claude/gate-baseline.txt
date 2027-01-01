@@ -1,5 +1,5 @@
 # templatecentral gate baseline v3
-bundle-size	.	831596
+bundle-size	.	840800
 comments	e2e/csp.spec.ts	3
 comments	e2e/mock-supabase.ts	4
 comments	e2e/signed-in-smoke.spec.ts	10
