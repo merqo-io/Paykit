@@ -36,6 +36,8 @@ The generated PayNow QR carries an expiry date (sub-tag 26/04, Singapore time) a
 
 The counter page (`/dashboard/counter`) polls the order status through `@merqo/ui`'s `usePolling` (every 3 seconds, paused while the tab is hidden). `globals.css` defines `--gold` and `--gold-foreground` for the shared Badge `gold` variant.
 
+`GET /api/health` needs no sign-in or database and answers 200 with `status` and `timestamp` only, for uptime checks.
+
 merqo's `GET /api/merqo/vendor-activity` also returns the vendor's normalized PayNow ID (`paynow`) so merqo can block repeat 30-day Pro trials.
 `admin_audit`'s coverage now extends past the `/admin` console: a vendor's
 own refund (`issueRefundAction`) is recorded too, merqo's own
