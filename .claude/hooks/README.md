@@ -3,8 +3,8 @@
 ## Purpose
 
 The scripts `.claude/settings.json` wires to Claude Code lifecycle events —
-the actual guardrail logic (secret/CI protection, commit hygiene, type
-feedback, prompt-injection screening, skill-usage logging) behind the
+the actual guardrail logic (secret/CI protection, commit hygiene,
+ prompt-injection screening, skill-usage logging) behind the
 harness.
 
 ## Contents
@@ -20,9 +20,6 @@ harness.
   when the `cd` lands on a feature branch; anything looser keeps the starting
   directory as a candidate.
 - `block-no-verify.test.sh` — regression tests for the hook (run `bash .claude/hooks/block-no-verify.test.sh`).
-- `post-edit-typecheck.sh` — PostToolUse(Edit|Write), `.ts`/`.tsx` files
-  only: runs incremental `tsc --noEmit` and surfaces the last 5 lines;
-  feedback-only, never blocks.
 - `post-edit-comment-check.sh` — PostToolUse(Edit|Write): flags
   change-narration comments (patterns from `../comment-hygiene-patterns.txt`)
   and oversized comment blocks via `hookSpecificOutput.additionalContext`;
@@ -33,12 +30,9 @@ harness.
   the `CLAUDE.md` import).
 - `skill-usage-log.sh` — PostToolUse(`Skill`): appends a
   `timestamp\tskill-name` line to `.claude/skill-usage.log`; always exits 0.
-- `stop-checks.sh` — Stop: runs `pnpm test`; on failure, tails the last 20
-  lines to stderr and exits 2; short-circuits to exit 0 when
-  `stop_hook_active` is true, avoiding a re-entry loop.
-- `subagent-stop.sh` — SubagentStop: if a subagent left uncommitted
-  `.ts`/`.tsx` changes, runs `tsc --noEmit` and exits 2 with the last 20
-  lines of errors, blocking a handback of broken code.
+- `stop-checks.sh`: Stop: typechecks and tests uncommitted changes; exit 2 feeds failures back, at most three times, then reports `UNVERIFIED:`.
+- `block-env-access.sh`: PreToolUse(`Bash`): blocks commands that read environment or secret files.
+- `lib-json.sh`, `lib-stdin.sh`: helpers the hooks source to read their JSON input.
 - `user-prompt-guard.cjs` — reports injection phrases as advisory context and blocks embedded credentials (OWASP LLM02).
 
 ## Connectivity

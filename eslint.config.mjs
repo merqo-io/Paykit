@@ -1,3 +1,4 @@
+import tcSonarjs from "eslint-plugin-sonarjs";
 import next from "eslint-config-next";
 import sonarjs from "eslint-plugin-sonarjs";
 import {
@@ -98,4 +99,21 @@ const eslintConfig = [
   },
 ];
 
-export default eslintConfig;
+const tcBase = eslintConfig;
+
+const tcConfig = [
+  {
+    ignores: [
+      "scripts/{check-comments,duplicate-tests-ts,check-route-logging}.mjs",
+      ".claude/hooks/user-prompt-guard.cjs",
+    ],
+  },
+  ...[tcBase].flat(),
+  { ignores: ["coverage/**"] },
+  {
+    plugins: { sonarjs: tcSonarjs.configs.recommended.plugins.sonarjs },
+    rules: { "sonarjs/cognitive-complexity": ["error", 15] },
+  },
+];
+
+export default tcConfig;

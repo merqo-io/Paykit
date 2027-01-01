@@ -1,4 +1,8 @@
+# The pnpm default, so nothing loosens.
+minimumReleaseAge: 1440
+
 allowBuilds:
+  lefthook: false
   supabase: true
   esbuild: true
   sharp: true
@@ -6,21 +10,6 @@ allowBuilds:
   "@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/8ae7ab87d953df6db7c0ca6a4905b9112f3dff19": true
   "@sentry/cli": false
   tesseract.js: false
-
-minimumReleaseAgeExclude:
-  - "@sentry/browser-utils@10.71.0"
-  - "@sentry/browser@10.71.0"
-  - "@sentry/core@10.71.0"
-  - "@sentry/feedback@10.71.0"
-  - "@sentry/nextjs@10.71.0"
-  - "@sentry/node-core@10.71.0"
-  - "@sentry/node@10.71.0"
-  - "@sentry/opentelemetry@10.71.0"
-  - "@sentry/react@10.71.0"
-  - "@sentry/replay-canvas@10.71.0"
-  - "@sentry/replay@10.71.0"
-  - "@sentry/server-utils@10.71.0"
-  - "@sentry/vercel-edge@10.71.0"
 
 overrides:
   postcss@<8.5.23: ">=8.5.23"
@@ -31,15 +20,15 @@ overrides:
   cross-spawn@<7.1.0: "7.1.2"
   "semver@>=6.0.0 <6.3.2": "6.3.2"
   "semver@>=7.0.0 <7.8.6": "7.8.6"
-  "glob@>=9.0.0 <=14.0.5": "14.0.6"
+  "glob@>=9.0.0 <15.0.14": "15.0.14"
   "terser@>=5.0.0 <5.51.3": "5.51.3"
-  "minimatch@>=7.0.0 <=11.0.10": "11.0.11"
+  "minimatch@>=7.0.0 <11.0.25": "11.0.25"
   "parse5@>=7.0.0 <8.1.1": "8.1.1"
   "es-toolkit@>=1.26.0 <1.53.1": "1.53.1"
 
   undici@<7.30.1: ">=7.30.1 <8"
   fast-uri@<4.2.3: ">=4.2.3 <5"
-  js-yaml@<4.3.1: ">=4.3.1 <5"
+  js-yaml@<4.3.3: ">=4.3.3 <5"
   js-yaml@>=5.0.0 <5.4.1: ">=5.4.1 <6"
   brace-expansion@<1.1.21: ">=1.1.21 <2"
   brace-expansion@>=2.0.0 <2.1.4: ">=2.1.4 <3"

@@ -8,6 +8,8 @@
 - `FILE-LAYOUT.md` (lists the entitlement receiver, the QKit-only vendor config route, the vendor Telegram alert and connection helpers, cache readers, the `src/lib/db-types/` type files, and the proof-storage drain and its cron route): the repo file tree with one-line descriptions (moved from `AGENTS.md`); also lists the dashboard shell's nav components and `PageShell` and the dashboard's polled `api/dashboard/` route.
 - `DATA-MODEL.md` (includes `vendor_entitlements`, merqo's cached per-vendor plan, the removal of customer details from bookings, the retention of unbooked inquiries, and the `vendor_prefs` onboarding columns `onboarding_dismissed_at` and `qr_previewed_at`, and the `payout_change_history` record): tables, constraints and RLS rules (moved from `AGENTS.md`).
 - `meta/` — standing backlog / cross-cutting project-management docs.
+- `CONSTITUTION.md` (project invariants), `harness.md` (hooks and merge gates) and `adr/` (decision records).
+- `security/`: security notes.
 - `superpowers/` — per-feature specs (`specs/`) and implementation plans
   (`plans/`). Granular per-task history for the MVP build itself lives at
   `.superpowers/sdd/` (repo root, outside `docs/`).

@@ -32,3 +32,10 @@ supabase/.temp
 
 # Written by the skill-usage hook on every skill call; local only.
 .claude/skill-usage.log
+# Added by Protostar: files the harness gates write
+.agents
+diff-cover.txt
+sbom.json
+/coverage
+/dist/
+/report/

@@ -2,6 +2,21 @@
 
 Moved from AGENTS.md. History of templateCentral harness reviews and dated project notes.
 
+## Protostar 9.0.2 upgrade
+
+`harness.json` moved from templateCentral 7.2.2 to Protostar 9.0.2 (the plugin's
+new name) with its refresh tool, in the same shape as StockKit. Adopted: the
+`.claude/ci-gates.sh` merge gates with a recorded baseline, the lefthook git-hook
+layer, `block-env-access.sh`, the code-reviewer agent and the `skill-audit` and
+`test-consolidate` skills, `docs/CONSTITUTION.md`, a 90-day limit on dependency
+audit suppressions and exact pins for knip, lefthook, prettier and jscpd.
+
+Kept as this repo's own: `block-no-verify.sh`, `protect-files.sh`,
+`session-context.sh`, `user-prompt-guard.cjs`, `settings.json`,
+`dependabot.yml`, `ci.yml` and `registry-hosts.txt`. `.husky/` and
+`.claude/deps-gate.sh` stay on disk, unused by CI; a later change removes
+`.husky/`.
+
 ## templateCentral 7.2.2 review (2026-11-04)
 
 `harness.json` moved 6.0.4 → 7.2.2 by 3-way merge (6.0.4 upstream → 7.2.2
