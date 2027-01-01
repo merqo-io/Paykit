@@ -27,7 +27,7 @@ whole card from.
   (`src/lib/merqo-vendor-activity.ts`) and adds `incidents` and `recent`
   from `summarizeIncidents` (`src/lib/ops-events.ts`, last 72 hours). The
   body parses with `vendorActivityPayloadSchema` from `@merqo/ui/contracts`.
-- `paynow` — top-level response field `{ uen, mobile }` (the vendor's
+- `paynow` â€” top-level response field `{ uen, mobile }` (the vendor's
   `vendor_payment_config` PayNow proxy, normalized by
   `src/lib/merqo-paynow-id.ts`), or `null` with no config row. It exists so
   merqo can block repeat 30-day Pro trials by PayNow ID; additive to the

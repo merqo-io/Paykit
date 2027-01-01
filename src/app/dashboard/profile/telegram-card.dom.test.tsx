@@ -113,7 +113,9 @@ describe("TelegramCard send test", () => {
     expect(
       await screen.findByText("Test message sent. Check Telegram."),
     ).toHaveAttribute("role", "status");
-    expect(sendButton()).toBeEnabled();
+    expect(
+      await screen.findByRole("button", { name: "Send test" }),
+    ).toBeEnabled();
     expect(sendTestTelegram).toHaveBeenCalledExactlyOnceWith();
   });
 
