@@ -44,7 +44,7 @@
     ".claude/hooks/block-env-access.sh": { "origin_hash": "22bc7ac0e93a595f5156caf0e71fd804c5b68b05eb951b4f8e8e51d5618540e3", "path": ".claude/hooks/block-env-access.sh" },
     ".claude/hooks/lib-json.sh": { "origin_hash": "977e731922bb6df67f37a780163c524add93bfe05e1a6d8ae52a9079747f40a1", "path": ".claude/hooks/lib-json.sh" },
     ".claude/hooks/lib-stdin.sh": { "origin_hash": "fb0c2df04a44ddb2d003b562230f78d76c6a72d2e1c2eee0a074cff92f9ac020", "path": ".claude/hooks/lib-stdin.sh" },
-    ".claude/licence-exceptions.txt": { "origin_hash": "e8f19a996f5e512fa8f22ab4ea3f7f55827020f6bff7c596c2b087f00f2adb91", "path": ".claude/licence-exceptions.txt" },
+    ".claude/licence-exceptions.txt": { "origin_hash": "482baf562bbcb8797d618f2a88e5f17542b095a19b35afc36538c7a252b6f011", "path": ".claude/licence-exceptions.txt" },
     ".claude/registry-hosts.txt": { "origin_hash": "daa85d891c6c707db8d08fc28e915e5a2a8e7db5ba5408df4fb86a453d195f86", "path": ".claude/registry-hosts.txt" },
     ".claude/release-age-exclude.txt": { "origin_hash": "ff4a4eef71de7b593e7b937d786505eec0c645f8281204480a8029de9d427489", "path": ".claude/release-age-exclude.txt" },
     ".claude/review-checklist-stack.txt": { "origin_hash": "ed29d2aebe2e3f5c852c1b9bd29aea87c0fa07b176c0de4823ce54f16af85de0", "path": ".claude/review-checklist-stack.txt" },

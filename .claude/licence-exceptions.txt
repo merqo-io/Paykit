@@ -31,3 +31,5 @@ nodeenv BSD
 # import-linter and its dependency grimp declare their licence by the long name "BSD 2-Clause License"; their text is the 2-clause BSD licence. Dev tooling, used unmodified.
 import-linter BSD 2-Clause License
 grimp BSD 2-Clause License
+# The Linux binary of the Sentry command-line tool that @sentry/nextjs installs (FSL-1.1-MIT): build tooling, used unmodified, and paykit does not compete with Sentry.
+@sentry/cli-linux-x64 FSL-1.1-MIT
