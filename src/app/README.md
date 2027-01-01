@@ -15,7 +15,7 @@ for this project.
   `FaqPage` in this app's own `Nav` and `SiteFooter`, with nine rows in three
   groups and FAQPage JSON-LD. Linked from `Nav`.
 - `admin/`, merqo-team internal admin console (`/admin`), gated by `requireAdmin()`, platform overview stats, a vendor list, a page per vendor and the activity log, all read-only.
-- `api/` — the cross-kit `v1` payment API (`checkout`, `vendors`) plus internal `merqo/*` provisioning routes.
+- `api/` — the cross-kit `v1` payment API (`checkout`, `vendors`) plus internal `merqo/*` provisioning routes, and `api/health/`, the unauthenticated liveness probe.
 - `apple-icon.tsx` — `AppleIcon` route handler; renders `brandIcon(180)` as a 180×180 PNG for iOS home-screen touch icons.
 - `auth/` — Supabase auth routes: `callback/` (OAuth code exchange) and `confirm/` (own-domain email links, verified on a button POST).
 - `dashboard/` — authenticated vendor area (payment config, transactions, reports, profile, plan).

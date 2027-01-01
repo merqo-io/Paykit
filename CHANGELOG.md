@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `GET /api/health` answers 200 with a status and timestamp for uptime monitors and the CI smoke check.
 - The Profile page's Telegram alerts card has a "Send test" button once connected, so you can check that alerts reach your phone. It can be used five times an hour.
 - Profile has a Telegram alerts card: connect with a QR code or link, check the connection and disconnect. It is the one connection all merqo kits share.
 - Inquiries that don't become a booking are deleted 12 months after they were sent, and the inquiry inbox says so. Migration `0038` must be applied by hand, and not to production before privacy version 2026-12-24 is live.
