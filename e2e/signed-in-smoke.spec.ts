@@ -196,6 +196,9 @@ test.describe("signed-in render smoke", () => {
       for (const route of routes) {
         await page.goto(route);
         const header = page.locator("header:has(h1)");
+        // Streaming holds a hidden copy of the page: wait for the reveal, then its removal.
+        await expect(header.filter({ visible: true })).toHaveCount(1);
+        await expect(header).toHaveCount(1);
         await expect(header).toBeVisible();
         const gap = await header.evaluate((element) => {
           let next = element.nextElementSibling;

@@ -1,0 +1,1 @@
+- The page heading gap test waits for the streamed page to finish swapping in before it measures.
