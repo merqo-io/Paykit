@@ -50,6 +50,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A README byte that was not valid UTF-8 is now a dash, and the Telegram alerts card test waits for the Send test button to come back before it checks it.
 - Admin header shows a single Admin pill, and the Overview shows the Free and
   Pro split under Vendors so its five tiles fill every row.
 - Page headings on Plan, Profile, a booking, an inquiry and the admin pages no longer touch the card or control below them.
