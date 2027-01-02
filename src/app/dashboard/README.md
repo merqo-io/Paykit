@@ -21,6 +21,9 @@ Feedback, Switch products and Sign out stay in the account menu. All of it comes
 from `src/lib/nav.ts`. `main` has bottom padding that clears the tab bar and the
 safe-area inset.
 
+The wordmark link shows a full-strength 2px focus ring, offset from the
+wordmark.
+
 During a festival run `layout.tsx` hangs `FestiveStrip` under the header,
 `dashboard-nav.tsx` hangs `FestiveMotif` beside the wordmark and turns on
 `festiveSwitch` (a per-device Subtle, Colour or Off row in the account menu),

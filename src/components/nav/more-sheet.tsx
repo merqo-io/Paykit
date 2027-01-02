@@ -18,7 +18,7 @@ import type { NavLinkItem } from "./types";
 const RAIL_QUERY = "(min-width: 1024px)";
 
 const ROW_CLASS =
-  "flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-base font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
 const LEGAL_LINKS = [
   { href: "/about", label: "About" },

@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Move the shared `@merqo/ui` package to 0.93.0. Cards are flat, with a border and no shadow. Keyboard focus shows a solid 2px ring in the brand colour on the dashboard, the landing page and the pay page, where it was a faint grey one.
 - Move the shared `@merqo/ui` package to 0.92.0. The Telegram alerts card shows Connected at the top right, keeps its buttons in a footer below a divider, shows Disconnect as a red outline button, and fills the width with the buttons on a phone.
 - Move the shared `@merqo/ui` package to 0.91.0. The Profile page's Telegram alerts card now looks like the other profile cards, with its status and buttons at the bottom, and connecting opens in a pop-up that offers a new code when one expires.
 - The staff `/admin` pages use the wide shared layout. The Overview lists vendors that need attention with the reason, shows the key numbers with their time periods and changes in words, and links each status count to the filtered vendor list. The vendor list adds confirmed payments and refunds in the last 30 days and the last confirmed payment. `@merqo/ui` moves to 0.89.0 (merqo-ui commit 93b4f1a).

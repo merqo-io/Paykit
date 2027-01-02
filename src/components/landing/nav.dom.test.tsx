@@ -96,3 +96,12 @@ describe("Nav account menu", () => {
     }
   });
 });
+
+describe("Nav focus ring", () => {
+  it("draws the wordmark ring full strength at 2px", () => {
+    render(<Nav />);
+    const link = screen.getByRole("link", { name: /PayKit home/ });
+    expect(link).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
+    expect(link.className).not.toMatch(/ring-\[3px\]|ring-ring\/50/);
+  });
+});

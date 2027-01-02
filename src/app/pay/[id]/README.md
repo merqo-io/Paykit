@@ -39,7 +39,7 @@ on their inquiry form, else none.
 - `notice.tsx`: the single `Notice` (heading plus one line) used by the page and the panel for claimed, confirmed, declined after expiry, expired, too many tries and could not load.
 - `not-found.tsx`: the 404 body (the shared `NotFound`), "This payment link is not valid", with the buyer's next step (ask the stall to show a new QR). It names no stall because every bad-token case must look the same. `Notice` takes an optional `next` line so every notice says what to do.
 - Inline errors render through `@merqo/ui`'s `FormError` (centred, `role="alert"`).: it would stream a 200 shell before `notFound()` runs, and a bad link must stay a real 404.
-- Errors (claim, resize, save QR, upload) render inline with `role="alert"` next to the control that caused them. Toasts are for success only. Tapping "I've paid" with no screenshot also moves focus to the upload control, so a phone scrolls back to it.
+- Errors (claim, resize, save QR, upload) render inline with `role="alert"` next to the control that caused them. Toasts are for success only. Tapping "I've paid" with no screenshot also moves focus to the upload control, so a phone scrolls back to it. Its label shows a 2px offset ring while the hidden file input has keyboard focus.
 - Busy states: "I've paid" reads "Sending…" and "Save QR image" reads "Saving…" while they run, each disabled with `aria-busy`.
 - `leave.ts`: `leaveTo(url)`, the full-page navigation to the return address, in its own module so a test can replace it.
 - `qr-image.ts`: `renderSvgToPngBlob`, for "Save QR image".

@@ -25,3 +25,15 @@ describe("TransactionFilters search", () => {
     expect(screen.getByRole("link", { name: "See plans" })).toBeInTheDocument();
   });
 });
+
+describe("TransactionFilters focus ring", () => {
+  it("draws the status select ring full strength at 2px", () => {
+    render(<TransactionFilters params={{ page: 1 }} isPaid />);
+    const select = screen.getByRole("combobox");
+    expect(select).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
+    expect(select.className).not.toMatch(/ring-\[3px\]|ring-ring\/50/);
+  });
+});

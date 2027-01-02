@@ -700,3 +700,16 @@ describe("PayPanel for a cancelled booking", () => {
     await waitFor(() => expect(heading()).toBeInTheDocument());
   });
 });
+
+describe("PayPanel upload focus ring", () => {
+  it("draws the upload label's ring full strength at 2px", () => {
+    panel();
+    const label = screen.getByText("Upload payment screenshot");
+    expect(label).toHaveClass(
+      "peer-focus-visible:ring-2",
+      "peer-focus-visible:ring-ring",
+      "peer-focus-visible:ring-offset-2",
+    );
+    expect(label.className).not.toMatch(/peer-focus-visible:ring-\[3px\]/);
+  });
+});

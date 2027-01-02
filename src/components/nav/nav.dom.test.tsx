@@ -206,3 +206,40 @@ describe("MoreSheet", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("keyboard focus ring", () => {
+  it("draws the tab, sheet row and rail link rings full strength at 2px", () => {
+    render(
+      <>
+        <BottomTabBar
+          items={items}
+          isActive={() => false}
+          moreActive={false}
+          moreOpen={false}
+          onMoreClick={vi.fn()}
+        />
+        <SideRail items={items} isActive={() => false} />
+      </>,
+    );
+    const controls = [
+      ...screen.getAllByRole("link", { name: "Home" }),
+      screen.getByRole("button", { name: "More" }),
+    ];
+    render(
+      <MoreSheet
+        open
+        onOpenChange={vi.fn()}
+        items={items}
+        isActive={() => false}
+      />,
+    );
+    controls.push(screen.getByRole("link", { name: "Home" }));
+    for (const control of controls) {
+      expect(control).toHaveClass(
+        "focus-visible:ring-2",
+        "focus-visible:ring-ring",
+      );
+      expect(control.className).not.toMatch(/ring-\[3px\]|ring-ring\/50/);
+    }
+  });
+});
