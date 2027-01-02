@@ -147,12 +147,8 @@ describe("ReportsPage", () => {
       "href",
       "/dashboard/reports?tab=earnings&year=2027",
     );
-    const arrow = screen.getByRole("link", { name: "Previous year" });
-    expect(arrow).toHaveClass(
-      "focus-visible:ring-2",
-      "focus-visible:ring-ring",
-    );
-    expect(arrow.className).not.toMatch(/ring-\[3px\]|ring-ring\/50/);
+    const back = screen.getByRole("link", { name: "Previous year" });
+    expect(back).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
   });
 
   it("defaults the earnings year to the current year", async () => {

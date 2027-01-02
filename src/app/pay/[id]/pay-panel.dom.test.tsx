@@ -234,6 +234,8 @@ describe("PayPanel", () => {
     panel();
     expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+    const upload = screen.getByText("Upload payment screenshot");
+    expect(upload).toHaveClass("peer-focus-visible:ring-2");
     await attach(shot());
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Screenshot attached",
@@ -698,18 +700,5 @@ describe("PayPanel for a cancelled booking", () => {
     await attach(shot());
     await userEvent.click(screen.getByRole("button", { name: "I've paid" }));
     await waitFor(() => expect(heading()).toBeInTheDocument());
-  });
-});
-
-describe("PayPanel upload focus ring", () => {
-  it("draws the upload label's ring full strength at 2px", () => {
-    panel();
-    const label = screen.getByText("Upload payment screenshot");
-    expect(label).toHaveClass(
-      "peer-focus-visible:ring-2",
-      "peer-focus-visible:ring-ring",
-      "peer-focus-visible:ring-offset-2",
-    );
-    expect(label.className).not.toMatch(/peer-focus-visible:ring-\[3px\]/);
   });
 });

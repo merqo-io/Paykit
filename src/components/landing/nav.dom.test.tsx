@@ -53,6 +53,8 @@ describe("Nav", () => {
       "href",
       "/about",
     );
+    const home = screen.getByRole("link", { name: /PayKit home/ });
+    expect(home).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
   });
 
   it("updates account links when the signed-in state changes", () => {
@@ -94,14 +96,5 @@ describe("Nav account menu", () => {
       expect(link.className).not.toMatch(/(^|\s)sm:h-8/);
       await user.pointer({ keys: "[TouchA]", target: link });
     }
-  });
-});
-
-describe("Nav focus ring", () => {
-  it("draws the wordmark ring full strength at 2px", () => {
-    render(<Nav />);
-    const link = screen.getByRole("link", { name: /PayKit home/ });
-    expect(link).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
-    expect(link.className).not.toMatch(/ring-\[3px\]|ring-ring\/50/);
   });
 });

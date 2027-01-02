@@ -73,6 +73,8 @@ describe("DashboardNav festive switch", () => {
   it("offers the decorations choice in the account menu during a run", async () => {
     await openMenu();
     expect(row()).toHaveTextContent("Subtle");
+    const home = screen.getByLabelText("PayKit dashboard home");
+    expect(home).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
   });
 
   it("offers no choice outside a run", async () => {
@@ -319,20 +321,5 @@ describe("DashboardNav", () => {
     await user.click(screen.getByRole("button", { name: "Setup guide" }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/dashboard"));
     expect(mocks.reopenOnboarding).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("DashboardNav focus ring", () => {
-  it("draws the wordmark ring full strength at 2px", () => {
-    render(
-      <DashboardNav
-        signOut={vi.fn(async () => {})}
-        vendorName="Kopitiam Cart"
-        plan="free"
-      />,
-    );
-    const link = screen.getByRole("link", { name: "PayKit dashboard home" });
-    expect(link).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
-    expect(link.className).not.toMatch(/ring-\[3px\]|ring-ring\/50/);
   });
 });

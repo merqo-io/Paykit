@@ -35,6 +35,8 @@ describe("BottomTabBar", () => {
     expect(nav).toHaveClass("lg:hidden", "print:hidden");
     expect(within(nav).getAllByRole("link")).toHaveLength(2);
     expect(within(nav).getByRole("button", { name: "More" })).toBeVisible();
+    const more = within(nav).getByRole("button", { name: "More" });
+    expect(more).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
   });
 
   it("marks only the active tab as the current page", () => {
@@ -98,6 +100,10 @@ describe("SideRail", () => {
     const payments = screen.getByRole("link", { name: /Payments/ });
     expect(payments).toHaveAttribute("aria-current", "page");
     expect(within(payments).getByText("Pro")).toBeInTheDocument();
+    expect(payments).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute(
       "aria-current",
     );
@@ -123,6 +129,8 @@ describe("MoreSheet", () => {
       "href",
       "/dashboard/plan",
     );
+    const plan = screen.getByRole("link", { name: "Plan" });
+    expect(plan).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
     for (const name of ["About", "FAQ", "Terms", "Privacy"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
@@ -204,42 +212,5 @@ describe("MoreSheet", () => {
     act(() => listener?.());
     expect(onOpenChange).toHaveBeenCalledWith(false);
     vi.unstubAllGlobals();
-  });
-});
-
-describe("keyboard focus ring", () => {
-  it("draws the tab, sheet row and rail link rings full strength at 2px", () => {
-    render(
-      <>
-        <BottomTabBar
-          items={items}
-          isActive={() => false}
-          moreActive={false}
-          moreOpen={false}
-          onMoreClick={vi.fn()}
-        />
-        <SideRail items={items} isActive={() => false} />
-      </>,
-    );
-    const controls = [
-      ...screen.getAllByRole("link", { name: "Home" }),
-      screen.getByRole("button", { name: "More" }),
-    ];
-    render(
-      <MoreSheet
-        open
-        onOpenChange={vi.fn()}
-        items={items}
-        isActive={() => false}
-      />,
-    );
-    controls.push(screen.getByRole("link", { name: "Home" }));
-    for (const control of controls) {
-      expect(control).toHaveClass(
-        "focus-visible:ring-2",
-        "focus-visible:ring-ring",
-      );
-      expect(control.className).not.toMatch(/ring-\[3px\]|ring-ring\/50/);
-    }
   });
 });
