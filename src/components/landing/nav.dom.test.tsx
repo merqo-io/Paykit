@@ -53,6 +53,8 @@ describe("Nav", () => {
       "href",
       "/about",
     );
+    const home = screen.getByRole("link", { name: /PayKit home/ });
+    expect(home).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
   });
 
   it("updates account links when the signed-in state changes", () => {

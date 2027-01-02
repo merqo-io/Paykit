@@ -27,7 +27,7 @@ refunds (`@/lib/refunds`); a failed refund read goes to the error screen.
   earnings year is the Singapore year. `search-params.test.ts` covers it.
 - `reports-tabs.tsx` — `ReportsTabs`, a Client Component (it passes `Link` to the client-side control): `@merqo/ui` `SegmentedControl` in link mode (`next/link`, `aria-current`), so
   tabs are deep-linkable with no client state.
-- `page.dom.test.tsx` — tabs, overview/earnings rendering, year arrow labels,
+- `page.dom.test.tsx` — tabs, overview/earnings rendering, year arrow labels and focus ring,
   empty states, param fallbacks, and the Free gates (today/yesterday only,
   locked Earnings, no CSV button, no full-history read), and net-of-refunds
   totals including a failed refund read.

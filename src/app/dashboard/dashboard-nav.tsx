@@ -197,7 +197,7 @@ export function DashboardNav({
           <Link
             href="/dashboard"
             aria-label="PayKit dashboard home"
-            className="font-display text-3xl font-semibold tracking-tight outline-none transition-opacity hover:opacity-80 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="font-display text-3xl font-semibold tracking-tight outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Wordmark className="text-3xl" />
           </Link>

@@ -108,7 +108,7 @@ export function ProofUpload({
         htmlFor="payment-proof"
         className={cn(
           buttonVariants({ variant: uploadVariant }),
-          "h-11 w-full cursor-pointer rounded-lg text-base peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring",
+          "h-11 w-full cursor-pointer rounded-lg text-base peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background",
         )}
       >
         <ImageUp className="size-4" aria-hidden />

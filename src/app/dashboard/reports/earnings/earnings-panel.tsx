@@ -7,7 +7,7 @@ import { DownloadCsvButton } from "./download-csv-button";
 import { EarningsMonthsTable, EarningsLinesTable } from "./earnings-tables";
 
 const ARROW_CLASS =
-  "inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export function EarningsPanel({
   report,

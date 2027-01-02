@@ -22,6 +22,10 @@ describe("TransactionFilters search", () => {
       <TransactionFilters params={{ q: "A82", page: 1 }} isPaid={false} />,
     );
     expect(screen.getByLabelText("Search")).toBeDisabled();
+    expect(screen.getByRole("combobox")).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
     expect(screen.getByRole("link", { name: "See plans" })).toBeInTheDocument();
   });
 });

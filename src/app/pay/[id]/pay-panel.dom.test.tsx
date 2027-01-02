@@ -234,6 +234,8 @@ describe("PayPanel", () => {
     panel();
     expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+    const upload = screen.getByText("Upload payment screenshot");
+    expect(upload).toHaveClass("peer-focus-visible:ring-2");
     await attach(shot());
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Screenshot attached",

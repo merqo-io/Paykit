@@ -35,6 +35,8 @@ describe("BottomTabBar", () => {
     expect(nav).toHaveClass("lg:hidden", "print:hidden");
     expect(within(nav).getAllByRole("link")).toHaveLength(2);
     expect(within(nav).getByRole("button", { name: "More" })).toBeVisible();
+    const more = within(nav).getByRole("button", { name: "More" });
+    expect(more).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
   });
 
   it("marks only the active tab as the current page", () => {
@@ -98,6 +100,10 @@ describe("SideRail", () => {
     const payments = screen.getByRole("link", { name: /Payments/ });
     expect(payments).toHaveAttribute("aria-current", "page");
     expect(within(payments).getByText("Pro")).toBeInTheDocument();
+    expect(payments).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute(
       "aria-current",
     );
@@ -123,6 +129,8 @@ describe("MoreSheet", () => {
       "href",
       "/dashboard/plan",
     );
+    const plan = screen.getByRole("link", { name: "Plan" });
+    expect(plan).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
     for (const name of ["About", "FAQ", "Terms", "Privacy"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }

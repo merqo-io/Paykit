@@ -73,6 +73,8 @@ describe("DashboardNav festive switch", () => {
   it("offers the decorations choice in the account menu during a run", async () => {
     await openMenu();
     expect(row()).toHaveTextContent("Subtle");
+    const home = screen.getByLabelText("PayKit dashboard home");
+    expect(home).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
   });
 
   it("offers no choice outside a run", async () => {

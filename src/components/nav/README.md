@@ -8,4 +8,6 @@ adapter in `src/app/dashboard/dashboard-nav.tsx` builds those from `src/lib/nav.
 - `more-sheet.tsx` — bottom sheet with setup pages, an optional "Setup guide" row (the caller passes its action) and legal links. Closes itself when the viewport reaches `lg` (via `@merqo/ui`'s `useMediaQuery`).
 - `side-rail.tsx` — left rail from `lg`.
 
+Tabs and sheet rows draw the focus ring inside their own box, which the screen edge and the sheet's scroller would otherwise cut off; rail links draw it outside with a gap.
+
 `nav.dom.test.tsx` covers all three.

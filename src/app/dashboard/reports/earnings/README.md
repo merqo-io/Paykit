@@ -31,7 +31,7 @@ CSV carries revenue, refunded and net columns.
 - `earnings-panel.tsx` — `EarningsPanel({report, year})`: the Earnings tab body
   rendered by `../page.tsx` from `buildEarningsReport()`'s
   (`@/lib/earnings-report`) result — year arrows (`aria-label` "Previous
-  year"/"Next year", 44px targets), `DownloadCsvButton`, a total-revenue
+  year"/"Next year", 44px targets, a 2px focus ring), `DownloadCsvButton`, a total-revenue
   tile, a 12-month table, a per-booking-or-checkout line table (hidden when
   empty), or a dashed `EmptyState` when the year has no earnings. Tables
   render via `earnings-tables.tsx`'s wrapper components, passed plain row

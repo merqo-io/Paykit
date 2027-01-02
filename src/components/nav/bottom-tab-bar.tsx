@@ -5,7 +5,7 @@ import { TAB_BAR_HEIGHT } from "./tab-bar-height";
 import type { NavLinkItem } from "./types";
 
 const TAB_CLASS =
-  "relative flex w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "relative flex w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
 function tabTone(active: boolean): string {
   return active

@@ -25,7 +25,7 @@ sign-in/dashboard link.
   `Toaster`.
 - `nav.dom.test.tsx` — asserts the About link, the Sign in/Join the
   waitlist/Dashboard state switch, and that the account menu opens by touch
-  and offers Sign out.
+  and offers Sign out, and that the wordmark link draws the 2px focus ring.
 - `hero.tsx` - headline, lede, waitlist CTA, an "Early access" badge with a
   line that PayKit never holds your money (the only readiness statement on the
   page) and the payment object. No stat row.

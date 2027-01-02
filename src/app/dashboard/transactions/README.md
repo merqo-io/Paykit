@@ -28,7 +28,7 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
 - `refunds-unavailable.tsx` — `RefundsUnavailable`: the line under this list and
   Home's recent payments when `readRefundedCents` returns `null`.
 - `transaction-notices.tsx` — `HiddenNote` (older payments Free hides) and `FreeRangeNote` ("Free shows the
-  last 30 days."). A failed read renders the shared `ListError` ("Couldn't load payments"); the filter select uses `FILTER_SELECT_CLASS`.
+  last 30 days."). A failed read renders the shared `ListError` ("Couldn't load payments"); the filter select uses `FILTER_SELECT_CLASS`, which draws a 2px focus ring flush on its border.
 - `transaction-status-badge.tsx` — `TransactionStatusBadge({ status, bookingCancelled })`
   (labels: pending → "Awaiting payment", claimed → "Marked paid", confirmed
   → "Received"; stored values are unchanged): a
