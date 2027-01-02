@@ -333,31 +333,35 @@ describe("isWellFormedHostedRef", () => {
 });
 
 describe("wasDeclinedByVendor", () => {
-  it("reads the latest claim, unclaim or confirm row of that transaction", async () => {
-    const calls: unknown[][] = [];
-    const query: Record<string, unknown> = {};
-    for (const name of ["from", "select", "eq", "in", "order", "limit"])
-      query[name] = (...args: unknown[]) => {
-        calls.push([name, ...args]);
-        return query;
-      };
-    query.maybeSingle = async () => ({
-      data: { action: "unclaimed", detail: { by: "vendor_dashboard" } },
-      error: null,
-    });
+  // A plain kit unclaim, the customer's own Undo, is covered by the pay page.
+  it.each(["vendor_dashboard", "vendor_kit"])(
+    "reads a %s decline",
+    async (by) => {
+      const calls: unknown[][] = [];
+      const query: Record<string, unknown> = {};
+      for (const name of ["from", "select", "eq", "in", "order", "limit"])
+        query[name] = (...args: unknown[]) => {
+          calls.push([name, ...args]);
+          return query;
+        };
+      query.maybeSingle = async () => ({
+        data: { action: "unclaimed", detail: { by } },
+        error: null,
+      });
 
-    await expect(wasDeclinedByVendor(query as never, TX_ID)).resolves.toBe(
-      true,
-    );
-    expect(calls).toEqual([
-      ["from", "payment_audit"],
-      ["select", "action, detail"],
-      ["eq", "transaction_id", TX_ID],
-      ["in", "action", ["claimed", "unclaimed", "confirmed"]],
-      ["order", "created_at", { ascending: false }],
-      ["limit", 1],
-    ]);
-  });
+      await expect(wasDeclinedByVendor(query as never, TX_ID)).resolves.toBe(
+        true,
+      );
+      expect(calls).toEqual([
+        ["from", "payment_audit"],
+        ["select", "action, detail"],
+        ["eq", "transaction_id", TX_ID],
+        ["in", "action", ["claimed", "unclaimed", "confirmed"]],
+        ["order", "created_at", { ascending: false }],
+        ["limit", 1],
+      ]);
+    },
+  );
 
   it("answers null, not false, when the read fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

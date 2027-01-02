@@ -29,7 +29,7 @@ vi.mock("@/lib/rate-limit", () => ({
   rateLimit: rateLimitMock,
 }));
 vi.mock("@/lib/payment-evidence", () => ({
-  loadCheckoutEvidence: loadEvidenceMock,
+  loadCheckedEvidence: loadEvidenceMock,
 }));
 
 const TX_ID = "22222222-2222-2222-8222-222222222222";
@@ -55,11 +55,11 @@ beforeEach(() => {
   eqMock.mockReset();
   createServiceClientMock.mockReset().mockResolvedValue(fakeSupabase());
   maybeSingleMock.mockReset().mockResolvedValue({
-    data: { id: TX_ID, vendor_id: VENDOR_ID },
+    data: { id: TX_ID, vendor_id: VENDOR_ID, status: "claimed" },
     error: null,
   });
   rateLimitMock.mockReset().mockResolvedValue(true);
-  loadEvidenceMock.mockReset().mockResolvedValue(EVIDENCE);
+  loadEvidenceMock.mockReset().mockResolvedValue({ evidence: EVIDENCE });
 });
 
 function req() {
@@ -78,11 +78,20 @@ describe("GET /api/v1/checkout/[id]/evidence", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
     expect(checkoutEvidenceResponseSchema.safeParse(body).success).toBe(true);
-    expect(body).toEqual(EVIDENCE);
-    expect(loadEvidenceMock).toHaveBeenCalledWith(expect.anything(), {
-      id: TX_ID,
-      vendor_id: VENDOR_ID,
+    expect(body).toEqual({
+      ...EVIDENCE,
+      accept_warning: "This screenshot is the same as another payment's.",
     });
+    expect(loadEvidenceMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: TX_ID, vendor_id: VENDOR_ID }),
+    );
+  });
+
+  it("sends no accept warning for a confirmed payment", async () => {
+    const data = { id: TX_ID, vendor_id: VENDOR_ID, status: "confirmed" };
+    maybeSingleMock.mockResolvedValue({ data, error: null });
+    expect((await (await GET(req(), ctx())).json()).accept_warning).toBeNull();
   });
 
   it("reads the transaction by id and by the calling kit", async () => {

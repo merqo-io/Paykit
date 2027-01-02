@@ -11,4 +11,4 @@ transaction another kit created answers `404`, the same as an unknown id.
 
 - `route.ts` - the `GET` handler.
 - `route.test.ts` - status, auth, validation, upstream-failure and kit-scoping cases.
-- `claim/`, `confirm/`, `unclaim/`, `evidence/` - the lifecycle routes beneath it, each with its own README.
+- `claim/`, `confirm/`, `unclaim/`, `vendor-decision/`, `evidence/` - the lifecycle routes beneath it, each with its own README.

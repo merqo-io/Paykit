@@ -37,13 +37,51 @@ const RULES = {
   },
 };
 
+/** Who decided, and the ownership column the guarded update is held to. */
+type Decider =
+  | { by: "vendor_dashboard"; scope: { column: "vendor_id"; value: string } }
+  | { by: "vendor_kit"; scope: { column: "kit_slug"; value: string } };
+
+/** Moves a row already checked as the vendor's. A status the move cannot start
+ *  from is `not_allowed` unless it is the target, so no one is told a payment was
+ *  accepted when it was not; for a kit a still-movable row means a failed write. */
+export async function decideTransaction(
+  service: ServiceClient,
+  current: Transaction,
+  decision: VendorDecision,
+  { by, scope }: Decider,
+): Promise<VendorTransitionResult> {
+  const rule = RULES[decision];
+  const { changed } = rule.transition(current.status);
+  if (!changed) {
+    return current.status === rule.target
+      ? { status: "ok", row: current }
+      : { status: "not_allowed" };
+  }
+
+  const result = await applyGuardedTransition(service, {
+    id: current.id,
+    scope,
+    from: rule.from,
+    patch: rule.patch(),
+    audit: rule.audit,
+    detail: { by },
+  });
+  if (result.outcome === "unavailable") return { status: "unavailable" };
+  if (result.outcome === "applied") return { status: "ok", row: result.row };
+  if (!result.row) return { status: "not_found" };
+  if (result.row.status === rule.target) {
+    return { status: "ok", row: result.row };
+  }
+  return by === "vendor_kit" && rule.from.includes(result.row.status)
+    ? { status: "unavailable" }
+    : { status: "not_allowed" };
+}
+
 /**
  * Confirms or declines one of the vendor's own transactions from the
- * dashboard, with the same status moves, audit rows and kit callback as the
- * kit API routes. Ownership is read through the vendor's RLS-scoped client
- * first because the guarded update runs as the service role. Unlike the kit
- * routes, a status the move cannot start from (e.g. expired) is `not_allowed`
- * rather than a 200 no-op, so the vendor is never told it was accepted.
+ * dashboard. Ownership is read through the vendor's RLS-scoped client
+ * first because the guarded update runs as the service role.
  */
 export async function applyVendorDecision(
   db: { vendor: VendorClient; service: ServiceClient },
@@ -63,29 +101,12 @@ export async function applyVendorDecision(
   }
   if (!current) return { status: "not_found" };
 
-  const rule = RULES[decision];
-  const { changed } = rule.transition(current.status);
-  if (!changed) {
-    return current.status === rule.target
-      ? { status: "ok", row: current }
-      : { status: "not_allowed" };
-  }
-
-  const result = await applyGuardedTransition(db.service, {
-    id: transactionId,
+  const result = await decideTransaction(db.service, current, decision, {
+    by: "vendor_dashboard",
     scope: { column: "vendor_id", value: vendorId },
-    from: rule.from,
-    patch: rule.patch(),
-    audit: rule.audit,
-    detail: { by: "vendor_dashboard" },
   });
-  if (result.outcome === "unavailable") return { status: "unavailable" };
-  if (result.outcome === "lost") {
-    if (!result.row) return { status: "not_found" };
-    return result.row.status === rule.target
-      ? { status: "ok", row: result.row }
-      : { status: "not_allowed" };
+  if (result.status === "ok" && result.row !== current) {
+    revalidatePath("/dashboard", "layout");
   }
-  revalidatePath("/dashboard", "layout");
-  return { status: "ok", row: result.row };
+  return result;
 }

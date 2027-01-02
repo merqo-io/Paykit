@@ -8,7 +8,8 @@ screenshot a calling kit attached to the claim (`../claim`).
       signals: {
         duplicate_of: { order_ref, kit_slug } | null,
         amount_match: boolean | null
-      } }
+      },
+      accept_warning: string | null }
 ```
 
 - `proof_url` is a signed link to the screenshot in the private
@@ -23,6 +24,12 @@ screenshot a calling kit attached to the claim (`../claim`).
   for the first second or two, and stays `null` when the image could not be
   read.
 
+- `accept_warning` is why accepting the payment deserves a second look, in the
+  words the vendor dashboard's confirm page shows (`@/lib/accept-warning`):
+  not marked as paid, no screenshot, a screenshot that could not be loaded,
+  amount not found, duplicate, or a duplicate check that could not run. `null`
+  when nothing is off, and for a confirmed payment.
+
 Both signals are hints for a person. Nothing here changes a transaction's
 status.
 
@@ -35,8 +42,8 @@ read.
 ## Contents
 
 - `route.ts` — the handler. The work is in `@/lib/payment-evidence`'s
-  `loadCheckoutEvidence`.
-- `route.test.ts` — the response shape and header, the id and `kit_slug`
+  `loadCheckedEvidence`.
+- `route.test.ts` — the response shape and header, each `accept_warning`, the id and `kit_slug`
   filter, the rate-limit key, and each error answer.
 
 ## Parent

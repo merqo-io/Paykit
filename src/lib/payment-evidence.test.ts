@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   hashProof,
   loadCheckedEvidence,
-  loadCheckoutEvidence,
   proofPath,
   storeScreenshotEvidence,
 } from "./payment-evidence";
@@ -204,7 +203,11 @@ describe("storeScreenshotEvidence", () => {
   });
 });
 
-describe("loadCheckoutEvidence", () => {
+const loadCheckoutEvidence = async (
+  ...args: Parameters<typeof loadCheckedEvidence>
+) => (await loadCheckedEvidence(...args))?.evidence ?? null;
+
+describe("loadCheckedEvidence", () => {
   it("answers with nothing when the transaction has no evidence", async () => {
     evidenceRow.mockResolvedValue({ data: null, error: null });
     expect(await loadCheckoutEvidence(fakeSupabase(), TX)).toEqual({

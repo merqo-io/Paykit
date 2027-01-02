@@ -7,7 +7,7 @@ import { issueRefundInputSchema } from "@/lib/schemas";
 import { recordAudit } from "@/lib/admin-audit";
 // eslint-disable-next-line no-restricted-imports -- signing the private proof URL needs the service role; ownership is checked first
 import { createServiceClient } from "@/lib/supabase/server";
-import { uuidSchema, type CheckoutEvidenceResponse } from "@/lib/api-schemas";
+import { uuidSchema, type CheckoutEvidence } from "@/lib/api-schemas";
 import { loadVendorProof } from "@/lib/ledger-proof";
 
 export type RefundState = { status: "idle" | "ok" | "error"; message?: string };
@@ -62,7 +62,7 @@ export async function issueRefundAction(
 export type ProofState =
   | {
       status: "ok";
-      evidence: CheckoutEvidenceResponse;
+      evidence: CheckoutEvidence;
       duplicateUnchecked: boolean;
     }
   | { status: "error"; message: string };

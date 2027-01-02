@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { verifyKitAuth } from "@/lib/kit-auth";
-import { uuidSchema } from "@/lib/api-schemas";
-import { loadCheckoutEvidence } from "@/lib/payment-evidence";
+import { uuidSchema, type CheckoutEvidenceResponse } from "@/lib/api-schemas";
+import { acceptWarning } from "@/lib/accept-warning";
+import { toVendorProof } from "@/lib/ledger-proof";
+import { loadCheckedEvidence } from "@/lib/payment-evidence";
 import {
   clientIp,
   rateLimit,
@@ -44,7 +46,7 @@ export async function GET(
   // is the one part that looks across kits, and only within one vendor.
   const { data: transaction, error } = await supabase
     .from("transactions")
-    .select("id, vendor_id")
+    .select("id, vendor_id, status")
     .eq("id", id)
     .eq("kit_slug", auth.kitSlug)
     .maybeSingle();
@@ -58,12 +60,17 @@ export async function GET(
   if (!transaction)
     return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const evidence = await loadCheckoutEvidence(supabase, transaction);
-  if (!evidence)
+  const checked = await loadCheckedEvidence(supabase, transaction);
+  if (!checked)
     return NextResponse.json(
       { error: "Upstream unavailable" },
       { status: 503 },
     );
 
-  return NextResponse.json(evidence, { headers: NO_STORE });
+  const body: CheckoutEvidenceResponse = {
+    ...checked.evidence,
+    accept_warning:
+      acceptWarning(transaction.status, toVendorProof(checked)) ?? null,
+  };
+  return NextResponse.json(body, { headers: NO_STORE });
 }

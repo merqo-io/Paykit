@@ -14,6 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A kit can relay its vendor's Accept or Decline with `POST /api/v1/checkout/{id}/vendor-decision`, so the vendor can decide without opening PayKit. A decline made this way shows on the customer's pay page as the seller's.
+- The evidence response has `accept_warning`: the reason the confirm page gives before accepting a payment that looks unproven, or null.
 - `GET /api/health` answers 200 with a status and timestamp for uptime monitors and the CI smoke check.
 - The Profile page's Telegram alerts card has a "Send test" button once connected, so you can check that alerts reach your phone. It can be used five times an hour.
 - Profile has a Telegram alerts card: connect with a QR code or link, check the connection and disconnect. It is the one connection all merqo kits share.

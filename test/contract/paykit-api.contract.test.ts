@@ -103,6 +103,7 @@ describe("paykit /api/v1 contract", () => {
     const parsed = checkoutEvidenceResponseSchema.safeParse({
       proof_url: null,
       signals: { duplicate_of: null, amount_match: null },
+      accept_warning: null,
     });
     expect(parsed.success, JSON.stringify(parsed.error?.format())).toBe(true);
   });

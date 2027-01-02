@@ -61,7 +61,9 @@ Both are bearer-secret authenticated (`verifyKitAuth`).
   paid"); `unclaim` reverts `claimed`→`pending` (undoes an accidental tap) —
   it is always a no-op on an already-`confirmed` transaction, so a real
   payment can never be un-confirmed; `confirm` moves to `confirmed`
-  (vendor confirmed receipt). Every real transition here (including this
+  (vendor confirmed receipt); `vendor-decision` is the calling kit relaying
+  the vendor's Accept or Decline, and answers 409 where the others would be a
+  no-op. Every real transition here (including this
   route's own `checkout_created`) writes a `payment_audit` row via
   `@/lib/payment-audit`'s `recordPaymentAudit` — a no-op/idempotent request
   writes nothing, see `src/lib/README.md`. Every route here (this one
