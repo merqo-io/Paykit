@@ -15,7 +15,6 @@ vi.mock("@/lib/payment-audit", () => ({ recordPaymentAudit: m.audit }));
 vi.mock("@/lib/payment-status-callback", () => ({
   schedulePaymentStatusCallback: m.callback,
 }));
-// One row that honours the filters, so the ownership and status guards run.
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: async () => ({
     rpc: () => ({ data: true, error: null }),
@@ -25,10 +24,14 @@ vi.mock("@/lib/supabase/server", () => ({
       const keep = (ok: boolean) => ((hit &&= ok), q);
       const q = {
         select: () => q,
-        update: (value: object) => ((patch = value), q),
+        update: (value: object) => {
+          m.row = { ...m.row, ...(m.row.race as object) };
+          patch = value;
+          return q;
+        },
         eq: (col: string, v: unknown) => keep(m.row[col] === v),
         in: (col: string, v: unknown[]) => keep(v.includes(m.row[col])),
-        maybeSingle: () => ({ data: hit ? m.row : null, error: null }),
+        maybeSingle: () => ({ data: hit ? { ...m.row } : null, error: null }),
         single: () => {
           if (!hit || m.row.stuck) return { data: null };
           m.row = { ...m.row, ...patch };
@@ -60,9 +63,12 @@ it.each([
   ["pending", "decline", 200, "pending"],
   ["confirmed", "decline", 409, "confirmed"],
   ["expired", "confirm", 409, "expired"],
+  ["claimed>confirmed", "confirm", 200, "confirmed"],
+  ["claimed>confirmed", "decline", 409, "confirmed"],
 ])("%s + %s answers %i", async (from, decision, code, to) => {
-  const writes = from === to ? 0 : 1;
-  m.row.status = from;
+  const [status, race] = from.split(">");
+  const writes = race || status === to ? 0 : 1;
+  Object.assign(m.row, { status, race: race && { status: race } });
   expect(await post(decision)).toBe(code);
   expect(m.row.status).toBe(to);
   expect(m.callback).toHaveBeenCalledTimes(writes);

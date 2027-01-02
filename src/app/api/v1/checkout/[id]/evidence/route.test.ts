@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GET } from "./route";
+import { DUPLICATE_UNCHECKED_WARNING } from "@/lib/amount-hint";
 import { checkoutEvidenceResponseSchema } from "@/lib/api-schemas";
 
 const {
@@ -88,11 +89,27 @@ describe("GET /api/v1/checkout/[id]/evidence", () => {
     );
   });
 
-  it("sends no accept warning for a confirmed payment", async () => {
-    const data = { id: TX_ID, vendor_id: VENDOR_ID, status: "confirmed" };
-    maybeSingleMock.mockResolvedValue({ data, error: null });
-    expect((await (await GET(req(), ctx())).json()).accept_warning).toBeNull();
-  });
+  const unsigned = { proofUnsigned: true };
+  const unchecked = { duplicateUnchecked: true };
+  it.each([
+    ["confirmed", null, {}, null],
+    ["pending", null, {}, "The customer has not marked this as paid."],
+    ["claimed", null, {}, "There is no payment screenshot."],
+    ["claimed", null, unsigned, "The payment screenshot could not be loaded."],
+    ["claimed", EVIDENCE.proof_url, unchecked, DUPLICATE_UNCHECKED_WARNING],
+  ])(
+    "warns on a %s payment (%#)",
+    async (status, proof_url, flags, warning) => {
+      const data = { id: TX_ID, vendor_id: VENDOR_ID, status };
+      maybeSingleMock.mockResolvedValue({ data, error: null });
+      const signals = { duplicate_of: null, amount_match: null };
+      const evidence = { proof_url, signals };
+      loadEvidenceMock.mockResolvedValue({ evidence, ...flags });
+      expect((await (await GET(req(), ctx())).json()).accept_warning).toBe(
+        warning,
+      );
+    },
+  );
 
   it("reads the transaction by id and by the calling kit", async () => {
     verifyKitAuthMock.mockResolvedValue({ kitSlug: "loopkit" });

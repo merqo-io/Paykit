@@ -333,7 +333,6 @@ describe("isWellFormedHostedRef", () => {
 });
 
 describe("wasDeclinedByVendor", () => {
-  // A plain kit unclaim, the customer's own Undo, is covered by the pay page.
   it.each(["vendor_dashboard", "vendor_kit"])(
     "reads a %s decline",
     async (by) => {
