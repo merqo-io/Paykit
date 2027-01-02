@@ -1,0 +1,1 @@
+- Move the shared `@merqo/ui` package to 0.93.0. Cards are flat, with a border and no shadow. Keyboard focus shows a solid 2px ring in the brand colour on the dashboard, the landing page and the pay page, where it was a faint grey one.
