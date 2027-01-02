@@ -24,7 +24,7 @@ in the workspace root for why. Brand theme is "Banknote Engrave"
 of 2026-08-19 — see `globals.css`'s own header comment; `src/lib/brand-mark.ts`'s
 ImageResponse-generated favicon/apple-touch-icon carries the same rebrand.
 
-A kit can also send a vendor to `/dashboard/confirm/<transactionId>` or `/dashboard/confirm?kit=<slug>&order_ref=<ref>` to accept or decline a payment on their phone, or to `/dashboard/counter/<transactionId>` for a full-screen PayNow QR with "Mark paid" (a customer's claim there links to its confirm page to check the screenshot). Both take an optional `return_to` (same rules as above); after the action the vendor is redirected there, or sees a done state with a "Back" link. See `src/app/dashboard/confirm/README.md` and `src/app/dashboard/counter/README.md`.
+A kit can also send a vendor to `/dashboard/confirm/<transactionId>` or `/dashboard/confirm?kit=<slug>&order_ref=<ref>` to accept or decline a payment on their phone, or to `/dashboard/counter/<transactionId>` for a full-screen PayNow QR with "Mark paid" (a customer's claim there links to its confirm page to check the screenshot). Both take an optional `return_to` (same rules as above); after the action the vendor is redirected there, or sees a done state with a "Back" link. See `src/app/dashboard/confirm/README.md` and `src/app/dashboard/counter/README.md`. A kit can instead take the decision on its own screen and relay it with `POST /api/v1/checkout/{id}/vendor-decision`, showing the `accept_warning` from the evidence response before an Accept.
 
 Vendors reach the same accept screen inside PayKit from a claimed row's Review link on Payments and from the payment cards on a booking. A booking card shows the payment QR, image or link only while the payment is still to be paid. Forms keep what was typed when a save fails.
 
@@ -48,10 +48,10 @@ see `src/app/admin/activity/README.md`), and the table is
 append-only at the grant level (`service_role` can no longer `UPDATE`/
 `DELETE` it, only `SELECT`/`INSERT`) — see `src/app/admin/README.md` and
 `AGENTS.md`'s data model section for the retention policy. The
-payment-lifecycle API (checkout/claim/confirm/unclaim) has its own
+payment-lifecycle API (checkout/claim/confirm/unclaim/vendor-decision) has its own
 counterpart, `payment_audit` (`src/lib/payment-audit.ts`), attributed by
 `kit_slug` rather than a human `auth.users` actor — see
-`src/app/api/v1/checkout/README.md`. Every v1 checkout route that takes a transaction id (status, claim, confirm, unclaim, evidence) is scoped to the calling kit: another kit's id answers `404`. The same surface is also rate-limited
+`src/app/api/v1/checkout/README.md`. Every v1 checkout route that takes a transaction id (status, claim, confirm, unclaim, vendor-decision, evidence) is scoped to the calling kit: another kit's id answers `404`. The same surface is also rate-limited
 (`src/lib/rate-limit.ts`, ported from QKit's own DB-backed fixed-window
 limiter, 60 requests/60s per `kit_slug`+IP; the `order_ref` lookup has its
 own limit of 180), closing a real gap where a
@@ -110,7 +110,7 @@ transaction for an order with `GET /api/v1/checkout?order_ref=`, a read-only
 lookup that returns the status, the owning `vendor_id` and the stored checkout
 view. A checkout may carry `expires_at`, the time the calling kit gives up on
 the order (migration `0023`, applied by hand); it is stored and returned, and
-nothing acts on it yet. The claim, unclaim and confirm routes share one pipeline (`runTransition` in `src/lib/payment-transition.ts`: auth, rate limit, id check, kit-scoped read). After a claim, unclaim or confirm commits, PayKit posts a payment-status
+nothing acts on it yet. The claim, unclaim, confirm and vendor-decision routes share one pipeline (`runTransition` in `src/lib/payment-transition.ts`: auth, rate limit, id check, kit-scoped read). After a claim, unclaim or confirm commits, PayKit posts a payment-status
 callback to the owning kit's `kit_api_keys.callback_url`, when one is set
 (`src/lib/payment-status-callback.ts`). It is a hint that the transaction changed, sent
 after the response and never awaited; the kit reads the status back with the

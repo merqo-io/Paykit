@@ -4,7 +4,7 @@ Moved from AGENTS.md. Where things live in PayKit.
 
 ```
 src/app/                          — app router (dashboard, login, API routes)
-src/app/api/v1/checkout/          — POST /api/v1/checkout, GET/POST /api/v1/checkout/{id}[/claim|/confirm]
+src/app/api/v1/checkout/          — POST /api/v1/checkout, GET/POST /api/v1/checkout/{id}[/claim|/confirm|/vendor-decision]
 src/app/api/v1/vendors/           — GET /api/v1/vendors/{vendor_id}/config (QKit only)
 src/app/api/v1/bookings/          — GET /api/v1/bookings/{booking_id}
 src/app/dashboard/                — vendor dashboard (config, transactions, stats)

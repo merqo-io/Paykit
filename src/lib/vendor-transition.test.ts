@@ -51,53 +51,44 @@ beforeEach(() => {
   callbackMock.mockReset();
 });
 
-describe("applyVendorDecision", () => {
-  it("confirms a claimed payment, audits it and fires the kit callback", async () => {
-    const write = client({ data: row("confirmed") });
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("claimed") }).client,
-        service: write.client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
-    expect(out.status).toBe("ok");
-    expect(write.calls.patch).toMatchObject({ status: "confirmed" });
-    expect(write.calls.eqs).toContainEqual(["vendor_id", "v1"]);
-    expect(auditMock).toHaveBeenCalledWith(
-      write.client,
-      expect.objectContaining({ action: "confirmed", kitSlug: "qkit" }),
-    );
-    expect(callbackMock).toHaveBeenCalledWith(row("confirmed"));
-  });
+const holding = (status: string) => client({ data: row(status) });
 
-  it("confirms a pending counter payment", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("pending") }).client,
-        service: client({ data: row("confirmed") }).client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
-    expect(out.status).toBe("ok");
-    expect(callbackMock).toHaveBeenCalledTimes(1);
-  });
+function decide(
+  decision: "confirm" | "decline",
+  read: ReturnType<typeof client>,
+  write = client({ data: null }),
+  vendorId = "v1",
+) {
+  const db = { vendor: read.client, service: write.client };
+  return applyVendorDecision(db, vendorId, TX_ID, decision);
+}
+
+function expectNoSideEffects() {
+  expect(auditMock).not.toHaveBeenCalled();
+  expect(callbackMock).not.toHaveBeenCalled();
+}
+
+describe("applyVendorDecision", () => {
+  it.each(["claimed", "pending"])(
+    "confirms a %s payment, audits it and fires the kit callback",
+    async (status) => {
+      const write = holding("confirmed");
+      const out = await decide("confirm", holding(status), write);
+      expect(out.status).toBe("ok");
+      expect(write.calls.patch).toMatchObject({ status: "confirmed" });
+      expect(write.calls.eqs).toContainEqual(["vendor_id", "v1"]);
+      expect(auditMock).toHaveBeenCalledWith(
+        write.client,
+        expect.objectContaining({ action: "confirmed", kitSlug: "qkit" }),
+      );
+      expect(callbackMock).toHaveBeenCalledTimes(1);
+      expect(callbackMock).toHaveBeenCalledWith(row("confirmed"));
+    },
+  );
 
   it("declines a claimed payment back to pending and fires the callback", async () => {
-    const write = client({ data: row("pending") });
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("claimed") }).client,
-        service: write.client,
-      },
-      "v1",
-      TX_ID,
-      "decline",
-    );
+    const write = holding("pending");
+    const out = await decide("decline", holding("claimed"), write);
     expect(out.status).toBe("ok");
     expect(write.calls.patch).toEqual({ status: "pending", claimed_at: null });
     expect(auditMock).toHaveBeenCalledWith(
@@ -107,155 +98,60 @@ describe("applyVendorDecision", () => {
     expect(callbackMock).toHaveBeenCalledWith(row("pending"));
   });
 
-  it("refuses to decline a confirmed payment", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("confirmed") }).client,
-        service: client({ data: null }).client,
-      },
-      "v1",
-      TX_ID,
-      "decline",
-    );
-    expect(out.status).toBe("not_allowed");
-    expect(callbackMock).not.toHaveBeenCalled();
-  });
-
-  it.each(["expired", "failed"])(
-    "refuses to confirm or decline a %s payment",
-    async (status) => {
-      for (const decision of ["confirm", "decline"] as const) {
-        const out = await applyVendorDecision(
-          {
-            vendor: client({ data: row(status) }).client,
-            service: client({ data: null }).client,
-          },
-          "v1",
-          TX_ID,
-          decision,
-        );
-        expect(out.status).toBe("not_allowed");
-      }
-      expect(auditMock).not.toHaveBeenCalled();
-      expect(callbackMock).not.toHaveBeenCalled();
+  it.each([
+    ["confirmed", "decline", "not_allowed"],
+    ["expired", "confirm", "not_allowed"],
+    ["expired", "decline", "not_allowed"],
+    ["failed", "confirm", "not_allowed"],
+    ["failed", "decline", "not_allowed"],
+    ["pending", "decline", "ok"],
+    ["confirmed", "confirm", "ok"],
+  ] as const)(
+    "writes nothing for a %s payment on %s: %s",
+    async (status, decision, outcome) => {
+      const out = await decide(decision, holding(status));
+      expect(out.status).toBe(outcome);
+      expectNoSideEffects();
     },
   );
 
-  it("treats a decline of an already pending payment as done without side effects", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("pending") }).client,
-        service: client({ data: null }).client,
-      },
-      "v1",
-      TX_ID,
-      "decline",
-    );
-    expect(out.status).toBe("ok");
-    expect(auditMock).not.toHaveBeenCalled();
-    expect(callbackMock).not.toHaveBeenCalled();
-  });
-
-  it("does nothing and sends no callback when already confirmed", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("confirmed") }).client,
-        service: client({ data: null }).client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
-    expect(out.status).toBe("ok");
-    expect(callbackMock).not.toHaveBeenCalled();
-  });
-
   it("reports not_found for another vendor's row and scopes the read to the vendor", async () => {
     const read = client({ data: null });
-    const out = await applyVendorDecision(
-      {
-        vendor: read.client,
-        service: client({ data: row("confirmed") }).client,
-      },
-      "v2",
-      TX_ID,
-      "confirm",
-    );
+    const out = await decide("confirm", read, holding("confirmed"), "v2");
     expect(out.status).toBe("not_found");
     expect(read.calls.eqs).toContainEqual(["vendor_id", "v2"]);
     expect(callbackMock).not.toHaveBeenCalled();
   });
 
-  it("returns ok with the winner's row and no side effects when a concurrent confirm wins", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("claimed") }).client,
-        service: client({ data: null }, { data: row("confirmed") }).client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
-    expect(out).toEqual({ status: "ok", row: row("confirmed") });
-    expect(auditMock).not.toHaveBeenCalled();
-    expect(callbackMock).not.toHaveBeenCalled();
-  });
-
-  it("reports not_allowed when a concurrent write moves the row elsewhere", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("claimed") }).client,
-        service: client({ data: null }, { data: row("pending") }).client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
-    expect(out.status).toBe("not_allowed");
-    expect(auditMock).not.toHaveBeenCalled();
-    expect(callbackMock).not.toHaveBeenCalled();
-  });
-
-  it("reports not_found when the row vanished during the race", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("claimed") }).client,
-        service: client({ data: null }, { data: null }).client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
-    expect(out.status).toBe("not_found");
+  it.each([
+    [
+      "a concurrent confirm wins",
+      row("confirmed"),
+      { status: "ok", row: row("confirmed") },
+    ],
+    [
+      "a concurrent write moves the row elsewhere",
+      row("pending"),
+      { status: "not_allowed" },
+    ],
+    ["the row vanished", null, { status: "not_found" }],
+  ])("writes nothing when %s", async (_name, reread, outcome) => {
+    const write = client({ data: null }, { data: reread });
+    const out = await decide("confirm", holding("claimed"), write);
+    expect(out).toEqual(outcome);
+    expectNoSideEffects();
   });
 
   it("reports unavailable when the ownership read fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: null, error: { message: "down" } }).client,
-        service: client({ data: null }).client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
-    expect(out.status).toBe("unavailable");
+    const read = client({ data: null, error: { message: "down" } });
+    expect((await decide("confirm", read)).status).toBe("unavailable");
   });
 
   it("reports unavailable when the update and the re-read both fail", async () => {
-    const out = await applyVendorDecision(
-      {
-        vendor: client({ data: row("claimed") }).client,
-        service: client(
-          { data: null, error: { message: "down" } },
-          { data: null, error: { message: "down" } },
-        ).client,
-      },
-      "v1",
-      TX_ID,
-      "confirm",
-    );
+    const down = { data: null, error: { message: "down" } };
+    const write = client(down, down);
+    const out = await decide("confirm", holding("claimed"), write);
     expect(out.status).toBe("unavailable");
     expect(callbackMock).not.toHaveBeenCalled();
   });

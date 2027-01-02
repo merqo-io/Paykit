@@ -6,11 +6,8 @@ import { getVendorSession } from "@/lib/vendor-session";
 import { pathWithSearch, familyReturnUrl } from "@/lib/return-to";
 import { requireOwnTransaction } from "@/lib/vendor-transaction";
 import { loadVendorProof } from "@/lib/ledger-proof";
-import {
-  amountHint,
-  amountHintTone,
-  DUPLICATE_UNCHECKED_WARNING,
-} from "@/lib/amount-hint";
+import { acceptWarning } from "@/lib/accept-warning";
+import { amountHint, amountHintTone } from "@/lib/amount-hint";
 // eslint-disable-next-line no-restricted-imports -- signing the private proof URL needs the service role; ownership is checked first
 import { createServiceClient } from "@/lib/supabase/server";
 import type { Transaction } from "@/lib/types";
@@ -93,26 +90,6 @@ function ProofSection({ tx, proof }: { tx: Transaction; proof: Proof | null }) {
   );
 }
 
-/** Why accepting deserves a second look, or undefined for a claim backed by a clean screenshot. */
-function acceptWarning(
-  tx: Transaction,
-  proof: Proof | null,
-): string | undefined {
-  if (tx.status !== "claimed")
-    return "The customer has not marked this as paid.";
-  if (proof?.status === "unavailable")
-    return "The payment screenshot could not be loaded.";
-  if (proof?.status !== "ok") return "There is no payment screenshot.";
-  const { signals } = proof.evidence;
-  const reasons = [
-    signals.amount_match === false &&
-      "The amount was not found in the screenshot.",
-    signals.duplicate_of && "This screenshot is the same as another payment's.",
-    proof.duplicateUnchecked && DUPLICATE_UNCHECKED_WARNING,
-  ].filter(Boolean);
-  return reasons.length > 0 ? reasons.join(" ") : undefined;
-}
-
 // Where a vendor who did not arrive from another app goes once this is settled.
 function paykitLink(orderRef: string): { href: string; label: string } {
   const [kind, id, part, ...rest] = orderRef.split(":");
@@ -187,7 +164,7 @@ export default async function ConfirmPage({
             transactionId={tx.id}
             canDecline={tx.status === "claimed"}
             returnTo={returnTo}
-            acceptWarning={acceptWarning(tx, proof)}
+            acceptWarning={acceptWarning(tx.status, proof)}
             doneLink={doneLink}
           />
         )}

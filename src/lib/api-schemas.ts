@@ -140,7 +140,7 @@ export type PaymentStatusCallback = z.infer<typeof paymentStatusCallbackSchema>;
  *  that carries the same screenshot. `amount_match` says whether the
  *  transaction's amount was found in the screenshot; null means not checked.
  *  Both signals are hints for a person, never proof that money arrived. */
-export const checkoutEvidenceResponseSchema = z.object({
+const checkoutEvidenceSchema = z.object({
   proof_url: z.string().url().nullable(),
   signals: z.object({
     duplicate_of: z
@@ -149,9 +149,24 @@ export const checkoutEvidenceResponseSchema = z.object({
     amount_match: z.boolean().nullable(),
   }),
 });
+export type CheckoutEvidence = z.infer<typeof checkoutEvidenceSchema>;
+
+/** `accept_warning` is why accepting this payment deserves a second look, in
+ *  the words the vendor dashboard uses, or null when nothing is off. */
+export const checkoutEvidenceResponseSchema = checkoutEvidenceSchema.extend({
+  accept_warning: z.string().nullable(),
+});
 export type CheckoutEvidenceResponse = z.infer<
   typeof checkoutEvidenceResponseSchema
 >;
+
+/** Body of `POST /api/v1/checkout/{id}/vendor-decision`: the calling kit
+ *  relaying its signed-in vendor's Accept or Decline. */
+export const vendorDecisionRequestSchema = z.object({
+  vendor_id: uuidSchema,
+  decision: z.enum(["confirm", "decline"]),
+});
+export type VendorDecisionRequest = z.infer<typeof vendorDecisionRequestSchema>;
 
 export const bookingStatusResponseSchema = z.object({
   booking_id: z.uuid(),

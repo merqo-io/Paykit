@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { createServiceClient } from "@/lib/supabase/server";
-import type { CheckoutEvidenceResponse } from "@/lib/api-schemas";
+import type { CheckoutEvidence } from "@/lib/api-schemas";
 import { PROOF_BUCKET, type ProofFile } from "@/lib/proof-file";
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
@@ -13,7 +13,7 @@ const SIGNED_URL_SECONDS = 300;
 // One vendor reusing a photo yields a handful; the cap only bounds the query.
 const DUPLICATE_SCAN_LIMIT = 100;
 
-const NO_EVIDENCE: CheckoutEvidenceResponse = {
+const NO_EVIDENCE: CheckoutEvidence = {
   proof_url: null,
   signals: { duplicate_of: null, amount_match: null },
 };
@@ -173,7 +173,7 @@ function amountMatch(detail: unknown): boolean | null {
 }
 
 export type CheckedEvidence = {
-  evidence: CheckoutEvidenceResponse;
+  evidence: CheckoutEvidence;
   /** True when "no duplicate" only means the check could not run. */
   duplicateUnchecked: boolean;
   /** True when a screenshot is stored but no link to it could be made. */
@@ -181,18 +181,10 @@ export type CheckedEvidence = {
 };
 
 /**
- * What paykit holds as evidence for one transaction, in the wire shape of
- * `GET /api/v1/checkout/{id}/evidence`. Returns null only when the evidence
- * row itself could not be read. Never throws.
+ * What paykit holds as evidence for one transaction, plus which of its empty
+ * answers are really failures. Returns null only when the evidence row itself
+ * could not be read. Never throws.
  */
-export async function loadCheckoutEvidence(
-  supabase: ServiceClient,
-  tx: EvidenceTransaction,
-): Promise<CheckoutEvidenceResponse | null> {
-  return (await loadCheckedEvidence(supabase, tx))?.evidence ?? null;
-}
-
-/** `loadCheckoutEvidence` plus which of its empty answers are really failures. */
 export async function loadCheckedEvidence(
   supabase: ServiceClient,
   tx: EvidenceTransaction,

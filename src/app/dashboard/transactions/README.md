@@ -85,6 +85,8 @@ across every kit — plus, for Pro vendors, a per-payment refund action.
 - `actions.ts` — `loadPaymentProofAction(transactionId)`: validates the id,
   then `loadVendorProof` (`@/lib/ledger-proof`) checks the transaction belongs
   to the signed-in vendor before the service client signs a 300s link.
+  Its evidence is the link and signals (`CheckoutEvidence`), without the kit
+  API's `accept_warning`.
   `issueRefundAction`: converts the form's dollar amount
   (`refunded_amount`) to cents (`dollarsToCents`), validates it with
   `issueRefundInputSchema` (still cents-denominated — that's the DB column's

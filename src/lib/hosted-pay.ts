@@ -170,7 +170,7 @@ export async function wasDeclinedByVendor(
     typeof detail === "object" &&
     detail !== null &&
     !Array.isArray(detail) &&
-    detail.by === "vendor_dashboard"
+    (detail.by === "vendor_dashboard" || detail.by === "vendor_kit")
   );
 }
 

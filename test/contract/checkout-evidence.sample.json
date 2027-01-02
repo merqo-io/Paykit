@@ -6,5 +6,6 @@
       "kit_slug": "qkit"
     },
     "amount_match": null
-  }
+  },
+  "accept_warning": "This screenshot is the same as another payment's."
 }
